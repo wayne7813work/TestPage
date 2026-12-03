@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-03.10"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-03.12"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16329,6 +16329,8 @@ var PK=(()=>{const K={on:false,r:null};
    第 3 階段（12-03.5）：多人合作（2～4 人同一張圖，房主算、朋友送指令收狀態；每人自己的錢／元素，生命共用，怪數×人數）。
    第 2 階段（12-03.4）：雙元素塔 15 種×3 段（技能照原版：每段＝技能第幾級）、單元素第 4～5 段、純元素精華（名額）、60 關、指揮官技能（我家漫遊加的）、集章。
    第 4 階段（12-03.6）：三元素塔 20 種×2 段（技能照原版）、週期之塔（六曜輪轉塔）、鍛鋼塔研究（原版 R006～R008、R00D）、隨機元素／同元素隨機、淘汰賽（60 關後小丑王無盡）。
+   12-03.12：🔊 音效開關（正常／小聲／關）、🎵 在塔防裡打開音樂盒。
+   12-03.11：怪物血條修好（之前被黑底蓋住、看起來黑黑一條）。
    12-03.9：視角可以調（右鍵拖曳／兩指轉動＝旋轉、上下＝傾斜、🧭 回原本視角）；怪的血量修正（原版每 5 關最大血量 +50%，之前誤做成回血 → 太簡單）、守衛出生血量也照難度。
    12-03.8：詳細測試修 5 項（賣塔照實際花費退、Esc 不解除自己按的暫停、零件池只畫用到的格子、英雄模型合成 3 塊、壞存檔不當掉）。
    12-03.7：英雄模式（原版：打倒 2 級守衛送那個元素的英雄；6 個英雄各 3 招＋召喚大招、最高 30 級；英雄自己打、自己放招，點英雄再點地上叫它過去）。
@@ -16368,7 +16370,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   const fmt=n=>{n=Math.round(n);return n>=1e8?(n/1e8).toFixed(n>=1e10?0:1)+'億':n>=1e5?(n/1e4).toFixed(n>=1e6?0:1)+'萬':n.toLocaleString();};
   const killPct=lv=>lv>=11&&lv<=59?5.06-4.8*Math.pow(0.9,59-lv):0;   /* 原版即死：Percent_Chance_Kill[怪的等級]（第 11～59 級 5%→0.26%）× 5^(技能級−1) */
   const PORTAL={x:-16,z:116.8};K.PORTAL=PORTAL;   // 大圓環安全島：噴水池南邊的草皮
-  const SAVE=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('home-td')||'{}')||{};}catch(_){}if(!o||typeof o!=='object'||Array.isArray(o))o={};if(!Array.isArray(o.best))o.best=[0,0,0,0,0];if(!Array.isArray(o.win))o.win=[0,0,0,0,0];o.plays=o.plays|0;o.dv=o.dv==null?3:o.dv|0;if(!MODEN[o.mode])o.mode='n';o.el=!!o.el;o.hero=!!o.hero;if(!Array.isArray(o.eb))o.eb=[0,0,0,0,0];return o;})();
+  const SAVE=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('home-td')||'{}')||{};}catch(_){}if(!o||typeof o!=='object'||Array.isArray(o))o={};if(!Array.isArray(o.best))o.best=[0,0,0,0,0];if(!Array.isArray(o.win))o.win=[0,0,0,0,0];o.plays=o.plays|0;o.dv=o.dv==null?3:o.dv|0;if(!MODEN[o.mode])o.mode='n';o.el=!!o.el;o.hero=!!o.hero;o.snd=o.snd==null?2:Math.max(0,Math.min(2,o.snd|0));if(!Array.isArray(o.eb))o.eb=[0,0,0,0,0];return o;})();
   const saveS=()=>{try{localStorage.setItem('home-td',JSON.stringify(SAVE));}catch(_){}};K.SAVE=SAVE;
 
   // ================= 場地：格子、路 =================
@@ -16400,7 +16402,8 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   K.worldTick=dt=>{if(!pt)return;const T=performance.now()/1000,near=Math.hypot(camera.position.x-PORTAL.x,camera.position.z-PORTAL.z)<160;pt.g.visible=near&&!K.on;if(!near)return;pt.disc.rotation.y=T*0.4;pt.gem.position.y=2.9+Math.sin(T*2)*0.15;pt.gem.rotation.y=T*1.5;pt.col.material.opacity=0.35+0.2*Math.sin(T*3);};
 
   // ================= 畫面：按鈕、面板 =================
-  let uiOK=false,hud,top,wave,sheet,pan,inp,crysB,spdB,pauseB,cmdEl,camEl;
+  let uiOK=false,hud,top,wave,sheet,pan,inp,crysB,spdB,pauseB,cmdEl,camEl,sndEl,musEl;
+  const sndSync=()=>{if(!sndEl)return;sndEl.innerHTML=['🔇<small>音效關</small>','🔉<small>小聲</small>','🔊<small>音效</small>'][SAVE.snd];sndEl.classList.toggle('off',!SAVE.snd);};
   function ui(){if(uiOK)return;uiOK=true;const st=document.createElement('style');st.textContent=`
   #tdIn{position:fixed;inset:0;z-index:9;touch-action:none}#tdIn[hidden]{display:none}
   #tdHud{position:fixed;left:calc(8px + var(--sal,0px));top:calc(8px + var(--sat,0px));z-index:13;background:rgba(15,18,28,.55);color:#fff;border-radius:10px;padding:4px 9px;font-size:13px;font-weight:700;line-height:1.35;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -16428,8 +16431,10 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   @keyframes tdPop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-22px)}}
   #tdCmd{position:fixed;right:calc(8px + var(--sar,0px));top:calc(54px + var(--sat,0px));z-index:13;display:flex;flex-direction:column;gap:6px}#tdCmd[hidden]{display:none}
   #tdCmd button{width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(18,24,34,.6);color:#fff;font-size:19px;line-height:1;padding:0;position:relative}#tdCmd button small{display:block;font-size:9.5px;font-weight:800}
-  #tdCam{position:fixed;right:calc(8px + var(--sar,0px));top:calc(216px + var(--sat,0px));z-index:13;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(18,24,34,.6);color:#fff;font-size:20px;line-height:1;padding:0}#tdCam[hidden]{display:none}#tdCam span{display:inline-block}#tdCam small{display:block;font-size:9.5px;font-weight:800}
-  @media (max-width:560px){#tdCam{top:calc(272px + var(--sat,0px));width:42px;height:42px;font-size:17px}}
+  #tdSnd{top:calc(268px + var(--sat,0px))!important}#tdMus{top:calc(320px + var(--sat,0px))!important}#tdSnd.off{opacity:.6}
+  @media (max-width:560px){#tdSnd{top:calc(320px + var(--sat,0px))!important}#tdMus{top:calc(368px + var(--sat,0px))!important}}
+  #tdCam,#tdSnd,#tdMus{position:fixed;right:calc(8px + var(--sar,0px));top:calc(216px + var(--sat,0px));z-index:13;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(18,24,34,.6);color:#fff;font-size:20px;line-height:1;padding:0}#tdCam[hidden],#tdSnd[hidden],#tdMus[hidden]{display:none}#tdCam span{display:inline-block}#tdCam small,#tdSnd small,#tdMus small{display:block;font-size:9.5px;font-weight:800}
+  @media (max-width:560px){#tdCam{top:calc(272px + var(--sat,0px))}#tdCam,#tdSnd,#tdMus{width:42px;height:42px;font-size:17px}}
   #tdCmd button.cd{opacity:.5}#tdCmd button.aim{background:rgba(232,84,30,.85);animation:tdLit .5s infinite alternate}
   @media (max-width:560px){#tdCmd{top:calc(128px + var(--sat,0px))}#tdCmd button{width:42px;height:42px;font-size:17px}}
   #tdHero{position:fixed;left:calc(8px + var(--sal,0px));top:34%;z-index:13;display:flex;flex-direction:column;gap:6px}#tdHero[hidden]{display:none}
@@ -16446,7 +16451,9 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   @media (max-width:560px){#tdTop{gap:4px}#tdTop button{min-width:38px;height:34px;padding:0 7px;font-size:13px}#tdHud{max-width:calc(100vw - 205px);font-size:12px;padding:3px 7px}#tdHud b{font-size:15px}#tdHud small{font-size:11px}
     #tdWave{top:calc(78px + var(--sat,0px));font-size:12.5px}}`;document.head.appendChild(st);
     const mk=(tag,id)=>{const e=document.createElement(tag);e.id=id;document.body.appendChild(e);return e;};
-    inp=mk('div','tdIn');inp.hidden=true;hud=mk('div','tdHud');hud.hidden=true;top=mk('div','tdTop');top.hidden=true;wave=mk('div','tdWave');wave.hidden=true;sheet=mk('div','tdSheet');sheet.hidden=true;pan=mk('div','tdPan');pan.hidden=true;cmdEl=mk('div','tdCmd');cmdEl.hidden=true;cmdEl.innerHTML=Object.entries(CMD).map(([k,v])=>`<button data-c="${k}">${v.n}<small>${v.t}</small></button>`).join('');cmdEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)useCmd(b.dataset.c);});mk('div','tdPop');mk('div','tdFlash');camEl=mk('button','tdCam');camEl.hidden=true;camEl.title='回到原本的視角（R）';camEl.innerHTML='<span>🧭</span><small>視角</small>';camEl.addEventListener('click',()=>{camReset();toast(camTip());});heroEl=mk('div','tdHero');heroEl.hidden=true;heroEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&S)selHero(+b.dataset.h);});
+    inp=mk('div','tdIn');inp.hidden=true;hud=mk('div','tdHud');hud.hidden=true;top=mk('div','tdTop');top.hidden=true;wave=mk('div','tdWave');wave.hidden=true;sheet=mk('div','tdSheet');sheet.hidden=true;pan=mk('div','tdPan');pan.hidden=true;cmdEl=mk('div','tdCmd');cmdEl.hidden=true;cmdEl.innerHTML=Object.entries(CMD).map(([k,v])=>`<button data-c="${k}">${v.n}<small>${v.t}</small></button>`).join('');cmdEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)useCmd(b.dataset.c);});mk('div','tdPop');mk('div','tdFlash');camEl=mk('button','tdCam');camEl.hidden=true;camEl.title='回到原本的視角（R）';camEl.innerHTML='<span>🧭</span><small>視角</small>';camEl.addEventListener('click',()=>{camReset();toast(camTip());});
+    sndEl=mk('button','tdSnd');sndEl.hidden=true;sndEl.title='音效：大聲／小聲／關';sndEl.addEventListener('click',()=>{SAVE.snd=(SAVE.snd+2)%3;saveS();sndSync();toast(['🔇 元素守護塔音效關掉了（音樂盒的音樂不受影響）','🔉 音效小聲','🔊 音效正常'][SAVE.snd]);if(SAVE.snd)sfx('coin');});sndSync();
+    musEl=mk('button','tdMus');musEl.hidden=true;musEl.title='打開音樂盒';musEl.innerHTML='🎵<small>音樂</small>';musEl.addEventListener('click',()=>{const b=document.getElementById('bgmBox');if(b)b.click();});   /* 12-03.12：在塔防裡也能開音樂盒（選單被藏起來了） */heroEl=mk('div','tdHero');heroEl.hidden=true;heroEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&S)selHero(+b.dataset.h);});
     top.innerHTML='<button class="cr" data-b="cr">🔮 0</button><button data-b="spd">⏩ ×1</button><button data-b="pause">⏸</button><button data-b="exit">🚪</button>';
     crysB=top.querySelector('[data-b=cr]');spdB=top.querySelector('[data-b=spd]');pauseB=top.querySelector('[data-b=pause]');
     top.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;
@@ -16456,7 +16463,8 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     bindInput();}
   const pop=t=>{const e=$('tdPop');e.textContent=t;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');};
   const flash=()=>{const e=$('tdFlash');e.style.opacity=1;clearTimeout(flash.t);flash.t=setTimeout(()=>{e.style.opacity=0;},220);};
-  let sfxN=0,sfxT=0;const sfx=(k,lim)=>{const t=performance.now();if(t-sfxT>1000){sfxT=t;sfxN=0;}if(lim&&sfxN>=lim)return;sfxN++;try{AUDIO.sfx(k);}catch(_){}};
+  let sfxN=0,sfxT=0;const sfx=(k,lim)=>{if(!SAVE.snd)return;const t=performance.now();if(t-sfxT>1000){sfxT=t;sfxN=0;}if(lim&&sfxN>=lim)return;sfxN++;
+    try{const g=AUDIO.A&&AUDIO.A.sfx,w=SAVE.snd===1?0.3:0.85;if(g&&Math.abs(g.gain.value-w)>0.01)g.gain.value=w;AUDIO.sfx(k);}catch(_){}};   /* 12-03.12 使用者：「音效有點吵，有時候想關掉」→ 🔊 正常／🔉 小聲（約 1/3）／🔇 關，存 SAVE.snd */
 
   // ================= 3D：蓋場景／釋放 =================
   let R=[],GC={},MC={};
@@ -16505,7 +16513,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     // 子彈、特效圈、血條（各一次畫完）
     SH=new THREE.InstancedMesh(US(),new THREE.MeshBasicMaterial({color:'#ffffff',toneMapped:false}),320);own(SH.material);own(SH);SH.frustumCulled=false;SH.count=0;S0.add(SH);
     FX=new THREE.InstancedMesh(own(new THREE.RingGeometry(0.7,1,28).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),96);own(FX.material);own(FX);FX.frustumCulled=false;FX.count=0;S0.add(FX);
-    {const pg=own(new THREE.PlaneGeometry(1,1));BAR={bg:new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({color:'#1a1a1a',depthTest:false,transparent:true,opacity:0.75}),64),fg:new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false}),64)};
+    {const pg=own(new THREE.PlaneGeometry(1,1));BAR={bg:new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({color:'#1a1a1a',depthTest:false,transparent:true,opacity:0.75}),64),fg:new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false,transparent:true,toneMapped:false}),64)};   /* 12-03.11：前景也要 transparent——不透明的先畫、半透明的黑底後畫會蓋掉血量（血條黑黑一條）；兩個都半透明才照 renderOrder 先底後血 */
      for(const k of ['bg','fg']){const b=BAR[k];own(b.material);own(b);b.frustumCulled=false;b.count=0;b.renderOrder=10+(k==='fg');S0.add(b);}}
     BM=new THREE.InstancedMesh(UB(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),48);own(BM.material);own(BM);BM.frustumCulled=false;BM.count=0;S0.add(BM);BM.setColorAt(0,new THREE.Color('#fff'));
     SH.setColorAt(0,new THREE.Color('#fff'));FX.setColorAt(0,new THREE.Color('#fff'));BAR.fg.setColorAt(0,new THREE.Color('#fff'));
@@ -17215,6 +17223,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     C.tx=cl(C.tx,GX(-3),GX(COLS+2));C.tz=cl(C.tz,GZ(-2),GZ(ROWS+1));C.dist=cl(C.dist,12,C.fit*1.35);
     const h=Math.cos(C.p)*C.dist;camera.position.set(C.tx+Math.sin(C.yaw)*h,Math.sin(C.p)*C.dist,C.tz+Math.cos(C.yaw)*h);camera.lookAt(C.tx,0,C.tz);
     avatar.root.visible=true;updateAvatar(dt,0);avatar.root.position.set(GX(-1.1),0.42,GZ(16.3));avatar.root.rotation.y=Math.atan2(1,-0.4);
+    if(sndEl&&sndEl.hidden){sndEl.hidden=musEl.hidden=false;}   /* 🔊、🎵：在塔防裡（選單也算）都在 */
     if(camEl){if(camEl.hidden!==top.hidden)camEl.hidden=top.hidden;const a=Math.round((C.yaw-(innerWidth<innerHeight?Math.PI/2:0))*180/Math.PI);if(a!==C.na){C.na=a;camEl.firstChild.style.transform=`rotate(${-a}deg)`;}}   /* 指針跟著轉：看得出視角轉過了 */
     draw(dt);};
   const ray=new THREE.Raycaster(),_nd=new THREE.Vector2();
@@ -17300,7 +17309,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   K.stop=quiet=>{if(!K.on)return;if(isGuest())NET.out(K.net.host,{t:'tdQ',gid:K.net.gid});else if(K.net){const ids=new Set([...(S?S.mem:[]),...(K.lob?K.lob.mem:[])]);for(const id of ids)if(id!==K.me())NET.out(id,{t:'tdQ',gid:K.net.gid});}K.net=null;K.lob=null;if(invEl)invEl.hidden=true;
     K.on=false;K.ph='off';deselect();
     if(S&&S.ph!=='over'&&S.wave>0&&S.towers){const reach=Math.max(0,S.wave-1);if(reach>(SAVE.best[S.dv-1]|0)){SAVE.best[S.dv-1]=reach;saveS();}}
-    S=null;scene.add(avatar.root);dispose();document.body.classList.remove('td');for(const e of [hud,top,wave,sheet,pan,inp,cmdEl,heroEl,camEl])if(e)e.hidden=true;K.aim=null;K.ptrs&&K.ptrs.clear();
+    S=null;scene.add(avatar.root);dispose();document.body.classList.remove('td');for(const e of [hud,top,wave,sheet,pan,inp,cmdEl,heroEl,camEl,sndEl,musEl])if(e)e.hidden=true;{const g=AUDIO.A&&AUDIO.A.sfx;if(g)g.gain.value=0.85;}   /* 音效音量還原（大世界照舊） */K.aim=null;K.ptrs&&K.ptrs.clear();
     const A=avatar;A.root.rotation.set(0,A.root.rotation.y,0);
     if(!quiet){player.pos.set(PORTAL.x,PORTAL.z+2.6);player.y=0;player.yaw=0;const fd=$('fade');if(fd){fd.style.transition='none';fd.style.opacity=1;requestAnimationFrame(()=>{fd.style.transition='opacity .5s';fd.style.opacity=0;});}}};
   K.act=()=>K.enter();
