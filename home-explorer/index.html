@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-11-02.19"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-03.2"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -69,6 +69,7 @@
   #goto .g1 .gh{color:#ffc27a}#goto .g1 button{border-color:rgba(255,180,84,.45)}
   #goto .g2 .gh{color:#8fe0a0}#goto .g2 button{border-color:rgba(120,215,140,.45)}
   #goto .g3 .gh{color:#8cc4ff}#goto .g3 button{border-color:rgba(120,180,255,.45)}
+  #goto .g4 .gh{color:#ff9ed2}#goto .g4 button{border-color:rgba(255,140,200,.5)}   /* 2026-12-03 🎡 彩虹樂園的設施 */
   #menu label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
   #menu input[type=range]{width:100%;accent-color:var(--accent)}
   #menu .note{font-size:12px;color:var(--ink-2);line-height:1.6;margin-top:14px}
@@ -18184,6 +18185,17 @@ const SPOTS=[
   {name:'大學',x:-256,z:110,yaw:Math.PI/2},
   {name:'音樂館',x:-281,z:201,yaw:Math.PI},   // 音樂館門口（大學東南角），面向門   // 大學大門外（西邊大路的盡頭），面向校園
   {name:'彩虹樂園',x:PARK.cx,z:PARK.cz+336,yaw:0},   /* 2026-11-02 大門 */
+  /* 2026-12-03 使用者：「遊樂園要直接去另一個景點很難去，選單那邊應該要提供快速連結」「遊樂園內部的設施連結」→ 每個設施的入口（黃色圓圈），「前往」多一組 🎡 彩虹樂園 */
+  {name:'樂園・火山歷險',x:PARK.cx-100,z:PARK.cz+44,yaw:0,tip:'🌋 到火山歷險入口了，按 F 上去'},
+  {name:'樂園・斷軌雲霄飛車',x:PARK.cx+198,z:PARK.cz+48,yaw:-1.5708,tip:'⚡ 到斷軌雲霄飛車入口了，按 F 上去'},
+  {name:'樂園・長溜滑梯',x:PARK.cx-158,z:PARK.cz+262,yaw:1.02,tip:'🛝 到長溜滑梯入口了，按 F 上去'},
+  {name:'樂園・滑水道・紅色大迴旋',x:PARK.cx+34,z:PARK.cz+272,yaw:-1.5708,tip:'🌊 到滑水道・紅色大迴旋入口了，按 F 上去'},
+  {name:'樂園・滑水道・藍色黑洞',x:PARK.cx+34,z:PARK.cz+206,yaw:-1.5708,tip:'🌀 到滑水道・藍色黑洞入口了，按 F 上去'},
+  {name:'樂園・漂漂河',x:PARK.cx+34,z:PARK.cz+238,yaw:-1.5708,tip:'🛟 到漂漂河入口了，按 F 上去'},
+  {name:'樂園・摩天輪',x:PARK.cx+0,z:PARK.cz-128,yaw:0,tip:'🎡 到摩天輪入口了，按 F 上去'},
+  {name:'樂園・海盜船',x:PARK.cx-68,z:PARK.cz+116,yaw:0.43,tip:'🏴‍☠️ 到海盜船入口了，按 F 上去'},
+  {name:'樂園・咖啡杯',x:PARK.cx+75,z:PARK.cz+96,yaw:0,tip:'☕ 到咖啡杯入口了，按 F 上去'},
+  {name:'樂園・碰碰車',x:PARK.cx-61,z:PARK.cz+205,yaw:1.5708,tip:'🚗 到碰碰車入口了，按 F 上去'},
   {name:'沙漠金字塔',x:DESERT.cx,z:DESERT.cz+72,yaw:0},
   {name:'沙漠驛站',x:484,z:3,yaw:Math.PI},   /* 2026-10-28.1 沙漠公路起點：租吉普車、駱駝開去沙漠（面向南邊的公路） */   /* 2026-10-27.40 潑漆大作戰競技場的入口（南邊），面向競技場、金字塔 */
 ];
@@ -18304,17 +18316,18 @@ function toggleMap(){if(document.body.classList.contains('touch'))return;if(!mmO
 document.getElementById('mmClose').addEventListener('click',e=>{e.stopPropagation();setMinimap(false);});
 setMinimap(mmOn);
 bA.onclick=toggleAerial;bM.onclick=toggleMap;
-bMenu.onclick=()=>{menu.hidden=!menu.hidden;bMenu.classList.toggle('on',!menu.hidden);};
+bMenu.onclick=()=>{menu.hidden=!menu.hidden;bMenu.classList.toggle('on',!menu.hidden);if(!menu.hidden){const ge=document.getElementById('goto'),g4=ge&&ge.querySelector('.g4');if(g4){const inP=typeof PK!=='undefined'&&mode==='walk'&&PK.inPark(player.pos.x,player.pos.y);if(inP&&ge.firstElementChild!==g4){ge.prepend(g4);}else if(!inP&&ge.lastElementChild!==g4)ge.append(g4);if(inP)menu.scrollTop=Math.max(0,ge.offsetTop-8);}}};   /* 2026-12-03 在樂園裡打開選單：「🎡 彩虹樂園」的設施排到「前往」最上面，捲到那裡 */
 document.getElementById('time').oninput=e=>setTime(+e.target.value);
 document.getElementById('lbl').onchange=e=>{labels.visible=e.target.checked;};
 {const gotoEl=document.getElementById('goto');
  /* 2026-10-27.24 分三組＋圖示＋短一點的名字（SPOTS 的 name 不能改：計程車、傳送站用名字找） */
  const GR=[['🏠 我家',[['我家門口','🚪'],['1F 客廳','🛋️'],['1F 廚房','🍳'],['2F','🛏️'],['3F','🛏️'],['4F 露台','🪴'],['頂樓','🔝'],['後陽台','🧺'],['西側通道','🚶'],['超級彈跳床','🤸','彈跳床'],['隔壁新家（擺傢俱）','🛠️','隔壁新家']]],
    ['🏘️ 附近',[['巷口','🛣️'],['便利商店','🏪'],['跳舞機','🕺'],['大圓環','⭕'],['運動場','🏃'],['直排輪架','🛼','直排輪'],['籃球場','🏀'],['小餐館','🍜'],['服裝店','👗'],['網球場','🎾'],['夜市','🏮'],['跳台公園','🛹'],['機器人擂台','🤖','機器人']]],
-   ['🗺️ 遠一點',[['城堡豪宅','🏰'],['火箭試車場','🚀','火箭'],['雲霧山（山腳）','⛰️','雲霧山腳'],['雲霧山（山頂）','🏔️','雲霧山頂'],['雲霧山滑雪場（尖山頂）','⛷️','滑雪場'],['富士山頂','🗻'],['富士山腳','🚡'],['彩虹樂園','🎡'],['沙漠金字塔','🏜️'],['沙漠驛站','🐪','沙漠驛站'],['熱氣球','🎈'],['賽車場','🏎️'],['大漩渦','🌀'],['大學','🎓'],['音樂館','🎵']]]];
+   ['🗺️ 遠一點',[['城堡豪宅','🏰'],['火箭試車場','🚀','火箭'],['雲霧山（山腳）','⛰️','雲霧山腳'],['雲霧山（山頂）','🏔️','雲霧山頂'],['雲霧山滑雪場（尖山頂）','⛷️','滑雪場'],['富士山頂','🗻'],['富士山腳','🚡'],['彩虹樂園','🎡'],['沙漠金字塔','🏜️'],['沙漠驛站','🐪','沙漠驛站'],['熱氣球','🎈'],['賽車場','🏎️'],['大漩渦','🌀'],['大學','🎓'],['音樂館','🎵']]],
+   ['🎡 彩虹樂園',[['樂園・火山歷險','🌋','火山歷險'],['樂園・斷軌雲霄飛車','⚡','斷軌飛車'],['樂園・長溜滑梯','🛝','長溜滑梯'],['樂園・滑水道・紅色大迴旋','🌊','紅色滑水道'],['樂園・滑水道・藍色黑洞','🌀','藍色黑洞'],['樂園・漂漂河','🛟','漂漂河'],['樂園・摩天輪','🎡','摩天輪'],['樂園・海盜船','🏴‍☠️','海盜船'],['樂園・咖啡杯','☕','咖啡杯'],['樂園・碰碰車','🚗','碰碰車']]]];
  const used=new Set(),rest=SPOTS.filter(s=>!GR.some(g=>g[1].some(x=>x[0]===s.name)));if(rest.length)GR[2][1].push(...rest.map(s=>[s.name,'📍']));   /* 新加的地點沒分組：放「遠一點」 */GOTO_GR=GR;
  GR.forEach((g,gi)=>{const wrap=document.createElement('div');wrap.className='g'+(gi+1);wrap.innerHTML=`<div class="gh">${g[0]}</div>`;const grid=document.createElement('div');grid.className='grid';wrap.appendChild(grid);gotoEl.appendChild(wrap);
- for(const [nm,ic,short] of g[1]){const s=SPOTS.find(q=>q.name===nm);if(!s||used.has(s))continue;used.add(s);const btn=document.createElement('button');btn.innerHTML=`<i>${ic}</i><span>${short||nm}</span>`;btn.title=s.name;btn.onclick=()=>{if(DRONE.on)toggleAerial();const t=s.bal?BALLOON.spot():s;teleport(t.x,t.z,t.yaw,t.y||0);menu.hidden=true;bMenu.classList.remove('on');};grid.appendChild(btn);}});}
+ for(const [nm,ic,short] of g[1]){const s=SPOTS.find(q=>q.name===nm);if(!s||used.has(s))continue;used.add(s);const btn=document.createElement('button');btn.innerHTML=`<i>${ic}</i><span>${short||nm}</span>`;btn.title=s.name;btn.onclick=()=>{if(DRONE.on)toggleAerial();const t=s.bal?BALLOON.spot():s;teleport(t.x,t.z,t.yaw,t.y||0);if(s.tip)toast(s.tip);menu.hidden=true;bMenu.classList.remove('on');};grid.appendChild(btn);}});}
 function bindComfort(id,valId,fmt,apply){const el=document.getElementById(id),lab=document.getElementById(valId);
   let v=null;try{v=localStorage.getItem('home-'+id);}catch(_){}
   if(v!==null)el.value=v;const upd=()=>{apply(+el.value);lab.textContent=fmt(+el.value);try{localStorage.setItem('home-'+id,el.value);}catch(_){}};el.oninput=upd;upd();}
