@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-03.8"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-03.10"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -85,6 +85,10 @@
   body.touch #joy{display:block}
   #jumpBtn{position:fixed;right:24px;bottom:150px;width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(18,24,30,.45);color:#fff;font-size:20px;font-weight:700;z-index:11;display:none;touch-action:none}
   body.touch #jumpBtn{display:block}
+  /* 2026-12-03.10 跑步切換（使用者：「平常好像都只有走路，請增加跑步模式，可以切換」）：手機在跳的左邊 */
+  #runBtn{position:fixed;right:calc(112px + var(--sar,0px));bottom:calc(160px + var(--sab,0px));width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(18,24,30,.45);color:#fff;font-size:22px;line-height:1;padding:0;z-index:11;display:none;touch-action:none}
+  #runBtn small{display:block;font-size:10.5px;font-weight:800;margin-top:1px}#runBtn.on{background:rgba(232,120,30,.85);border-color:#ffd9a8;box-shadow:0 0 10px 2px rgba(255,170,90,.6)}
+  body.touch #runBtn{display:block}
   /* 2026-10-28.15 空拍機 */
   #drHud{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:12;display:flex;gap:8px;align-items:center;padding:6px 8px 6px 12px;border-radius:12px;font-size:14px;font-weight:700;white-space:nowrap}
   #drHud[hidden]{display:none!important}#drHud button{font-size:13px;font-weight:800;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:inherit}#drHud #drEnd{background:#b8402f;color:#fff;border-color:#e88}
@@ -114,10 +118,11 @@
   #gcBtn:active,#hkBtn:active{transform:scale(.97)}
   #gSkills button,#tnBtns button,#rcBtns button,#skBtns button,#bbBtns button{text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 4px rgba(0,0,0,.35)}   /* 黃色、淺藍色底的招式鈕白字比較看得清楚 */
   /* 選單「小遊戲」按鈕：統一樣式，每個遊戲一個顏色（2026-10-13 使用者：有幾個很醜——夜市、擂台、街頭鬥牛、音樂教室原本沒樣式＝瀏覽器預設白條） */
-  #gStart,#gFree,#ftStart,#nmMenu,#rbMenu,#sbMenu,#cuMenu,#muMenu,#ddMenu,#kfMenu,#puMenu,#fiMenu,#rsMenu,#codeMenu{display:block;width:100%;color:#fff;border:0;border-radius:12px;padding:11px 10px;font-size:15px;font-weight:800;margin-bottom:7px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+  #gStart,#gFree,#ftStart,#nmMenu,#rbMenu,#sbMenu,#cuMenu,#muMenu,#ddMenu,#kfMenu,#puMenu,#fiMenu,#rsMenu,#tdMenu,#codeMenu{display:block;width:100%;color:#fff;border:0;border-radius:12px;padding:11px 10px;font-size:15px;font-weight:800;margin-bottom:7px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 3px 0 rgba(0,0,0,.25)}
   #gStart{background:linear-gradient(90deg,#a8231a,#e0533f)}#gFree{background:linear-gradient(90deg,#1f5a7d,#3d8fc2)}#ftStart{background:linear-gradient(90deg,#c25e10,#f0963a)}
   #nmMenu{background:linear-gradient(90deg,#b8264f,#f0638e)}#rbMenu{background:linear-gradient(90deg,#3b3f8c,#6b72d8)}#sbMenu{background:linear-gradient(90deg,#d0581a,#f4a03c)}
   #cuMenu{background:linear-gradient(90deg,#1f6f4a,#3fbf7a)}#muMenu{background:linear-gradient(90deg,#6a2c8f,#b06be0)}#ddMenu{background:linear-gradient(90deg,#c2185b,#ff9800)}
+  #tdMenu{background:linear-gradient(90deg,#4a2a9a,#9a6bff)}   /* 2026-12-03.10 元素守護塔 */
   #ftBar{position:fixed;left:50%;bottom:calc(150px + var(--sab));transform:translateX(-50%);z-index:12;width:min(380px,92vw);padding:8px 12px;text-align:center;font-size:13px}
   #ftInfo{white-space:nowrap;font-size:min(13px,3.3vw)}
   #ftBar[hidden]{display:none!important}
@@ -873,7 +878,7 @@
       <kbd>A D</kbd><span>左右平移</span>
       <kbd>←→／Q E</kbd><span>轉向</span>
       <kbd>滑鼠左鍵拖曳</kbd><span>轉動視角</span>
-      <kbd>Shift</kbd><span>按住跑步</span>
+      <kbd>Shift</kbd><span>按住跑步（CapsLock＝切換成一直跑）</span>
       <kbd>空白鍵</kbd><span>跳（空中再按一次＝二段跳，4F 可以跳到隔壁露台）</span>
       <kbd>W（面向爬梯）</kbd><span>4F 露台的爬梯：往上爬到屋頂；在屋頂往爬梯走就會往下爬</span>
       <kbd>C</kbd><span>切換第三人稱／第一人稱</span>
@@ -962,6 +967,7 @@
   <button id="kfMenu">🥋 武道快打（便利商店門口・3D 格鬥機台）</button>
   <button id="puMenu">🪙 推幣樂園（便利商店西邊・推幣機＋兌獎）</button>
   <button id="fiMenu">🐟 快樂撈魚機（推幣樂園後面・1 幣 3 網）</button>
+  <button id="tdMenu">🔮 元素守護塔（塔防・大圓環・可以合作）</button>
   <button id="rsMenu">🍳 好好吃小餐館（煮飯遊戲・運動場東邊）</button>
   <button id="codeMenu">🔑 輸入代碼（家長幫忙加零用錢）</button>
   <p class="note" style="margin-top:4px">殭屍會從門前巷子一波波進攻家裡。開始後畫面下方才會出現技能按鈕，按了馬上往前方放：氣功炮（J）、超級氣功波（L）、旋風腿（U）、如來神掌（I）、足球（O）、按住蓄力氣功彈（H）。視角往上抬就往上打（打飛到空中的殭屍可以接著打）。車子、鄰居的房子、周邊建築、便利商店都打得壞（我家不會壞），遊戲結束會復原。</p>
@@ -976,6 +982,7 @@
   <label style="margin-top:10px"><span>小孩視角（身高約 130 cm）</span><input id="kid" type="checkbox"></label>
   <label style="margin-top:10px"><span>第三人稱鏡頭距離</span><span id="camdVal">4.2 m</span></label>
   <input id="camd" type="range" min="1.5" max="12" step="0.1" value="4.2">
+  <label style="margin-top:10px"><span>一直跑步（電腦按 CapsLock、手機按 🏃 切換；跑步時按住 Shift＝走路）</span><input id="runChk" type="checkbox"></label>
   <label style="margin-top:10px"><span>走路速度</span><span id="spdVal">100%</span></label>
   <input id="spd" type="range" min="0.5" max="1.5" step="0.05" value="1">
   <p class="note">樓高取自建照（1F 3.8 m、2–4F 3.2 m）。每戶面寬約 4.8 m、深約 12.4 m，室內尺寸依實際量測；鄰近建築依街景、空拍推估，有誤差可再調整。</p>
@@ -988,6 +995,7 @@
 <div id="fade"></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="jumpBtn">跳</button>
+<button id="runBtn" aria-label="切換跑步">🚶<small>走路</small></button>
 <button id="act" hidden></button>
 <div id="gHud" class="panel" hidden>
   <div class="row"><span>生命</span><div class="bar"><i id="gHp"></i></div></div>
@@ -12690,6 +12698,7 @@ const KF=(()=>{const K={on:false,ph:'idle'};
   K.dbg=()=>({F,MV,PO,IN,cmd,ai,startMove,STAGES,P,paintStage,applyPose,side,WIN,BGM,bgmStep,drawRemote});
   $('fiMenu').onclick=()=>{menu.hidden=true;$('bMenu').classList.remove('on');if(GAME.on){toast('小遊戲中不能玩');return;}if(DRONE.on)toggleAerial();teleport(-9.6,21.7,Math.PI);toast('🐟 快樂撈魚機：走到桌子旁邊的位子按 F（代幣在推幣樂園前面的兌幣機換）');};
   $('puMenu').onclick=()=>{menu.hidden=true;$('bMenu').classList.remove('on');if(GAME.on){toast('小遊戲中不能玩');return;}if(DRONE.on)toggleAerial();teleport(-7.5,16.3,Math.PI);toast('🪙 推幣樂園：先到兌幣機換代幣，再站到推幣機前面按 F');};
+  $('tdMenu').onclick=()=>{menu.hidden=true;$('bMenu').classList.remove('on');if(GAME.on){toast('小遊戲中不能玩');return;}if(DRONE.on)toggleAerial();teleport(TD.PORTAL.x,TD.PORTAL.z+2.2,0);setTimeout(()=>TD.enter(),400);};   /* 2026-12-03.10 使用者：元素守護塔放進選單「小遊戲」：傳到大圓環傳送陣、直接進去 */
   $('kfMenu').onclick=()=>{menu.hidden=true;$('bMenu').classList.remove('on');if(GAME.on){toast('小遊戲中不能玩');return;}if(DRONE.on)toggleAerial();teleport(P.x,P.z-1.5,Math.PI);setTimeout(()=>K.enter(),400);};
 
   // ================= 連線對打（邀請的人那邊跑整場：對方送搖桿方向＋按鈕，這邊每秒 20 次送狀態＋音效／特效／大字） =================
@@ -16320,11 +16329,12 @@ var PK=(()=>{const K={on:false,r:null};
    第 3 階段（12-03.5）：多人合作（2～4 人同一張圖，房主算、朋友送指令收狀態；每人自己的錢／元素，生命共用，怪數×人數）。
    第 2 階段（12-03.4）：雙元素塔 15 種×3 段（技能照原版：每段＝技能第幾級）、單元素第 4～5 段、純元素精華（名額）、60 關、指揮官技能（我家漫遊加的）、集章。
    第 4 階段（12-03.6）：三元素塔 20 種×2 段（技能照原版）、週期之塔（六曜輪轉塔）、鍛鋼塔研究（原版 R006～R008、R00D）、隨機元素／同元素隨機、淘汰賽（60 關後小丑王無盡）。
+   12-03.9：視角可以調（右鍵拖曳／兩指轉動＝旋轉、上下＝傾斜、🧭 回原本視角）；怪的血量修正（原版每 5 關最大血量 +50%，之前誤做成回血 → 太簡單）、守衛出生血量也照難度。
    12-03.8：詳細測試修 5 項（賣塔照實際花費退、Esc 不解除自己按的暫停、零件池只畫用到的格子、英雄模型合成 3 塊、壞存檔不當掉）。
    12-03.7：英雄模式（原版：打倒 2 級守衛送那個元素的英雄；6 個英雄各 3 招＋召喚大招、最高 30 級；英雄自己打、自己放招，點英雄再點地上叫它過去）。
    獨立空間：自己的 THREE.Scene（K.scene），進來才蓋（build），出去全部釋放（dispose）；在裡面時主程式只畫 K.scene（跟武道快打一樣），大世界不畫、不多耗。
    魔獸 100 單位＝1 m：射程 750＝7.5 m、怪速 300＝3 m/s。原版規則：開局 30 金（難度越高多 10 金）、50 條命、每 0.33 秒出一隻（15＋難度×3 隻）、
-   出生血量 50%＋(難度−1)×12.5%、賞金 5×1.1^(關−1)、每 15 秒利息＝錢×利率（2%，晶石 +0.5%）、每 5 關 1 顆晶石、漏一隻 −1（守衛 −3）、漏掉的怪帶著剩的血回起點、
+   出生血量 50%＋(難度−1)×12.5%（守衛、小丑王也是）、最大血量每 5 關 +50%（R009：第 11～15 關 ×1.5…第 56～60 關 ×6）、賞金 5×1.1^(關−1)、每 15 秒利息＝錢×利率（2%，晶石 +0.5%）、每 5 關 1 顆晶石、漏一隻 −1（守衛 −3）、漏掉的怪帶著剩的血回起點、
    賣塔一般塔退 100%、元素塔 75%、間隔 開頭 25 秒／每 5 關 20 秒／其他 8 秒。 */
 var TD=(()=>{const K={on:false,ph:'off',scene:null};
   const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
@@ -16390,7 +16400,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   K.worldTick=dt=>{if(!pt)return;const T=performance.now()/1000,near=Math.hypot(camera.position.x-PORTAL.x,camera.position.z-PORTAL.z)<160;pt.g.visible=near&&!K.on;if(!near)return;pt.disc.rotation.y=T*0.4;pt.gem.position.y=2.9+Math.sin(T*2)*0.15;pt.gem.rotation.y=T*1.5;pt.col.material.opacity=0.35+0.2*Math.sin(T*3);};
 
   // ================= 畫面：按鈕、面板 =================
-  let uiOK=false,hud,top,wave,sheet,pan,inp,crysB,spdB,pauseB,cmdEl;
+  let uiOK=false,hud,top,wave,sheet,pan,inp,crysB,spdB,pauseB,cmdEl,camEl;
   function ui(){if(uiOK)return;uiOK=true;const st=document.createElement('style');st.textContent=`
   #tdIn{position:fixed;inset:0;z-index:9;touch-action:none}#tdIn[hidden]{display:none}
   #tdHud{position:fixed;left:calc(8px + var(--sal,0px));top:calc(8px + var(--sat,0px));z-index:13;background:rgba(15,18,28,.55);color:#fff;border-radius:10px;padding:4px 9px;font-size:13px;font-weight:700;line-height:1.35;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -16418,6 +16428,8 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   @keyframes tdPop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-22px)}}
   #tdCmd{position:fixed;right:calc(8px + var(--sar,0px));top:calc(54px + var(--sat,0px));z-index:13;display:flex;flex-direction:column;gap:6px}#tdCmd[hidden]{display:none}
   #tdCmd button{width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(18,24,34,.6);color:#fff;font-size:19px;line-height:1;padding:0;position:relative}#tdCmd button small{display:block;font-size:9.5px;font-weight:800}
+  #tdCam{position:fixed;right:calc(8px + var(--sar,0px));top:calc(216px + var(--sat,0px));z-index:13;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(18,24,34,.6);color:#fff;font-size:20px;line-height:1;padding:0}#tdCam[hidden]{display:none}#tdCam span{display:inline-block}#tdCam small{display:block;font-size:9.5px;font-weight:800}
+  @media (max-width:560px){#tdCam{top:calc(272px + var(--sat,0px));width:42px;height:42px;font-size:17px}}
   #tdCmd button.cd{opacity:.5}#tdCmd button.aim{background:rgba(232,84,30,.85);animation:tdLit .5s infinite alternate}
   @media (max-width:560px){#tdCmd{top:calc(128px + var(--sat,0px))}#tdCmd button{width:42px;height:42px;font-size:17px}}
   #tdHero{position:fixed;left:calc(8px + var(--sal,0px));top:34%;z-index:13;display:flex;flex-direction:column;gap:6px}#tdHero[hidden]{display:none}
@@ -16434,7 +16446,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   @media (max-width:560px){#tdTop{gap:4px}#tdTop button{min-width:38px;height:34px;padding:0 7px;font-size:13px}#tdHud{max-width:calc(100vw - 205px);font-size:12px;padding:3px 7px}#tdHud b{font-size:15px}#tdHud small{font-size:11px}
     #tdWave{top:calc(78px + var(--sat,0px));font-size:12.5px}}`;document.head.appendChild(st);
     const mk=(tag,id)=>{const e=document.createElement(tag);e.id=id;document.body.appendChild(e);return e;};
-    inp=mk('div','tdIn');inp.hidden=true;hud=mk('div','tdHud');hud.hidden=true;top=mk('div','tdTop');top.hidden=true;wave=mk('div','tdWave');wave.hidden=true;sheet=mk('div','tdSheet');sheet.hidden=true;pan=mk('div','tdPan');pan.hidden=true;cmdEl=mk('div','tdCmd');cmdEl.hidden=true;cmdEl.innerHTML=Object.entries(CMD).map(([k,v])=>`<button data-c="${k}">${v.n}<small>${v.t}</small></button>`).join('');cmdEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)useCmd(b.dataset.c);});mk('div','tdPop');mk('div','tdFlash');heroEl=mk('div','tdHero');heroEl.hidden=true;heroEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&S)selHero(+b.dataset.h);});
+    inp=mk('div','tdIn');inp.hidden=true;hud=mk('div','tdHud');hud.hidden=true;top=mk('div','tdTop');top.hidden=true;wave=mk('div','tdWave');wave.hidden=true;sheet=mk('div','tdSheet');sheet.hidden=true;pan=mk('div','tdPan');pan.hidden=true;cmdEl=mk('div','tdCmd');cmdEl.hidden=true;cmdEl.innerHTML=Object.entries(CMD).map(([k,v])=>`<button data-c="${k}">${v.n}<small>${v.t}</small></button>`).join('');cmdEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)useCmd(b.dataset.c);});mk('div','tdPop');mk('div','tdFlash');camEl=mk('button','tdCam');camEl.hidden=true;camEl.title='回到原本的視角（R）';camEl.innerHTML='<span>🧭</span><small>視角</small>';camEl.addEventListener('click',()=>{camReset();toast(camTip());});heroEl=mk('div','tdHero');heroEl.hidden=true;heroEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&S)selHero(+b.dataset.h);});
     top.innerHTML='<button class="cr" data-b="cr">🔮 0</button><button data-b="spd">⏩ ×1</button><button data-b="pause">⏸</button><button data-b="exit">🚪</button>';
     crysB=top.querySelector('[data-b=cr]');spdB=top.querySelector('[data-b=spd]');pauseB=top.querySelector('[data-b=pause]');
     top.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;
@@ -16618,15 +16630,17 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     S={dv,me,mem,np:mem.length,pl:{},lives:50,bat:0,wave:0,ph:'build',cd:25,intT:15,towers:[],grid:new Array(COLS*ROWS).fill(null),creeps:[],shots:[],fx:[],beams:[],spawnN:0,spawnT:0,kills:0,leaks:0,t:0,sel:null,guard:[],frzU:0,uid:0,tv:0,cm:new Map(),mode:MODEN[opt.mode]?opt.mode:'n',elim:!!opt.el,un:[],unId:0,sumT:10,clA:0,clT:0,clN:0,elT:0,bossK:0,inElim:false,hero:!!opt.hero,heroes:[],ar:[],hsel:null};
     for(const id of mem)S.pl[id]=wallet(dv);if(!S.pl[me])S.pl[me]=wallet(dv);bindWallet(S);EVQ=[];
     for(const k of KINDS.values())for(const c of k.slots)if(c)hideCreep(c);
-    K.aim=null;K.ph='play';SAVE.dv=dv;SAVE.plays++;saveS();pan.hidden=true;hud.hidden=top.hidden=wave.hidden=false;inp.hidden=false;cmdEl.hidden=false;deselect();syncTop();hudSync(true);
+    K.aim=null;K.ph='play';SAVE.dv=dv;SAVE.plays++;if(!SAVE.camTip){SAVE.camTip=1;setTimeout(()=>toast(camTip()),1800);}saveS();pan.hidden=true;hud.hidden=top.hidden=wave.hidden=false;inp.hidden=false;cmdEl.hidden=false;deselect();syncTop();hudSync(true);
     if(isHost())sendAll({t:'tdS',gid:K.net.gid,dv,mem,mode:S.mode,el:S.elim?1:0,hero:S.hero?1:0});heroBar();
     toast((S.np>1?`👥 ${S.np} 人合作・${DIFF[dv-1]}：每個人自己的錢和元素，生命大家共用（怪 ×${S.np}）`:`${DIFF[dv-1]}：先在路邊蓋弩箭塔、石砲；第 5 關以後拿晶石換元素`)+(S.mode!=='n'?`・${MODEN[S.mode]}（晶石自動用、賣塔全額退）`:'')+(S.elim?'・♾️ 淘汰賽':'')+(S.hero?'・🦸 英雄模式（打倒 2 級守衛送英雄）':''));sfx('go');}
   const winfo=w=>{const v=WV[w-1];return {n:v[0],shape:v[1],hp:v[2],rg:v[3],arm:v[4],spd:v[5],hov:v[6],def:v[7],ty:v[8],lv:v[9]};};
   const TYN={m:'⚙️機械',u:'💀不死',h:'💚會補血'};
   function startWave(){S.wave++;S.ph='wave';S.spawnN=(15+S.dv*3)*S.np;S.spawnT=0;const w=winfo(S.wave);S.wn=w;sfx('horn');big(`第 ${S.wave} 關`);hudSync(true);}
+  /* 12-03.9 原版 R009「HP Bonus」（rhpo＝最大血量 +%）：第 5k 關打完設成 k−1 級（每級 +50%），怪、守衛、小丑王都是電腦玩家的，全部吃到；第 56～60 關 ×6。之前誤當成回血 */
+  const rLv=()=>{if(!S)return 0;const n=S.ph==='wave'?S.wave-1:S.wave;return Math.min(10,Math.max(0,Math.floor(n/5)-1));},hpMul=()=>1+0.5*rLv(),hpPct=()=>0.5+(S.dv-1)*0.125;   /* 出生血量：原版怪、買的守衛、小丑王都是 50%＋(難度−1)×12.5% */
   function spawn(w,guard,uid){const k=kindOf(w.shape,w.arm,!!guard);let slot=k.slots.indexOf(null);if(slot<0)return null;
-    const max=w.hp,hp=guard?max:max*(0.5+(S.dv-1)*0.125);
-    const c={k,slot,max,hp,arm:w.arm,def:w.def||0,spd:w.spd,rg:(w.rg||0)+(guard||w.ty==='b'?0:0.5*Math.floor((S.wave-1)/5)),ty:guard?'g':(w.ty||''),lv:w.lv||S.wave,d:0,x:WP[0].x,z:WP[0].z,y:0,yaw:Math.PI/2,ph:Math.random()*6,
+    const max=w.hp*hpMul(),hp=max*hpPct();
+    const c={k,slot,max,hp,arm:w.arm,def:w.def||0,spd:w.spd,rg:w.rg||0,ty:guard?'g':(w.ty||''),lv:w.lv||S.wave,d:0,x:WP[0].x,z:WP[0].z,y:0,yaw:Math.PI/2,ph:Math.random()*6,
       sc:guard?1.55:(w.shape==='golem'?1.1:w.shape==='clown'?1.35:0.85),hov:w.hov,guard,alive:true,sl:{},rootU:0,stunU:0,psn:null,inc:null,ac:null,ff:null,cond:0,belly:null,uid:uid!=null?uid:++S.uid};
     k.slots[slot]=c;k.live++;S.creeps.push(c);S.cm.set(c.uid,c);return c;}
   const nonAnc=c=>c.ty!=='g'&&c.ty!=='b',organic=c=>c.ty!=='m'&&nonAnc(c);   /* 守衛、小丑王＝原版 ancient：不吃控場 */
@@ -16961,7 +16975,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
       t.mana-=50;t.pf=e;t.cdT=Math.max(t.cdT,1);S.tv++;sfx('magic');fx(t.x,t.z,e>=0?EC[e]:'#ffffff',1.7,0.6);if(o===S.me&&S.sel)showSheet();return;}   /* 原版變身：耗 50 魔力、1 秒 */
     if(k==='m'){if(t&&t.o===o){t.mode=(t.mode+1)%4;S.tv++;if(o===S.me&&S.sel)showSheet();}return;}
     if(k==='sum'){const e=a;if(W.crys<1||W.el[e]>=3||S.guard.some(q=>q.guard.e===e&&String(q.guard.o)===o))return;const lv=W.el[e];W.crys--;const g=spawn({shape:'golem',arm:e,hp:1500*Math.pow(5,lv),spd:2.7,hov:0,def:0},{e,o});if(g){g.guard={e,o};S.guard.push(g);}sfx('magic');
-      tell(o,`${EI[e]} ${EN[e]}之守衛出現了！（血 ${(1500*Math.pow(5,lv)).toLocaleString()}）`);if(S.np>1)for(const id of S.mem)if(id!==o)tell(id,`${EI[e]} ${pname(o)} 召喚了${EN[e]}之守衛，幫忙打！`);syncTop();return;}
+      tell(o,`${EI[e]} ${EN[e]}之守衛出現了！（血 ${Math.round(1500*Math.pow(5,lv)*hpMul()*hpPct()).toLocaleString()}）`);if(S.np>1)for(const id of S.mem)if(id!==o)tell(id,`${EI[e]} ${pname(o)} 召喚了${EN[e]}之守衛，幫忙打！`);syncTop();return;}
     if(k==='rate'){if(W.crys<1||W.rateUp>=5)return;W.crys--;W.rateUp++;W.rate+=0.5;sfx('coin');tell(o,`📈 利率 ${W.rate.toFixed(1)}%`);syncTop();hudSync(true);return;}
     if(k==='ess'){if(W.crys<1||W.ess>=8||!W.el.some(v=>v>=3))return;W.crys--;W.ess++;W.pureMax++;sfx('gem');tell(o,`🌟 純元素名額 ${W.pureMax}：元素塔升到第 5 段「極」要用一個`);syncTop();return;}
     if(k==='go'){if(S.ph==='build')S.cd=0;return;}
@@ -17056,7 +17070,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     if(S.mode!=='n'){pan.innerHTML=`<h3>🔮 ${MODEN[S.mode]}</h3><p>每 5 關拿到的晶石會自動用掉（原版的隨機模式）：</p><ul><li>第 10 關以前抽 6 種元素之一，之後也可能抽到「利率 +0.5%」</li><li>抽到的元素 Lv0 就召喚守衛；Lv1→2 要第 25 關以後、Lv2→3 要第 45 關以後；已經 Lv3 就換純元素精華</li><li>${S.mode==='sr'?'大家抽到同一種':'每個人自己抽'}；賣塔全額退</li></ul>
       <p>現在：元素 ${S.el.map((v,i)=>v?EI[i]+v:'').filter(Boolean).join(' ')||'還沒有'}・利率 ${S.rate.toFixed(1)}%・純元素名額 ${S.pureMax}</p><button data-b="pclose">關閉</button>`;pan.hidden=false;return;}
     pan.innerHTML=`<h3>🔮 元素晶石 × ${S.crys}</h3><p>召喚元素守衛：守衛從出怪口沿著路走，用${S.np>1?'大家的':'你的'}塔打倒牠，${S.np>1?'召喚的人':'你'}就得到那個元素 +1 級（最多 3 級）。漏掉扣 3 條命、回起點再走一次。</p>
-      <div class="el">${[0,1,2,3,4,5].map(e=>{const busy=S.guard.some(q=>q.guard.e===e&&String(q.guard.o)===S.me),max=lv[e]>=3;return `<button data-b="sum" data-e="${e}" ${S.crys<1||busy||max?'disabled':''} style="border-color:${EC[e]}">${EI[e]} ${EN[e]}<small>${max?'已經 Lv3':busy?'守衛還在走':`Lv${lv[e]} → ${lv[e]+1}・血 ${(1500*Math.pow(5,lv[e])).toLocaleString()}`}</small></button>`;}).join('')}</div>
+      <div class="el">${[0,1,2,3,4,5].map(e=>{const busy=S.guard.some(q=>q.guard.e===e&&String(q.guard.o)===S.me),max=lv[e]>=3;return `<button data-b="sum" data-e="${e}" ${S.crys<1||busy||max?'disabled':''} style="border-color:${EC[e]}">${EI[e]} ${EN[e]}<small>${max?'已經 Lv3':busy?'守衛還在走':`Lv${lv[e]} → ${lv[e]+1}・血 ${Math.round(1500*Math.pow(5,lv[e])*hpMul()*hpPct()).toLocaleString()}`}</small></button>`;}).join('')}</div>
       <button data-b="rate" ${S.crys<1||S.rateUp>=5?'disabled':''}>📈 利率 ${S.rate.toFixed(1)}% → ${(S.rate+0.5).toFixed(1)}%<small>每 15 秒拿到 手上的錢 × 利率（最多升 5 次）</small></button>
       <button data-b="ess" ${S.crys<1||S.ess>=8||!S.el.some(v=>v>=3)?'disabled':''}>🌟 純元素精華（+1 座純元素塔名額）<small>${S.el.some(v=>v>=3)?`已經換 ${S.ess}/8；名額 ${S.pureMax}（第 51、56 關各送 1 個）`:'要先有一個元素到 Lv3'}</small></button><button data-b="pclose">關閉</button>`;pan.hidden=false;}
   function panClick(e){const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;
@@ -17089,7 +17103,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   function menu(){K.ph='menu';if(S)S.ph='over';deselect();hud.hidden=top.hidden=wave.hidden=cmdEl.hidden=true;if(heroEl)heroEl.hidden=true;K.aim=null;const L=K.lob,fs=friends();
     const lob=NET.on&&fs.length?`<div style="background:#2c3549;border-radius:10px;padding:7px 9px;margin:6px 0;font-size:14px">👥 一起守（合作）：${L&&L.mem.length>1?L.mem.map(id=>`<b style="color:${OWNC[id]||'#fff'}">${esc(pname(id))}</b>`).join('、')+' 一起':'還沒有人'}${L?Object.entries(L.st).filter(([id,v])=>v==='inv'&&!L.mem.includes(id)).map(([id])=>`<br><small>📨 ${esc(pname(id))} 還沒回答</small>`).join('')+Object.entries(L.st).filter(([,v])=>v==='no').map(([id])=>`<br><small>🙅 ${esc(pname(id))} 不要</small>`).join(''):''}<button data-b="inv" style="margin-top:6px">📨 邀請連線的朋友（${fs.length} 人）</button></div>`:NET.on?'':'<p style="font-size:13px;opacity:.85">👥 連線之後可以邀請朋友一起守（合作）</p>';
     pan.innerHTML=`<h3>🔮 元素守護塔</h3><p>怪從紫色的黑霧出來，沿著路走到發光的元素水晶。在路邊的格子蓋塔把牠們打倒！</p>
-      <ul><li>點路邊的格子蓋塔，點塔可以升級、賣掉</li><li>每 5 關拿 1 顆晶石：召喚元素守衛、打倒就得到元素（6 種），可以蓋元素塔；兩種元素可以升成雙元素塔、三種升成三元素塔；六種都有可以蓋六曜輪轉塔</li><li>相剋一圈：🌑暗 ＞ 💧水 ＞ 🔥火 ＞ 🌿自然 ＞ 🪨地 ＞ ☀️光 ＞ 🌑暗（剋 200%、被剋 50%）</li><li>每 15 秒有利息（手上的錢 × 2%）：存錢也是一種策略</li><li>漏一隻扣 1 條命（共 50 條）</li></ul>
+      <ul><li>點路邊的格子蓋塔，點塔可以升級、賣掉</li><li>每 5 關拿 1 顆晶石：召喚元素守衛、打倒就得到元素（6 種），可以蓋元素塔；兩種元素可以升成雙元素塔、三種升成三元素塔；六種都有可以蓋六曜輪轉塔</li><li>相剋一圈：🌑暗 ＞ 💧水 ＞ 🔥火 ＞ 🌿自然 ＞ 🪨地 ＞ ☀️光 ＞ 🌑暗（剋 200%、被剋 50%）</li><li>每 15 秒有利息（手上的錢 × 2%）：存錢也是一種策略</li><li>漏一隻扣 1 條命（共 50 條）</li><li>${isTouch?'視角：一指拖曳移動；兩指開合縮放、轉動旋轉、一起上下推傾斜':'視角：左鍵拖曳移動、右鍵拖曳旋轉／傾斜、滾輪縮放'}；🧭 回原本視角</li></ul>
       <p style="color:#ffd23f;font-weight:800">三元素塔 20 種、雙元素塔 15 種、六曜輪轉塔、${MAXW} 關、指揮官技能（右邊 ☄️❄️💰）</p>${lob}
       <div class="gd">${DIFF.map((n,i)=>`<button data-b="dv" data-v="${i+1}" class="${SAVE.dv===i+1?'ok':''}">${n}<small>${15+(i+1)*3} 隻${L&&L.mem.length>1?` ×${L.mem.length}`:''}・最高 ${SAVE.best[i]?`第 ${SAVE.best[i]} 關`:'—'}${SAVE.win[i]?' 🏆':''}${SAVE.eb[i]?` ♾️${fmtT(SAVE.eb[i])}`:''}</small></button>`).join('')}</div>
       <div class="gd" style="margin-top:6px">${['n','r','sr'].map(m=>`<button data-b="md" data-v="${m}" class="${SAVE.mode===m?'ok':''}">${MODEN[m]}<small>${m==='n'?'晶石自己選怎麼用':m==='r'?'晶石自動抽元素、賣塔全額退':'大家抽同一種（合作才不一樣）'}</small></button>`).join('')}<button data-b="el" class="${SAVE.el?'ok':''}">♾️ 淘汰賽：${SAVE.el?'開':'關'}<small>60 關後小丑王一直來，看能撐多久</small></button><button data-b="hero" class="${SAVE.hero?'ok':''}">🦸 英雄模式：${SAVE.hero?'開':'關'}<small>打倒 2 級守衛送那個元素的英雄</small></button></div>
@@ -17172,7 +17186,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     const k=[S.np>1?S.mem.map(id=>Math.floor((S.pl[id]||{}).gold||0)).join('/'):0,S.gold,S.lives,S.bat,S.crys,S.wave,S.ph,Math.ceil(S.cd),S.ph==='wave'?S.creeps.filter(c=>c.alive&&!c.guard).length+S.spawnN:0,Math.ceil(S.intT),S.rate,S.intFlash>0?1:0,S.ph==='elim'?Math.floor(S.elT)+'/'+S.bossK+'/'+S.clA+'/'+Math.ceil(S.cd):0].join(',');if(k===hudKey&&!force)return;hudKey=k;
     hud.innerHTML=`<b class="lv">❤️ ${S.lives}</b>${S.bat?`<small style="display:inline">🔋${S.bat}/5</small>`:''}　<b class="g">💰 ${fmt(S.gold)}</b><small>利息 ${S.rate.toFixed(1)}%・${Math.ceil(S.intT)} 秒後 +${fmt(Math.floor(S.gold*S.rate/100))}${S.intFlash>0?` <span class="up">+${fmt(S.lastInt)}！</span>`:''}</small><small>元素 ${S.el.map((v,i)=>v?EI[i]+v:'').filter(Boolean).join(' ')||'還沒有'}${S.mode!=='n'?'・🎲':''}</small>${S.np>1?`<small>👥 ${S.mem.filter(id=>id!==S.me).map(id=>`<span style="color:${OWNC[id]||'#fff'}">●</span>${esc(pname(id))} 💰${fmt((S.pl[id]||{}).gold||0)}`).join('　')}</small>`:''}`;
     if(S.ph==='elim')wave.innerHTML=`<span>♾️ 淘汰賽：${S.cd>0?`${Math.ceil(S.cd)} 秒後小丑王出現`:`撐了 ${fmtT(S.elT)}・打倒小丑王 ${S.bossK} 隻・小丑王護甲 ${25+S.clA*5}`}</span>`;
-    else if(S.ph==='build'&&nx)wave.innerHTML=`<span>第 ${S.wave+1}/${MAXW} 關：${esc(nx.n)} <span class="el" style="background:${EC[nx.arm]}">${EI[nx.arm]}${EN[nx.arm]}</span>${nx.ty?' '+TYN[nx.ty]:''} × ${(15+S.dv*3)*S.np}・血 ${fmt(nx.hp*(0.5+(S.dv-1)*0.125))}・${Math.ceil(S.cd)} 秒後開始</span><button data-b="go">▶ 馬上開始</button>`;
+    else if(S.ph==='build'&&nx)wave.innerHTML=`<span>第 ${S.wave+1}/${MAXW} 關：${esc(nx.n)} <span class="el" style="background:${EC[nx.arm]}">${EI[nx.arm]}${EN[nx.arm]}</span>${nx.ty?' '+TYN[nx.ty]:''} × ${(15+S.dv*3)*S.np}・血 ${fmt(Math.round(nx.hp*hpMul()*hpPct()))}・${Math.ceil(S.cd)} 秒後開始</span><button data-b="go">▶ 馬上開始</button>`;
     else if(S.ph==='wave'&&nx)wave.innerHTML=`<span>第 ${S.wave}/${MAXW} 關 ${esc(nx.n)} <span class="el" style="background:${EC[nx.arm]}">${EI[nx.arm]}${EN[nx.arm]}</span>${nx.ty?' '+TYN[nx.ty]:''} 剩 ${S.creeps.filter(c=>c.alive&&!c.guard).length+S.spawnN} 隻${S.guard.length?`・守衛 ${S.guard.map(q=>EI[q.guard.e]).join('')}`:''}</span>`;layoutTop();}
   let cmdKey='';function syncCmd(){if(!cmdEl||!S)return;const k=Object.keys(CMD).map(c=>Math.ceil(Math.max(0,S.cmd[c]))).join(',')+K.aim;if(k===cmdKey)return;cmdKey=k;
     for(const b of cmdEl.children){const c=b.dataset.c,cd=Math.ceil(Math.max(0,S.cmd[c]));b.classList.toggle('cd',cd>0);b.classList.toggle('aim',K.aim===c);b.innerHTML=`${CMD[c].n}<small>${cd>0?cd+' 秒':CMD[c].t}</small>`;}}
@@ -17183,6 +17197,9 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
 
   // ================= 鏡頭（斜上方鳥瞰）、觸控 =================
   const C={tx:GX(COLS/2-0.5),tz:GZ(ROWS/2-0.5),dist:60,yaw:0,ya:0,p:0.98,fit:60};
+  const P0=0.98,PMIN=0.5,PMAX=1.52;   /* 12-03.9：傾斜（0.5≈29° 很斜、1.52≈87° 幾乎正上方） */
+  function camRot(dYaw,dP){C.yaw+=dYaw;C.ya+=dYaw;C.p=cl(C.p+dP,PMIN,PMAX);}
+  const camTip=()=>isTouch?'🧭 兩指轉動＝旋轉、兩指一起上下推＝傾斜、兩指開合＝縮放；按 🧭 回原本視角':'🧭 按住右鍵拖曳＝旋轉／傾斜、滾輪＝縮放、Q／E 轉 90°；按 🧭 或 R 回原本視角';
   // 剛好框住整個場地（含出怪口、水晶）：近的那邊看起來比較大，用投影實際量四個角，調距離和中心
   function camFit(){camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();const yaw=C.ya,x0=GX(-2.2),x1=GX(COLS+0.6),z0=GZ(-0.8),z1=GZ(ROWS+0.2),pts=[[x0,z0],[x1,z0],[x0,z1],[x1,z1]],v=new THREE.Vector3();
     let tx=(x0+x1)/2,tz=(z0+z1)/2,dist=20;const place=()=>{const h=Math.cos(C.p)*dist;camera.position.set(tx+Math.sin(yaw)*h,Math.sin(C.p)*dist,tz+Math.cos(yaw)*h);camera.lookAt(tx,0,tz);camera.updateMatrixWorld();};
@@ -17190,7 +17207,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
       place();let ymin=9,ymax=-9;for(const [x,z] of pts){v.set(x,0,z).project(camera);ymin=Math.min(ymin,v.y);ymax=Math.max(ymax,v.y);}   /* 上面留給提示列、下面留給按鈕：中心往畫面中間靠 */
       const want=(0.78+-0.86)/2,got=(ymin+ymax)/2;if(Math.abs(got-want)<0.02)break;const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));tx+=f.x*(got-want)*dist*0.35;tz+=f.z*(got-want)*dist*0.35;dist=20;}
     return {tx,tz,dist};}
-  function camReset(){C.yaw=C.ya=innerWidth<innerHeight?Math.PI/2:0;const f=camFit();C.fit=f.dist;C.dist=f.dist;C.tx=f.tx;C.tz=f.tz;}
+  function camReset(){C.yaw=C.ya=innerWidth<innerHeight?Math.PI/2:0;C.p=P0;const f=camFit();C.fit=f.dist;C.dist=f.dist;C.tx=f.tx;C.tz=f.tz;}
   K.cam=dt=>{if(!K.scene)return;{const asp=innerWidth/Math.max(1,innerHeight);if(Math.abs(asp-(C.asp||0))>0.04){C.asp=asp;camReset();}}   /* 手機轉橫／轉直：重新框場地 */
     let dy=C.ya-C.yaw;C.yaw+=dy*Math.min(1,dt*8);
     if(!K.ptrs||!K.ptrs.size){let px=0,pz=0;if(keys.KeyW||keys.ArrowUp)pz-=1;if(keys.KeyS||keys.ArrowDown)pz+=1;if(keys.KeyA||keys.ArrowLeft)px-=1;if(keys.KeyD||keys.ArrowRight)px+=1;
@@ -17198,19 +17215,24 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     C.tx=cl(C.tx,GX(-3),GX(COLS+2));C.tz=cl(C.tz,GZ(-2),GZ(ROWS+1));C.dist=cl(C.dist,12,C.fit*1.35);
     const h=Math.cos(C.p)*C.dist;camera.position.set(C.tx+Math.sin(C.yaw)*h,Math.sin(C.p)*C.dist,C.tz+Math.cos(C.yaw)*h);camera.lookAt(C.tx,0,C.tz);
     avatar.root.visible=true;updateAvatar(dt,0);avatar.root.position.set(GX(-1.1),0.42,GZ(16.3));avatar.root.rotation.y=Math.atan2(1,-0.4);
+    if(camEl){if(camEl.hidden!==top.hidden)camEl.hidden=top.hidden;const a=Math.round((C.yaw-(innerWidth<innerHeight?Math.PI/2:0))*180/Math.PI);if(a!==C.na){C.na=a;camEl.firstChild.style.transform=`rotate(${-a}deg)`;}}   /* 指針跟著轉：看得出視角轉過了 */
     draw(dt);};
   const ray=new THREE.Raycaster(),_nd=new THREE.Vector2();
   function ground(x,y,o){_nd.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(_nd,camera);const d=ray.ray.direction,p=ray.ray.origin;if(d.y>-1e-4)return null;const t=-p.y/d.y;o.x=p.x+d.x*t;o.z=p.z+d.z*t;return o;}
-  function bindInput(){K.ptrs=new Map();let moved=false,pinch=0,t0=0;const g0={x:0,z:0},g1={x:0,z:0};
-    inp.addEventListener('pointerdown',e=>{try{inp.setPointerCapture(e.pointerId);}catch(_){}K.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});if(K.ptrs.size===1){moved=false;t0=performance.now();}else{moved=true;pinch=0;}});
-    inp.addEventListener('pointermove',e=>{const p=K.ptrs.get(e.pointerId);if(!K.ptrs.size&&!isTouch){hover(e.clientX,e.clientY);return;}if(!p)return;
+  function bindInput(){K.ptrs=new Map();let moved=false,pinch=0,t0=0,RT=null;const g0={x:0,z:0},g1={x:0,z:0};
+    inp.addEventListener('pointerdown',e=>{try{inp.setPointerCapture(e.pointerId);}catch(_){}
+      if(e.pointerType==='mouse'&&(e.button===2||e.button===1)){RT={id:e.pointerId,x:e.clientX,y:e.clientY};return;}   /* 滑鼠右鍵／中鍵拖曳＝轉視角 */
+      K.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});if(K.ptrs.size===1){moved=false;t0=performance.now();}else{moved=true;pinch=0;}});
+    inp.addEventListener('pointermove',e=>{if(RT&&e.pointerId===RT.id){camRot(-(e.clientX-RT.x)*0.006,(e.clientY-RT.y)*0.005);RT.x=e.clientX;RT.y=e.clientY;return;}
+      const p=K.ptrs.get(e.pointerId);if(!K.ptrs.size&&!isTouch){hover(e.clientX,e.clientY);return;}if(!p)return;
       if(K.ptrs.size===1){if(!moved&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>9)moved=true;if(moved&&ground(p.x,p.y,g0)&&ground(e.clientX,e.clientY,g1)){C.tx+=g0.x-g1.x;C.tz+=g0.z-g1.z;}}
-      else if(K.ptrs.size===2){const [a,b]=[...K.ptrs.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);p.x=e.clientX;p.y=e.clientY;const [a2,b2]=[...K.ptrs.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);if(d0>10&&d1>10)C.dist*=d0/d1;}
+      else if(K.ptrs.size===2){const [a,b]=[...K.ptrs.values()],d0=Math.hypot(a.x-b.x,a.y-b.y),r0=Math.atan2(b.y-a.y,b.x-a.x),m0=(a.y+b.y)/2;p.x=e.clientX;p.y=e.clientY;const [a2,b2]=[...K.ptrs.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);
+        if(d0>10&&d1>10){C.dist*=d0/d1;let dr=Math.atan2(b2.y-a2.y,b2.x-a2.x)-r0;if(dr>Math.PI)dr-=2*Math.PI;if(dr<-Math.PI)dr+=2*Math.PI;camRot(d0>60?dr:0,((a2.y+b2.y)/2-m0)*0.004);}}   /* 兩指：開合＝縮放、轉動＝旋轉、一起上下推＝傾斜 */
       p.x=e.clientX;p.y=e.clientY;});
-    const up=e=>{const p=K.ptrs.get(e.pointerId);if(!p)return;K.ptrs.delete(e.pointerId);if(!moved&&!K.ptrs.size&&performance.now()-t0<600)tap(e.clientX,e.clientY);};
-    inp.addEventListener('pointerup',up);inp.addEventListener('pointercancel',e=>{K.ptrs.delete(e.pointerId);});
+    const up=e=>{if(RT&&e.pointerId===RT.id){RT=null;return;}const p=K.ptrs.get(e.pointerId);if(!p)return;K.ptrs.delete(e.pointerId);if(!moved&&!K.ptrs.size&&performance.now()-t0<600)tap(e.clientX,e.clientY);};
+    inp.addEventListener('pointerup',up);inp.addEventListener('pointercancel',e=>{if(RT&&e.pointerId===RT.id)RT=null;K.ptrs.delete(e.pointerId);});
     inp.addEventListener('wheel',e=>{e.preventDefault();C.dist*=Math.exp(e.deltaY*0.0012);},{passive:false});
-    inp.addEventListener('contextmenu',e=>e.preventDefault());}
+    inp.addEventListener('contextmenu',e=>e.preventDefault());inp.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});}
   const _g={x:0,z:0};
   function cellAt(x,y){if(!ground(x,y,_g))return null;const c=Math.round(_g.x/CS+COLS/2-0.5),r=Math.round(_g.z/CS+ROWS/2-0.5);return {c,r};}
   function tap(x,y){if(!S||S.ph==='over'||K.ph!=='play')return;if(K.aim==='met'){const g={x:0,z:0};if(ground(x,y,g))meteor(g.x,g.z);return;}
@@ -17220,7 +17242,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   function hover(x,y){if(!S||K.ph!=='play'||S.sel||!SEL)return;const q=cellAt(x,y);if(q&&(canBuild(q.c,q.r)||S.grid[q.r*COLS+q.c])){SEL.visible=true;SEL.position.set(GX(q.c),0.05,GZ(q.r));}else SEL.visible=false;}
   K.key=(e,down)=>{if(!down)return true;const c=e.code;
     if(c==='KeyQ'){C.ya+=Math.PI/2;return true;}if(c==='KeyE'){C.ya-=Math.PI/2;return true;}
-    if(c==='Equal'||c==='NumpadAdd'){C.dist*=0.85;return true;}if(c==='Minus'||c==='NumpadSubtract'){C.dist/=0.85;return true;}
+    if(c==='PageUp'){camRot(0,0.12);return true;}if(c==='PageDown'){camRot(0,-0.12);return true;}if(c==='Equal'||c==='NumpadAdd'){C.dist*=0.85;return true;}if(c==='Minus'||c==='NumpadSubtract'){C.dist/=0.85;return true;}
     if(c==='Space'){if(S&&S.ph==='build')act(['go']);return true;}if(c==='KeyP'){if(!isGuest()){K.pause=!K.pause;syncTop();}return true;}
     if(c==='Digit1'||c==='Digit2'||c==='Digit3'){if(!isGuest()){K.spd=+c.slice(-1);syncTop();}return true;}if(c==='KeyC'){crysPanel();return true;}if(c==='KeyR'){camReset();return true;}
     if(c==='Escape'){if(!pan.hidden&&K.ph==='play'){pan.hidden=true;if(K.exitAsk){K.exitAsk=false;K.pause=K.wasP;}syncTop();}else if(S&&(S.sel||S.hsel))deselect();else askExit();return true;}   /* 12-03.7：只有離開確認框才還原暫停（晶石面板不暫停，關掉也不能解除玩家自己按的暫停） */
@@ -17278,7 +17300,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   K.stop=quiet=>{if(!K.on)return;if(isGuest())NET.out(K.net.host,{t:'tdQ',gid:K.net.gid});else if(K.net){const ids=new Set([...(S?S.mem:[]),...(K.lob?K.lob.mem:[])]);for(const id of ids)if(id!==K.me())NET.out(id,{t:'tdQ',gid:K.net.gid});}K.net=null;K.lob=null;if(invEl)invEl.hidden=true;
     K.on=false;K.ph='off';deselect();
     if(S&&S.ph!=='over'&&S.wave>0&&S.towers){const reach=Math.max(0,S.wave-1);if(reach>(SAVE.best[S.dv-1]|0)){SAVE.best[S.dv-1]=reach;saveS();}}
-    S=null;scene.add(avatar.root);dispose();document.body.classList.remove('td');for(const e of [hud,top,wave,sheet,pan,inp,cmdEl,heroEl])if(e)e.hidden=true;K.aim=null;K.ptrs&&K.ptrs.clear();
+    S=null;scene.add(avatar.root);dispose();document.body.classList.remove('td');for(const e of [hud,top,wave,sheet,pan,inp,cmdEl,heroEl,camEl])if(e)e.hidden=true;K.aim=null;K.ptrs&&K.ptrs.clear();
     const A=avatar;A.root.rotation.set(0,A.root.rotation.y,0);
     if(!quiet){player.pos.set(PORTAL.x,PORTAL.z+2.6);player.y=0;player.yaw=0;const fd=$('fade');if(fd){fd.style.transition='none';fd.style.opacity=1;requestAnimationFrame(()=>{fd.style.transition='opacity .5s';fd.style.opacity=0;});}}};
   K.act=()=>K.enter();
@@ -18314,6 +18336,10 @@ const lidShut=()=>HATCH_LID.t<0.95;
 let climbTold=false;   /* 爬梯範圍：靠近屋頂那段涵蓋整個梯口（站在梯口西半邊也算在梯子上，不會直接掉到露台） */
 const onLadder=()=>player.pos.x>(player.y>FL[4]-1.2?HATCH.x0:LADDER.x0)&&player.pos.x<LADDER.x1&&player.pos.y>LADDER.z0&&player.pos.y<LADDER.z1&&player.y>FL[3]-0.05&&player.y<FL[4]+0.95&&!(lidShut()&&player.y>FL[4]-1);
 const comfort={sens:1,speed:1,camDist:4.2};
+/* 2026-12-03.10 跑步切換：打開＝一直跑（按住 Shift 走路）；關掉＝照舊（按住 Shift 跑、手機搖桿推到底跑）；存 home-run */
+const RUNT={on:(()=>{try{return localStorage.getItem('home-run')==='1';}catch(_){return false;}})(),
+  sync(){const b=document.getElementById('runBtn');if(b){b.classList.toggle('on',this.on);b.innerHTML=this.on?'🏃<small>跑步</small>':'🚶<small>走路</small>';}const c=document.getElementById('runChk');if(c)c.checked=this.on;},
+  set(v,tell){this.on=!!v;try{localStorage.setItem('home-run',this.on?'1':'0');}catch(_){}this.sync();if(tell)toast(isTouch?(this.on?'🏃 跑步模式（再按一次變回走路）':'🚶 走路模式（搖桿推到底也會跑）'):(this.on?'🏃 跑步模式（按住 Shift 走路；CapsLock 切換）':'🚶 走路模式（按住 Shift 跑步；CapsLock 切換）'));}};
 // 防暈模式（使用者：怕玩了會頭暈）：關掉畫面震動、灌籃運鏡、自動轉鏡頭、飆速視野變寬、躺床畫面翻轉、閃光；移動／轉頭／在空中時畫面四周變暗（視野縮小）
 const CALM={on:false,v:0,yaw:0,last:0};try{CALM.on=localStorage.getItem('home-calm')==='1';}catch(_){}
 const START=new V2(ux(0)+3.2,8.4);player.pos.copy(START);
@@ -19206,7 +19232,12 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(!started){if(e.code==='Enter
   if(TN.on&&TN.key(e,true))return;   // 網球：J 擊球、1～7 招式
   if(DECO.key(e))return;   // 隔壁新家：搬傢俱時 R 轉向、Enter 放下、Esc 收起來
   if(e.code==='KeyV')toggleAerial();if(e.code==='KeyC')toggleView();if(e.code==='KeyM')toggleMap();if(e.code==='KeyF'&&!e.repeat)toggleAct();if(e.code==='KeyK'&&!e.repeat)setKid(!kid,true);if(e.code==='KeyN'&&!e.repeat){if(EMOTE.on)EMOTE.stop();else EMOTE.toggle();}
+  if(e.code==='CapsLock'&&!e.repeat)RUNT.set(!RUNT.on,true);   // 2026-12-03.10 跑步切換
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)doJump();}});
+{const rb=document.getElementById('runBtn');rb.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();RUNT.set(!RUNT.on,true);},{passive:false});rb.addEventListener('click',()=>RUNT.set(!RUNT.on,true));
+ document.getElementById('runChk').addEventListener('change',e=>RUNT.set(e.target.checked,false));RUNT.sync();
+ /* 跟著「跳」按鈕：小遊戲、空拍、坐車…把跳藏起來的時候跑步也藏起來（每 0.25 秒看一次） */
+ const jb=document.getElementById('jumpBtn');setInterval(()=>{if(!document.body.classList.contains('touch'))return;const v=getComputedStyle(jb).visibility==='hidden'||getComputedStyle(jb).display==='none'||mode!=='walk'?'hidden':'';if(rb.style.visibility!==v)rb.style.visibility=v;},250);}
 document.getElementById('jumpBtn').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();jumpHeld=true;doJump();},{passive:false});
 for(const ev of ['touchend','touchcancel'])document.getElementById('jumpBtn').addEventListener(ev,()=>{jumpHeld=false;});
 document.getElementById('jumpBtn').addEventListener('click',doJump);
@@ -23089,7 +23120,7 @@ function step(dt){
     let f=0,s=0;
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
     const turn=DRONE.on?0:((keys.ArrowLeft||keys.KeyQ)?1:0)-((keys.ArrowRight||keys.KeyE)?1:0);player.yaw+=turn*1.8*comfort.sens*dt;
-    let running=keys.ShiftLeft||keys.ShiftRight;
+    let running=RUNT.on?!(keys.ShiftLeft||keys.ShiftRight):(keys.ShiftLeft||keys.ShiftRight);
     if(joy.id!==null){f+=-joy.y;s+=joy.x;if(Math.hypot(joy.x,joy.y)>0.92)running=true;}
     if(DRONE.on){f=0;s=0;running=false;}   /* 空拍機：搖桿、WASD 給空拍機（人不動、車子不開） */
     if(BB.lock()){f=0;s=0;running=false;}   // 投籃、灌籃中不能走
