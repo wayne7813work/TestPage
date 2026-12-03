@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-03.12"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-03.15"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14108,6 +14108,14 @@ body.decoOn #jumpBtn{display:none!important}body.touch #decoBar small{display:no
   function openMenu(it){U.menu=it;drawBar();syncActBtn();}
   function closeMenu(){U.menu=null;drawBar();}
   function pick(it){const i=S.items.indexOf(it);if(i<0)return;S.items.splice(i,1);unspawn(it);const B=bag(it.fr);B[it.t]=(B[it.t]|0)+1;save();carry(it.t,it.cl|0,it.fr);if(U.carry){U.carry.r=it.r;upd(0,true);}}
+  /* 2026-12-03.15 使用者：「城堡家具有沒有一鍵清空的選項，也許一樓清空，二樓清空，全部清空」→ 擺傢俱 →「🧹 清空」：這個場地某一層或全部收進倉庫（不會丟掉，可以再拿出來；送的還是送的） */
+  function clearSite(s,f){if(U.view)return 0;if(U.carry)drop();if(U.sit)stand(true);closeMenu();let n=0;for(let i=S.items.length-1;i>=0;i--){const it=S.items[i];if(sOf(it)!==s||(f!=null&&it.f!==f))continue;S.items.splice(i,1);unspawn(it);const B=bag(it.fr);B[it.t]=(B[it.t]|0)+1;n++;}if(n){save();AUDIO.sfx('whoosh');}return n;}
+  const floorName=(s,f)=>{const rm=s.rooms.find(r=>r.f===f);return rm?s.label(rm):`${f+1}F`;};
+  let clrAsk=null;   /* 按第一次變成「再按一次確認」 */
+  function clearHTML(){const s=here();if(!s)return '<p class="note" style="padding:10px 4px">走到隔壁新家或城堡裡面再打開這裡。</p>';const its=S.items.filter(it=>sOf(it)===s),cnt={};for(const it of its)cnt[it.f]=(cnt[it.f]|0)+1;
+    const row=(k,lab,n)=>`<div class="it"><span class="e">🧹</span><span class="n">${lab}<small>${n?`擺了 ${n} 件`:'沒有擺東西'}</small></span><button data-clr="${k}" ${n?'':'disabled'} ${clrAsk===k?'style="background:#d23b3b;border-color:#ff8a8a;color:#fff;font-weight:800"':''}>${clrAsk===k?'再按一次確認':'清空'}</button></div>`;
+    let h=`<p class="hint" style="margin:2px 4px 6px">${s.name}：清空的傢俱全部收進 📦 倉庫，不會丟掉，可以再拿出來擺。</p>`;for(let f=0;f<=s.maxF;f++)if(cnt[f]||s.rooms.some(r=>r.f===f))h+=row(String(f),`${floorName(s,f)} 清空`,cnt[f]|0);
+    return h+row('all',`全部清空（${s.name}整棟）`,its.length);}
   function store(it){const i=S.items.indexOf(it);if(i<0)return;S.items.splice(i,1);unspawn(it);const B=bag(it.fr);B[it.t]=(B[it.t]|0)+1;save();toast(`${DEF[it.t].n}收進倉庫了（擺傢俱 → 📦 倉庫 可以再拿出來）`);AUDIO.sfx('click');}
   function refund(t){W().money=money()+DEF[t].p;PUSH.save();AUDIO.sfx('coin');toast(`賣掉${DEF[t].n}：+${DEF[t].p} 元（錢包 ${money()} 元）`);}
   function sellItem(it){const i=S.items.indexOf(it);if(i<0)return;S.items.splice(i,1);unspawn(it);save();if(it.fr){toast(`${DEF[it.t].n}是城堡送的，丟掉了（送的不能賣錢）`);AUDIO.sfx('thud');}else refund(it.t);}
@@ -14152,10 +14160,11 @@ body.decoOn #jumpBtn{display:none!important}body.touch #decoBar small{display:no
   function cartHTML(){const n=cartN();if(!n||U.view)return '';const p=cartP(),poor=money()<p;return `<span>🛒 選了 <b>${n}</b> 件・共 <b>${p}</b> 元${poor?`<small>（錢包 ${money()} 元，不夠）</small>`:''}</span><button data-cart="clear">清空</button><button data-cart="buy" class="buy${poor?' poor':''}">一次買下</button>`;}
   const nInv=()=>[...Object.values(S.inv),...Object.values(S.invF)].reduce((a,b)=>a+b,0);
   function drawPanel(){if(U.view)tab='參觀';else if(tab==='參觀'&&!U.NT.on()||tab==='最近'&&!(S.rc||[]).length)tab='客廳';P.querySelector('.sr').hidden=!!U.view;if(U.view&&q){q='';sIn.value='';}const st0=here()||SITE.nb;P.querySelector('.ttl').textContent=`🛋 ${st0.name}・擺傢俱`;P.querySelector('.mo').innerHTML=U.view?`👀 正在看 <b>${esc(U.view.name)}</b> 的家（回我的家才能擺）`:`💰 錢包 <b>${money()}</b> 元　${st0.name}已經擺 <b>${nOf(st0)}</b>／${st0.maxN} 件`;
-    {const tb=P.querySelector('.tb'),sl=tb.scrollLeft;tb.innerHTML=(U.view?['參觀']:[...((S.rc||[]).length?['最近']:[]),...CATS,'房間','倉庫',...(U.NT.on()?['參觀']:[])]).map(c=>`<button data-c="${c}" class="${c===tab&&!q?'on':''}">${c==='倉庫'?`📦 倉庫(${nInv()})`:c==='房間'?'🎨 房間':c==='參觀'?'👥 參觀':c==='最近'?'🕘 最近買的':(CE[c]||'')+' '+c}</button>`).join('');tb.scrollLeft=sl;}
+    {const tb=P.querySelector('.tb'),sl=tb.scrollLeft;tb.innerHTML=(U.view?['參觀']:[...((S.rc||[]).length?['最近']:[]),...CATS,'房間','倉庫','清空',...(U.NT.on()?['參觀']:[])]).map(c=>`<button data-c="${c}" class="${c===tab&&!q?'on':''}">${c==='倉庫'?`📦 倉庫(${nInv()})`:c==='清空'?'🧹 清空':c==='房間'?'🎨 房間':c==='參觀'?'👥 參觀':c==='最近'?'🕘 最近買的':(CE[c]||'')+' '+c}</button>`).join('');tb.scrollLeft=sl;}
     const ls=P.querySelector('.ls'),st=ls.scrollTop;
     if(q&&!U.view){const ks=found();ls.innerHTML=ks.length?`<p class="hint" style="margin:2px 4px 4px">找到 ${ks.length} 種</p>`+ks.map(k=>buyRow(k,true)).join(''):`<p class="hint" style="padding:10px 4px">找不到「${esc(q)}」。試試別的字，例如：桌、椅、燈、貓、樹、坐、躺。</p>`;}
     else if(tab==='最近')ls.innerHTML=(S.rc||[]).map(k=>buyRow(k,true)).join('');
+    else if(tab==='清空')ls.innerHTML=clearHTML();
     else if(tab==='房間')ls.innerHTML=roomHTML();else if(tab==='參觀')ls.innerHTML=visitHTML();else if(tab==='倉庫'){const ks=Object.keys(DEF).filter(k=>(S.inv[k]|0)+(S.invF[k]|0)>0);ls.innerHTML=ks.length?ks.map(k=>{const D=DEF[k],a=S.inv[k]|0,b=S.invF[k]|0;return `<div class="it"><span class="e">${D.e}</span><span class="n">${D.n} × ${a+b}<small>${D.w}×${D.d} m${b?`・送的 ${b} 件`:''}${a?`・買的 ${a} 件`:''}</small></span><span class="bt"><button data-take="${k}" class="buy">拿出來擺</button><button data-sell="${k}">${a?'賣掉 +'+D.p:'🗑 丟掉'}</button></span></div>`;}).join(''):'<p class="note" style="padding:10px 4px">倉庫是空的。買了還沒擺、或收起來的傢俱會在這裡。</p>';}
     else ls.innerHTML=Object.keys(DEF).filter(k=>DEF[k].c===tab).map(k=>buyRow(k,false)).join('');
     {const cb=P.querySelector('.cart'),h=cartHTML();cb.innerHTML=h;cb.hidden=!h;}
@@ -14168,7 +14177,9 @@ body.decoOn #jumpBtn{display:none!important}body.touch #decoBar small{display:no
     if(b.dataset.home){backHome();return;}
     if(b.dataset.invite){U.NT.send('*',{t:'dcI'});toast('📣 已經邀請大家來看你的家');AUDIO.sfx('chime');return;}
     if(b.dataset.visit){visit(b.dataset.visit);return;}
-    if(b.dataset.c){tab=b.dataset.c;q='';sIn.value='';P.querySelector('.ls').scrollTop=0;drawPanel();return;}
+    if(b.dataset.clr){const k=b.dataset.clr,s=here();if(!s)return;if(clrAsk!==k){clrAsk=k;AUDIO.sfx('click');drawPanel();clearTimeout(clearHTML.t);clearHTML.t=setTimeout(()=>{if(clrAsk===k){clrAsk=null;if(U.open&&tab==='清空')drawPanel();}},6000);return;}
+      clrAsk=null;const f=k==='all'?null:+k,n=clearSite(s,f);toast(n?`🧹 ${s.name}${f==null?'全部':floorName(s,f)}清空了：${n} 件收進 📦 倉庫`:'這裡沒有擺東西');drawPanel();return;}
+    if(b.dataset.c){clrAsk=null;tab=b.dataset.c;q='';sIn.value='';P.querySelector('.ls').scrollTop=0;drawPanel();return;}
     if(b.dataset.q){q='';sIn.value='';drawPanel();return;}
     if(b.dataset.buy){const t=b.dataset.buy,D=DEF[t];if(money()<D.p){toast(`錢不夠：${D.n}要 ${D.p} 元，錢包 ${money()} 元（玩小遊戲可以賺零用錢）`);AUDIO.sfx('beep');return;}
       {const s=here();if(s&&nOf(s)>=s.maxN){toast(`${s.name}最多擺 ${s.maxN} 件，先收起來或丟掉一些`);return;}}
@@ -16329,6 +16340,9 @@ var PK=(()=>{const K={on:false,r:null};
    第 3 階段（12-03.5）：多人合作（2～4 人同一張圖，房主算、朋友送指令收狀態；每人自己的錢／元素，生命共用，怪數×人數）。
    第 2 階段（12-03.4）：雙元素塔 15 種×3 段（技能照原版：每段＝技能第幾級）、單元素第 4～5 段、純元素精華（名額）、60 關、指揮官技能（我家漫遊加的）、集章。
    第 4 階段（12-03.6）：三元素塔 20 種×2 段（技能照原版）、週期之塔（六曜輪轉塔）、鍛鋼塔研究（原版 R006～R008、R00D）、隨機元素／同元素隨機、淘汰賽（60 關後小丑王無盡）。
+   12-03.15：☄️ 隕石加強（5 m、40%、推回 3 m、暈 2 秒、燒 5 秒；火球掉下來＋爆炸特效）。
+   12-03.14：點塔修正（提示列不擋點擊、照畫面上的塔身判定）。
+   12-03.13：攻擊特效加強（子彈光暈＋拖尾、打中依元素噴水花／火星／葉片／碎石／閃光／紫色內爆、砲口閃光、光束粗＋光暈、光元素閃電）；全部 2 個 InstancedMesh 一次畫完。
    12-03.12：🔊 音效開關（正常／小聲／關）、🎵 在塔防裡打開音樂盒。
    12-03.11：怪物血條修好（之前被黑底蓋住、看起來黑黑一條）。
    12-03.9：視角可以調（右鍵拖曳／兩指轉動＝旋轉、上下＝傾斜、🧭 回原本視角）；怪的血量修正（原版每 5 關最大血量 +50%，之前誤做成回血 → 太簡單）、守衛出生血量也照難度。
@@ -16413,6 +16427,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   #tdTop button.cr{background:rgba(110,60,200,.75)}#tdTop button.cr.lit{animation:tdLit .6s infinite alternate}#tdTop button.on{background:rgba(232,84,30,.75)}
   @keyframes tdLit{from{box-shadow:0 0 0 rgba(200,160,255,0)}to{box-shadow:0 0 16px 5px rgba(200,160,255,.95)}}
   #tdWave{position:fixed;left:50%;top:calc(52px + var(--sat,0px));transform:translateX(-50%);z-index:13;background:rgba(15,18,28,.6);color:#fff;border-radius:11px;padding:4px 10px;font-size:13px;font-weight:800;text-align:center;max-width:min(560px,calc(100vw - 16px));display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+  #tdWave{pointer-events:none}#tdWave button{pointer-events:auto}   /* 12-03.14 使用者：「每次出現馬上開始，升級到一半的塔就點不到」→ 提示列（手機上有按鈕時變三行大框）擋住下面的塔；只有按鈕接收點擊 */
   #tdWave[hidden]{display:none}#tdWave button{padding:5px 10px;border-radius:9px;border:0;background:#e8541e;color:#fff;font-weight:900;font-size:13px}#tdWave .el{display:inline-block;padding:0 6px;border-radius:6px;color:#111}
   #tdSheet{position:fixed;left:50%;bottom:calc(8px + var(--sab,0px));transform:translateX(-50%);z-index:14;width:min(560px,calc(100vw - 16px));max-height:42vh;overflow:auto;background:rgba(22,27,40,.94);color:#fff;border-radius:14px;padding:9px 10px;box-shadow:0 6px 24px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);font-size:13px}
   #tdSheet[hidden]{display:none}#tdSheet h4{margin:0 34px 4px 0;font-size:15px}#tdSheet .x{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;border:0;background:#e5484d;color:#fff;font-weight:900;font-size:15px}
@@ -16472,7 +16487,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   const geo=(k,f)=>GC[k]||(GC[k]=own(f()));
   const lam=(c,em,ei)=>{const k=c+'|'+(em||'')+'|'+(ei||1);return MC[k]||(MC[k]=own(new THREE.MeshLambertMaterial({color:c,emissive:em||'#000000',emissiveIntensity:ei||1})));};
   const UB=()=>geo('ubox',()=>new THREE.BoxGeometry(1,1,1)),US=()=>geo('usph',()=>new THREE.SphereGeometry(0.5,12,8)),UC=()=>geo('ucone',()=>new THREE.ConeGeometry(0.5,1,10)),UY=()=>geo('ucyl',()=>new THREE.CylinderGeometry(0.5,0.5,1,12));
-  let BM=null,FX=null,SH=null,BAR=null,SEL=null,RNG=null,crystal=null,spawnP=null,DECO=null,UNM=null;
+  let BM=null,FX=null,SH=null,BAR=null,SEL=null,RNG=null,crystal=null,spawnP=null,DECO=null,UNM=null,GLW=null,CHK=null;const PT=[];   /* 12-03.13 特效：GLW 發光點（子彈光暈、拖尾、火花、砲口閃光、光束光暈）、CHK 碎塊（碎石、葉片）、PT 粒子（只是畫面，不同步） */
   const KINDS=new Map();
   function build(){R=[];GC={};MC={};KINDS.clear();POOL.clear();
     const S0=new THREE.Scene();K.scene=S0;S0.background=new THREE.Color('#a7d8ff');S0.fog=new THREE.Fog('#a7d8ff',110,320);
@@ -16515,7 +16530,10 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     FX=new THREE.InstancedMesh(own(new THREE.RingGeometry(0.7,1,28).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),96);own(FX.material);own(FX);FX.frustumCulled=false;FX.count=0;S0.add(FX);
     {const pg=own(new THREE.PlaneGeometry(1,1));BAR={bg:new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({color:'#1a1a1a',depthTest:false,transparent:true,opacity:0.75}),64),fg:new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false,transparent:true,toneMapped:false}),64)};   /* 12-03.11：前景也要 transparent——不透明的先畫、半透明的黑底後畫會蓋掉血量（血條黑黑一條）；兩個都半透明才照 renderOrder 先底後血 */
      for(const k of ['bg','fg']){const b=BAR[k];own(b.material);own(b);b.frustumCulled=false;b.count=0;b.renderOrder=10+(k==='fg');S0.add(b);}}
-    BM=new THREE.InstancedMesh(UB(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),48);own(BM.material);own(BM);BM.frustumCulled=false;BM.count=0;S0.add(BM);BM.setColorAt(0,new THREE.Color('#fff'));
+    BM=new THREE.InstancedMesh(UB(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),200);own(BM.material);own(BM);BM.frustumCulled=false;BM.count=0;S0.add(BM);BM.setColorAt(0,new THREE.Color('#fff'));
+    {const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.22,'rgba(255,255,255,0.8)');gr.addColorStop(0.55,'rgba(255,255,255,0.2)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
+     const tex=own(new THREE.CanvasTexture(cv));GLW=new THREE.InstancedMesh(own(new THREE.PlaneGeometry(1,1)),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),900);own(GLW.material);own(GLW);GLW.frustumCulled=false;GLW.count=0;GLW.renderOrder=5;S0.add(GLW);GLW.setColorAt(0,new THREE.Color('#fff'));   /* 一張 64×64 的圓形漸層（16 KB），所有發光點共用 */
+     CHK=new THREE.InstancedMesh(own(new THREE.IcosahedronGeometry(0.5,0)),new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true}),160);own(CHK.material);own(CHK);CHK.frustumCulled=false;CHK.count=0;S0.add(CHK);CHK.setColorAt(0,new THREE.Color('#fff'));}
     SH.setColorAt(0,new THREE.Color('#fff'));FX.setColorAt(0,new THREE.Color('#fff'));BAR.fg.setColorAt(0,new THREE.Color('#fff'));
     // 召喚出來的（飛龍、暗影小兵：身體＋翅膀／頭；龍捲風：半透明倒圓錐）
     {UNM={};const mk=(k,g,mat,cap)=>{const m=new THREE.InstancedMesh(g,mat,cap);own(m);own(mat);m.frustumCulled=false;m.count=0;S0.add(m);UNM[k]=m;};
@@ -16525,7 +16543,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     S0.environment=null;}
   function dispose(){if(!K.scene)return;const S0=K.scene;POOL.clear();
     if(avatar.root.parent===S0)scene.add(avatar.root);
-    for(const o of R){try{o.dispose();}catch(_){}}R=[];GC={};MC={};KINDS.clear();S0.clear();K.scene=null;BM=FX=SH=BAR=SEL=RNG=crystal=spawnP=UNM=null;}
+    for(const o of R){try{o.dispose();}catch(_){}}R=[];GC={};MC={};KINDS.clear();S0.clear();K.scene=null;BM=FX=SH=BAR=SEL=RNG=crystal=spawnP=UNM=GLW=CHK=null;PT.length=0;FALL.length=0;}
 
   // ================= 塔的樣子 =================
   const TIERC=['#cd7f32','#c0c6cf','#f1c40f','#7fe8ff','#ff7bf0'];
@@ -16633,7 +16651,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   let EVQ=[];const ev=(e,to)=>{if(isHost()&&EVQ.length<400)EVQ.push(to==null?e:e.concat([String(to)]));};
   function tell(o,msg){if(String(o)===S.me)toast(msg);else ev(['t',msg],o);}   /* 只給那個人看的提示 */
   function tellAll(msg){toast(msg);ev(['t',msg]);}
-  function newGame(dv,mem,opt){opt=opt||{};for(const t of S?S.towers:[])unmount(t);for(const h of S&&S.heroes||[])heroUnmount(h);
+  function newGame(dv,mem,opt){opt=opt||{};PT.length=0;FALL.length=0;for(const t of S?S.towers:[])unmount(t);for(const h of S&&S.heroes||[])heroUnmount(h);
     const me=K.me();mem=(mem&&mem.length?mem:[me]).map(String);if(!mem.includes(me)&&!isGuest())mem.unshift(me);
     S={dv,me,mem,np:mem.length,pl:{},lives:50,bat:0,wave:0,ph:'build',cd:25,intT:15,towers:[],grid:new Array(COLS*ROWS).fill(null),creeps:[],shots:[],fx:[],beams:[],spawnN:0,spawnT:0,kills:0,leaks:0,t:0,sel:null,guard:[],frzU:0,uid:0,tv:0,cm:new Map(),mode:MODEN[opt.mode]?opt.mode:'n',elim:!!opt.el,un:[],unId:0,sumT:10,clA:0,clT:0,clN:0,elT:0,bossK:0,inElim:false,hero:!!opt.hero,heroes:[],ar:[],hsel:null};
     for(const id of mem)S.pl[id]=wallet(dv);if(!S.pl[me])S.pl[me]=wallet(dv);bindWallet(S);EVQ=[];
@@ -16675,11 +16693,66 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     for(const t of S.towers){if(t.d.ab!=='flesh'||Math.hypot(t.x-c.x,t.z-c.z)>7.5)continue;t.fl=t.fl||1;if(t.fl>=31)continue;t.fxp=(t.fxp||0)+c.max/n/(500*Math.pow(1.2,t.fl-1));
       if(t.fxp>=100){t.fl++;t.fxp=0;t.fsc=1+0.03*(t.fl-1);S.tv++;fx(t.x,t.z,'#c87a5a',1.5,0.5);}}}
   function leak(c){const n=c.guard?3:1;S.lives=Math.max(0,S.lives-n);S.leaks+=n;c.d-=PL;crystal.hit=0.5;flash();ev(['l']);sfx('hurt',4);hudSync();if(S.lives<=0)gameOver(false);}
-  function fx(x,z,col,r,life,local){if(!local)ev(['f',Math.round(x*10),Math.round(z*10),col,Math.round(r*10),Math.round(life*10)]);if(S.fx.length>=96)S.fx.shift();S.fx.push({x,z,c:new THREE.Color(col),r,t:0,life});}
+  // ================= 12-03.13 攻擊特效（使用者：「攻擊特效很單薄」）：只是畫面，房主、朋友各自產生（跟著子彈、光束、特效圈的事件），不送網路 =================
+  const ELC=EC.map(h=>h.toLowerCase()),_pc=new THREE.Color(),_eu=new THREE.Euler(),rr=a=>(Math.random()*2-1)*a;
+  function elOf(col){const s=(typeof col==='string'?col:'#'+col.getHexString()).toLowerCase();const i=ELC.indexOf(s);return i>=0?i:s==='#f2e2b0'?7:s==='#3a3a3a'?8:s==='#e8ecf4'?9:-1;}   /* 0 水 1 火 2 自然 3 地 4 光 5 暗 7 弩箭 8 石砲 9 鍛鋼彈跳 */
+  // 一顆粒子：o.g 重力（正＝往下掉、負＝往上飄）、o.gr 越來越大、o.dr 阻力、o.ch 畫成碎塊（o.fl 扁的＝葉片）、o.bo 落地彈一下
+  function fxp(x,y,z,vx,vy,vz,col,sz,life,o){if(!GLW||PT.length>=880)return null;_pc.set(col);const p={x,y,z,vx,vy,vz,r:_pc.r,g:_pc.g,b:_pc.b,sz,life,t:0,G:0,gr:0,dr:0,ch:0,fl:0,bo:0,rx:Math.random()*6,ry:Math.random()*6,sp:0};if(o){Object.assign(p,o);if(o.k){p.r*=o.k;p.g*=o.k;p.b*=o.k;}}PT.push(p);return p;}   /* o.k 亮度（好幾層疊在一起不要白成一片） */
+  const pick3=a=>a[Math.floor(Math.random()*a.length)];
+  function muzzle(t,col){const n=performance.now();if(n-(t.mf||0)<90)return;t.mf=n;const y=(t.top||1.5)+0.25;fxp(t.x,y,t.z,0,0,0,col,1.2,0.09,{gr:0.6});fxp(t.x,y,t.z,0,0,0,'#ffffff',0.55,0.07);}
+  // 子彈拖尾（畫的時候叫）：粒子多的時候拉長間隔
+  function trail(s,dt){s.tr=(s.tr||0)-dt;if(s.tr>0)return;s.tr=PT.length>520?0.14:PT.length>300?0.07:0.035;const e=s.el,x=s.x,y=s.y,z=s.z;
+    if(e===0)fxp(x,y,z,rr(0.3),0.1,rr(0.3),'#8fd0ff',0.3,0.32,{G:4});
+    else if(e===1)fxp(x,y,z,rr(0.4),1.1+Math.random()*0.5,rr(0.4),pick3(['#ff8a2a','#ffd23f','#ff5a1a']),0.42,0.36,{gr:-0.6});
+    else if(e===2)fxp(x,y,z,rr(0.3),0,rr(0.3),'#7aff6a',0.24,0.42,{G:0.6});
+    else if(e===3)fxp(x,y,z,rr(0.2),0.2,rr(0.2),'#5a4428',0.42,0.45,{gr:1.3});
+    else if(e===4)fxp(x+rr(0.12),y+rr(0.12),z+rr(0.12),0,0,0,'#fff3b0',0.3,0.24);
+    else if(e===5)fxp(x,y,z,rr(0.2),0.35,rr(0.2),'#4a2080',0.6,0.6,{gr:1.6});
+    else if(e===7)fxp(x,y,z,0,0,0,'#a89878',0.2,0.14);
+    else if(e===8)fxp(x,y,z,rr(0.2),0.4,rr(0.2),'#3a3a3a',0.5,0.5,{gr:1.6});
+    else fxp(x,y,z,rr(0.2),0,rr(0.2),'#'+s.col.getHexString(),0.24,0.26);}
+  // 打中：閃一下＋依元素噴東西
+  function impact(x,y,z,col,e,big){if(!GLW)return;const c=typeof col==='string'?col:'#'+col.getHexString(),B=Math.max(0.7,Math.min(2,big||1)),busy=PT.length>650;
+    fxp(x,y,z,0,0,0,e===8?'#ffb050':c,1.5*B,0.15,{gr:0.9,k:B>1.2?0.6:0.9});fxp(x,y,z,0,0,0,'#ffffff',0.6*B,0.1,{k:0.7});if(busy)return;
+    const N=k=>Math.round(k*(PT.length>420?0.5:1));
+    if(e===0){for(let i=0;i<N(9);i++)fxp(x,y,z,rr(2.4),2+Math.random()*2.2,rr(2.4),pick3(['#9ad8ff','#d8f2ff','#4aa8ff']),0.24,0.6,{G:10,bo:1});}   /* 水：水花往上噴再掉下來 */
+    else if(e===1){for(let i=0;i<N(10);i++)fxp(x,y,z,rr(3.8),1+Math.random()*3,rr(3.8),pick3(['#ff8a2a','#ffd23f','#ff4a1a']),0.38,0.5,{G:-1.2,dr:2.2,gr:-0.5});}   /* 火：火星往外噴、往上飄 */
+    else if(e===2){for(let i=0;i<N(6);i++)fxp(x,y,z,rr(2.2),1.5+Math.random()*1.5,rr(2.2),pick3(['#4cc94a','#8be05a','#2f9a3a']),0.26,0.9,{ch:1,fl:1,G:3,dr:1.6,sp:8});for(let i=0;i<N(4);i++)fxp(x,y,z,rr(1.5),0.8,rr(1.5),'#9aff7a',0.28,0.4);}   /* 自然：葉片飄落 */
+    else if(e===3){for(let i=0;i<N(5);i++)fxp(x,y,z,rr(2.5),2.5+Math.random()*2,rr(2.5),pick3(['#8a6a3a','#6a5030','#a07a4a']),0.2+Math.random()*0.12,0.9,{ch:1,G:13,bo:1,sp:10});for(let i=0;i<N(3);i++)fxp(x,0.3,z,rr(0.8),0.4,rr(0.8),'#4a3820',0.7,0.6,{gr:1.8});}   /* 地：碎石彈跳＋塵土 */
+    else if(e===4){fxp(x,y,z,0,0,0,'#fff8d0',2.2*B,0.12,{gr:0.5});for(let i=0;i<N(8);i++)fxp(x,y,z,rr(6),rr(4),rr(6),'#fff3a0',0.2,0.25,{dr:6});}   /* 光：大閃光＋快速火花 */
+    else if(e===5){for(let i=0;i<N(8);i++){const a=i/8*Math.PI*2,ox=Math.cos(a)*0.9,oz=Math.sin(a)*0.9;fxp(x+ox,y,z+oz,-ox*4,0.2,-oz*4,'#b06aff',0.32,0.22);}fxp(x,y,z,0,0.3,0,'#5a2aa0',1.2*B,0.5,{gr:1.2});}   /* 暗：往中間吸進去＋紫煙 */
+    else if(e===7){for(let i=0;i<N(4);i++)fxp(x,y,z,rr(2.5),Math.random()*2,rr(2.5),'#fff0c0',0.16,0.2,{dr:4});}
+    else if(e===8){for(let i=0;i<N(4);i++)fxp(x,y,z,rr(2.2),2+Math.random()*2,rr(2.2),pick3(['#4a4a4a','#6a6a6a']),0.18,0.8,{ch:1,G:13,bo:1,sp:10});for(let i=0;i<N(3);i++)fxp(x,0.4,z,rr(0.9),0.5,rr(0.9),'#3a3a3a',0.8,0.6,{gr:1.6});}   /* 石砲：碎石＋煙 */
+    else{for(let i=0;i<N(6);i++)fxp(x,y,z,rr(3),Math.random()*2.5,rr(3),c,0.22,0.3,{dr:3});}}
+  // 範圍特效圈：中間閃一下、一圈往外往上噴
+  function burst(x,z,col,r){if(!GLW||PT.length>600)return;fxp(x,0.4,z,0,0,0,col,Math.min(4,0.9*r+0.5),0.22,{gr:0.6,k:0.4});const n=Math.min(14,4+Math.round(r*2.2));for(let i=0;i<n;i++){const a=i/n*Math.PI*2+Math.random()*0.4,s=1.5+r*1.2;fxp(x+Math.cos(a)*r*0.25,0.25,z+Math.sin(a)*r*0.25,Math.cos(a)*s,1.5+Math.random()*1.5,Math.sin(a)*s,col,0.32,0.45,{G:3,dr:1.5});}}
+  // 光束：光元素、鍛鋼彈跳畫成鋸齒閃電；起點閃光、終點小火花
+  function beamFx(b,tw){const e=elOf(b.c);if(e===4||e===9){const P=[[b.x0,b.y0,b.z0]];for(let i=1;i<4;i++){const f=i/4;P.push([b.x0+(b.x1-b.x0)*f+rr(0.35),b.y0+(b.y1-b.y0)*f+rr(0.35),b.z0+(b.z1-b.z0)*f+rr(0.35)]);}P.push([b.x1,b.y1,b.z1]);b.pts=P;}
+    const col='#'+b.c.getHexString();if(tw)muzzle(tw,col);if(PT.length<600&&(!tw||tw.d.ab!=='flame'||Math.random()<0.3)){fxp(b.x1,b.y1,b.z1,0,0,0,col,0.9,0.12,{gr:0.5});for(let i=0;i<3;i++)fxp(b.x1,b.y1,b.z1,rr(3),Math.random()*2,rr(3),e===1||tw&&tw.d.ab==='flame'?'#ffb040':col,0.18,0.22,{dr:4});}}
+  // ---- ☄️ 隕石：房主算傷害（metTick），畫面兩邊各自畫（metFall：火球掉下來 → 爆炸 → 地上燒 5 秒） ----
+  const MR5=5;
+  function metTick(dt){const by=null;for(let i=S.met.length-1;i>=0;i--){const m=S.met[i],src={o:m.o,d:{},kills:null,dmg:null};
+      if(m.t>0){m.t-=dt;if(m.t>0)continue;sfx('bigboom');fx(m.x,m.z,'#ff5a2a',MR5,0.8);fx(m.x,m.z,'#ffd23f',3,0.5);
+        for(const q of S.creeps){if(!q.alive||q.belly||Math.hypot(q.x-m.x,q.z-m.z)>MR5)continue;const big=!nonAnc(q);dmg(q,q.max*(big?0.2:0.4),7,src);if(q.alive&&!big){q.stunU=Math.max(q.stunU||0,S.t+2);q.d=Math.max(0,q.d-3);}}continue;}
+      m.burn-=dt;m.tk-=dt;if(m.tk<=0){m.tk+=1;for(const q of S.creeps){if(!q.alive||q.belly||Math.hypot(q.x-m.x,q.z-m.z)>MR5)continue;dmg(q,q.max*(nonAnc(q)?0.06:0.03),7,src);}}
+      if(m.burn<=0)S.met.splice(i,1);}}
+  const FALL=[];
+  function metFall(x,z){FALL.push({x,z,t:0,T:0.6,burn:5,em:0});}
+  function fallDraw(dt,glow){for(let i=FALL.length-1;i>=0;i--){const f=FALL[i];f.t+=dt;
+      if(f.t<f.T){const k=f.t/f.T,px=f.x-7*(1-k),py=0.4+17*(1-k),pz=f.z-5*(1-k);glow(px,py,pz,3.2,1,0.45,0.12);glow(px,py,pz,1.3,1,0.95,0.7);   /* 火球斜斜掉下來，後面拖火 */
+        for(let j=0;j<3;j++)fxp(px+rr(0.3),py+rr(0.3),pz+rr(0.3),rr(0.6),0.5,rr(0.6),pick3(['#ff8a2a','#ffd23f','#ff4a1a']),0.9,0.45,{gr:-0.4,k:0.8});continue;}
+      if(!f.boom){f.boom=1;fxp(f.x,0.6,f.z,0,0,0,'#fff2c0',7,0.25,{gr:0.4});fxp(f.x,0.6,f.z,0,0,0,'#ff6a2a',10,0.5,{gr:0.3,k:0.7});   /* 爆炸：大閃光、火星、碎石、煙 */
+        for(let j=0;j<36;j++){const a=Math.random()*Math.PI*2,s=3+Math.random()*7;fxp(f.x,0.5,f.z,Math.cos(a)*s,2+Math.random()*6,Math.sin(a)*s,pick3(['#ff8a2a','#ffd23f','#ff4a1a']),0.5,0.8,{G:6,dr:1.2});}
+        for(let j=0;j<14;j++){const a=Math.random()*Math.PI*2,s=2+Math.random()*5;fxp(f.x,0.5,f.z,Math.cos(a)*s,4+Math.random()*5,Math.sin(a)*s,pick3(['#5a3a2a','#3a2a20','#7a4a2a']),0.25+Math.random()*0.2,1.4,{ch:1,G:14,bo:1,sp:10});}
+        for(let j=0;j<6;j++)fxp(f.x+rr(1.5),0.6,f.z+rr(1.5),rr(0.6),0.8,rr(0.6),'#3a2a20',2.2,1.4,{gr:1.6});}
+      f.burn-=dt;f.em-=dt;if(f.em<=0){f.em=0.045;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*MR5;fxp(f.x+Math.cos(a)*r,0.15,f.z+Math.sin(a)*r,0,1.2+Math.random(),0,pick3(['#ff6a2a','#ffb03a','#ff3a1a']),0.7,0.6,{gr:-0.3});}   /* 地上燒 5 秒 */
+      f.rg=(f.rg||0)-dt;if(f.rg<=0&&S&&S.fx.length<90){f.rg=0.45;S.fx.push({x:f.x,z:f.z,c:new THREE.Color('#ff5a1a'),r:MR5,t:0,life:0.9});}   /* 地上一圈一圈的火（平貼地面） */
+      if(f.burn<=0)FALL.splice(i,1);}}
+  function fx(x,z,col,r,life,local){burst(x,z,col,r);if(!local)ev(['f',Math.round(x*10),Math.round(z*10),col,Math.round(r*10),Math.round(life*10)]);if(S.fx.length>=96)S.fx.shift();S.fx.push({x,z,c:new THREE.Color(col),r,t:0,life});}
   function beam(t,c,col){ev(['b',t.r*COLS+t.c,c.uid,col]);addBeam(t,c,col);}
-  function addBeam(t,c,col){if(S.beams.length>=48)S.beams.shift();S.beams.push({x0:t.x,y0:t.top+0.3,z0:t.z,x1:c.x,y1:c.y+0.8*c.sc,z1:c.z,c:new THREE.Color(col),t:0,life:0.12});}
+  function addBeam(t,c,col){if(S.beams.length>=48)S.beams.shift();const b={x0:t.x,y0:t.top+0.3,z0:t.z,x1:c.x,y1:c.y+0.8*c.sc,z1:c.z,c:new THREE.Color(col),t:0,life:0.16};S.beams.push(b);beamFx(b,t);}
   function armOf(c){let a=c.def;const n=S.t;if(c.ff&&c.ff.u>n)a-=c.ff.v;if(c.ac&&c.ac.u>n)a-=c.ac.arm;if(c.hw&&c.hw.u>n)a-=c.hw.v;if(c.ty==='b')a+=5*S.clA;return a;}
-  function dmg(c,a,at,tw){if(!c.alive)return;let m=MUL[at][c.arm];const ar=armOf(c);if(ar>0)m*=1-ar*0.05/(1+0.05*ar);else if(ar<0)m*=2-Math.pow(0.95,-ar);   /* 負護甲：多吃傷害（魔獸公式） */
+  function dmg(c,a,at,tw){if(!c.alive)return;let m=at===7?1:MUL[at][c.arm];const ar=at===7?0:armOf(c);   /* 7＝固定比例傷害（隕石） */if(ar>0)m*=1-ar*0.05/(1+0.05*ar);else if(ar<0)m*=2-Math.pow(0.95,-ar);   /* 負護甲：多吃傷害（魔獸公式） */
     const v=a*m;c.hp-=v;if(tw){const dv=Math.min(v,c.hp+v);if(tw.dmg!=null)tw.dmg+=dv;if(tw.tw)tw.tw.dmg+=dv;}if(c.hp<=0)kill(c,tw);}
   // 塔的加成：咒印的內在之火、浪湧吃月影／烈日光環、泥巨人等級、鍛鋼研究（都是基本傷害的百分比，加起來）
   function tMul(t){const d=t.d;let m=1+(t.hb||0);if(t.inf&&t.inf.u>S.t)m+=t.inf.r;if(d.ab==='tidal')m+=t.aur||0;else if(d.ab==='flesh')m+=0.1*((t.fl||1)-1);else if(d.ab==='metal'){const W=S.pl[t.o];if(W)m+=0.05*W.mr.d;}return m;}
@@ -16715,7 +16788,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   function shotCol(t,pl){const d=t.d;if(isB(d))return d.id[0]==='a'?'#f2e2b0':'#3a3a3a';if(pl&&pl.mg)return '#e05aff';if(d.ab==='peri')return t.pf>=0?EC[t.pf]:'#ffffff';
     if(d.ab==='rainbow')return ['#ff3a3a','#ff9a2a','#ffe23a','#3fdc4a','#3a8aff','#b04aff'][t.rb=((t.rb||0)+1)%6];   /* 虹光：每發換顏色（原版 Spectrum Attack 紅橙黃綠藍紫） */
     if(d.e3!=null)return EC[[d.e,d.e2,d.e3][t.rb=((t.rb||0)+1)%3]];return EC[d.e2!=null&&(t.alt=!t.alt)?d.e2:d.e];}
-  function addShot(t,c,pl,col){if(S.shots.length>=320)return;const d=t.d;S.shots.push({x:t.x,y:t.top,z:t.z,c,tx:c.x,tz:c.z,t,pl,sp:isB(d)&&d.id[0]==='c'?14:d.ab==='glacier'?9:20,col:new THREE.Color(col),sz:isB(d)?0.22:(pl&&pl.mg?0.5:d.ab==='glacier'?0.7:0.28+0.04*(d.t||1))});}
+  function addShot(t,c,pl,col){if(S.shots.length>=320)return;const d=t.d;S.shots.push({x:t.x,y:t.top,z:t.z,c,tx:c.x,tz:c.z,t,pl,sp:isB(d)&&d.id[0]==='c'?14:d.ab==='glacier'?9:20,col:new THREE.Color(col),sz:isB(d)?0.22:(pl&&pl.mg?0.5:d.ab==='glacier'?0.7:0.28+0.04*(d.t||1))});const s=S.shots[S.shots.length-1];s.el=elOf(col);muzzle(t,col);}
   function fire(t,c){const d=t.d,now=S.t;t.aim=Math.atan2(c.x-t.x,c.z-t.z);t.kick=0.15;const pl={};
     if(d.ab==='magic'&&t.mana>=50){t.mana-=50;pl.bonus=AB.magic[d.lv-1];pl.mg=1;}   /* 魔法加成：耗 50 魔力 */
     if(d.ab==='crit'&&Math.random()<0.25)pl.crit=1;   /* 25% 兩倍 */
@@ -16730,7 +16803,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     const col=shotCol(t,pl);ev(['s',t.r*COLS+t.c,c.uid,col,pl.mg?1:0]);addShot(t,c,pl,col);
     if(isB(d))sfx(d.id[0]==='a'?'swish':'thud',5);else sfx(['splash','fire','swish','thud','zap','whoosh'][d.e],5);}
   function beamXY(x0,y0,z0,x1,y1,z1,col){ev(['B',Math.round(x0*10),Math.round(y0*10),Math.round(z0*10),Math.round(x1*10),Math.round(y1*10),Math.round(z1*10),col]);addBeamXY(x0,y0,z0,x1,y1,z1,col);}
-  function addBeamXY(x0,y0,z0,x1,y1,z1,col){if(S.beams.length>=48)S.beams.shift();S.beams.push({x0,y0,z0,x1,y1,z1,c:new THREE.Color(col),t:0,life:0.15});}
+  function addBeamXY(x0,y0,z0,x1,y1,z1,col){if(S.beams.length>=48)S.beams.shift();const b={x0,y0,z0,x1,y1,z1,c:new THREE.Color(col),t:0,life:0.18};S.beams.push(b);beamFx(b,null);}
   // 巨顎肚子裡的怪：還活著（慢慢消化），但不畫、不走、打不到
   function hideInst(c){const k=c.k;for(const [,gr] of k.groups){const n=gr.idx.length;for(let j=0;j<n;j++)gr.mesh.setMatrixAt(c.slot*n+j,_Z);gr.mesh.instanceMatrix.needsUpdate=true;}}
   // 雙元素的「不用打也會發動」：霧爐燙周圍、荊根纏繞、靈泉加攻速；魔力回復
@@ -16768,10 +16841,10 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     for(const t of S.towers){if(t.kick>0)t.kick-=dt;towerTick(t,dt);if(t.d.d1<=0)continue;t.cdT-=dt;if(t.cdT<=0){const c=pick(t);if(c){fire(t,c);t.cdT+=t.d.cd/aspd(t);}else t.cdT=0;}}
     // 召靈塔（原版 Summoning Tower：全場每 10 秒一次）
     S.sumT-=dt;if(S.sumT<=0){S.sumT+=10;for(const t of S.towers)if(t.d.ab==='summon')spawnUnit(t.d.lv>1?'drg':'drk',t,t.x,t.z);}
-    unitTick(dt);if(S.heroes.length)heroTick(dt);if(S.ar.length)areaTick(dt);
+    unitTick(dt);if(S.heroes.length)heroTick(dt);if(S.ar.length)areaTick(dt);if(S.met&&S.met.length)metTick(dt);
     // 子彈
     for(let i=S.shots.length-1;i>=0;i--){const s=S.shots[i];if(s.c.alive){s.tx=s.c.x;s.tz=s.c.z;}const ty=s.c.alive?s.c.y+0.8*s.c.sc:0.4;const dx=s.tx-s.x,dy=ty-s.y,dz=s.tz-s.z,q=Math.hypot(dx,dy,dz),st=s.sp*dt;
-      if(q<=st+0.05){if(s.t.hero)heroHit(s.t,s.c.alive?s.c:null,s.pl);else hitAt(s.tx,s.tz,s.t,s.c.alive?s.c:null,s.pl);S.shots.splice(i,1);}else{s.x+=dx/q*st;s.y+=dy/q*st;s.z+=dz/q*st;}}
+      if(q<=st+0.05){impact(s.x,s.y,s.z,s.col,s.el,s.sz/0.3);if(s.t.hero)heroHit(s.t,s.c.alive?s.c:null,s.pl);else hitAt(s.tx,s.tz,s.t,s.c.alive?s.c:null,s.pl);S.shots.splice(i,1);}else{s.x+=dx/q*st;s.y+=dy/q*st;s.z+=dz/q*st;}}
     fxTick(dt);}
   function creepMove(c,sp,dt){pathAt(c.d,_o);c.x=_o.x;c.z=_o.z;const ty=Math.atan2(_o.dx,_o.dz);let dy=ty-c.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));c.yaw+=dy*Math.min(1,dt*10);c.ph+=dt*sp*3.2;
     c.y=(c.hov?0.45+Math.sin(c.ph*0.5)*0.12:Math.abs(Math.sin(c.ph))*0.05);}
@@ -16933,6 +17006,12 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     case 'bliz':return `${X.waves[i]} 波、每波 ${fmt(X.dmg[i])}`;case 'bolt':return `${fmt(X.dmg[i])}、暈 ${X.st[i]} 秒`;case 'immo':return `周圍 3.75 m 每秒 ${fmt(X.dps[i])}（每秒耗 7 魔力）`;
     case 'chain':return `${fmt(X.dmg[i])}，跳 ${X.cnt[i]} 隻、每跳少 15%`;case 'bash':return `${Math.round(X.ch[i]*100)}% 多 ${fmt(X.dmg[i])}、暈 2 秒`;case 'blink':return `叫它過去時瞬移 ${X.rng[i]} m（冷卻 ${X.cds[i]} 秒）`;
     case 'roots':return `纏住一隻 ${X.dur[i]} 秒、每秒 ${fmt(X.dps[i])}`;case 'quill':return `每下多 ${fmt(X.dmg[i])}＋周圍 3 m 範圍（耗 10 魔力）`;case 'cold':return `每下多 ${fmt(X.dmg[i])}、減速 ${Math.round(X.sl[i]*100)}% 6 秒（耗 8 魔力）`;}return '';}
+  /* 12-03.14 點塔照畫面上的塔身（底到頂一段）判定：之前只看點到哪一格地面，點在塔身上會選到塔後面那格（視角越斜越明顯）；好幾座重疊選離鏡頭近的 */
+  const _ta=new THREE.Vector3(),_tb=new THREE.Vector3(),_tr=new THREE.Vector3();
+  function towerAt(x,y){if(!S||!S.towers.length)return null;_tr.setFromMatrixColumn(camera.matrixWorld,0);let best=null,bz=9;const W=innerWidth,H=innerHeight;
+    for(const t of S.towers){_ta.set(t.x,0.3,t.z).project(camera);if(_ta.z>1)continue;const ax=(_ta.x+1)/2*W,ay=(1-_ta.y)/2*H,dep=_ta.z;_tb.set(t.x+_tr.x*0.8,0.3,t.z+_tr.z*0.8).project(camera);const rad=Math.max(14,Math.hypot((_tb.x+1)/2*W-ax,(1-_tb.y)/2*H-ay));
+      _tb.set(t.x,(t.top||2)+0.3,t.z).project(camera);const bx=(_tb.x+1)/2*W,by=(1-_tb.y)/2*H,vx=bx-ax,vy=by-ay,L2=vx*vx+vy*vy||1,u=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/L2)),dd=Math.hypot(ax+vx*u-x,ay+vy*u-y);
+      if(dd<=rad&&dep<bz){bz=dep;best=t;}}return best;}
   function heroAt(x,y){let best=null,bd=32;for(const h of S.heroes){const v=new THREE.Vector3(h.x,1.2,h.z).project(camera),sx=(v.x+1)/2*innerWidth,sy=(1-v.y)/2*innerHeight,d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=h;}}return best;}
   // ================= 淘汰賽（原版 Elimination：60 關後每人每 1.2 秒一隻小丑王，每 20 隻護甲 +5，最多 40 次） =================
   function startElim(){S.ph='elim';S.inElim=true;S.cd=10;S.lives=40;S.elT=0;S.clT=0;S.clN=0;S.clA=0;   /* 原版：第一個打完 60 關的人剩 40 條命 */
@@ -16960,12 +17039,12 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     pan.innerHTML=`<h3>${el?'♾️ 淘汰賽結束':win?'🏆 守住了！':'💥 水晶被打破了'}</h3><p>${S.np>1?`👥 ${S.np} 人合作・`:''}${DIFF[S.dv-1]}${S.mode!=='n'?'・'+MODEN[S.mode]:''}・${el?`${MAXW} 關全部守住，淘汰賽撐了 ${fmtT(S.elT)}、打倒 ${S.bossK} 隻小丑王${eNew?'（新紀錄！）':''}`:win?`${MAXW} 關全部守住`:`撐到第 ${S.wave} 關`}${!el&&reach>b?'（新紀錄！）':''}</p>
       <div class="bx"><div><b>${S.wave}</b>關卡</div><div><b>${S.kills}</b>打倒</div><div><b>${S.lives}</b>剩下生命</div><div><b>${S.towers.filter(t=>t.o===S.me).length}</b>座塔</div><div><b>${S.el.reduce((a,b)=>a+b,0)}</b>元素等級</div><div><b>${fmt(S.gold)}</b>剩下的錢</div></div>${tm}
       ${win&&!el&&!S.elim?'<p>選單可以打開「♾️ 淘汰賽」：60 關後小丑王一直來，看能撐多久。</p>':''}${isGuest()?`<p>等 ${esc(pname(K.net.host))} 再開一局…</p>`:'<button class="go" data-b="again">🔁 再玩一次</button><button data-b="menu">選難度</button>'}<button data-b="leave">🚪 離開（回大圓環）</button>`;pan.hidden=false;}
-  // 指揮官技能（我家漫遊加的，原版沒有）：☄️ 隕石（4 m 內每隻扣最大血量 20%）、❄️ 全場凍住 3 秒、💰 馬上拿一次利息；冷卻每個人自己算
+  // 指揮官技能（我家漫遊加的，原版沒有）：☄️ 隕石（12-03.15 使用者：「隕石好爛，有跟沒有一樣」→ 5 m 內扣最大血量 40%（不看護甲）、往回推 3 m、暈 2 秒、地上燒 5 秒每秒 6%；守衛、小丑王減半、不會暈不會推）、❄️ 全場凍住 3 秒、💰 馬上拿一次利息；冷卻每個人自己算
   const CMD={met:{cd:45,n:'☄️',t:'隕石'},frz:{cd:60,n:'❄️',t:'凍住'},int:{cd:90,n:'💰',t:'利息'}};
   function useCmd(k){if(!S||S.ph==='over'||K.ph!=='play')return;if(S.cmd[k]>0){toast(`${CMD[k].n} 還要 ${Math.ceil(S.cmd[k])} 秒`);return;}
-    if(k==='met'){K.aim=K.aim==='met'?null:'met';deselect();toast(K.aim?'☄️ 點地上要砸的地方（4 m 內的怪扣最大血量 20%）':'取消隕石');syncCmd();return;}
+    if(k==='met'){K.aim=K.aim==='met'?null:'met';deselect();if(!K.aim&&RNG)RNG.visible=false;toast(K.aim?'☄️ 點地上要砸的地方（5 m 內扣最大血量 40%、往回推 3 m、暈 2 秒，地上再燒 5 秒；守衛、小丑王只吃一半）':'取消隕石');syncCmd();return;}
     act([k]);}
-  function meteor(x,z){K.aim=null;act(['met',Math.round(x*10),Math.round(z*10)]);syncCmd();}
+  function meteor(x,z){K.aim=null;if(RNG)RNG.visible=false;act(['met',Math.round(x*10),Math.round(z*10)]);syncCmd();}
 
   // ================= 指令：單人／房主直接做，朋友送給房主（房主用那個人的錢包檢查） =================
   function act(cmd){if(!S)return;if(isGuest()){NET.out(K.net.host,{t:'tdC',gid:K.net.gid,c:cmd});return;}apply(cmd,S.me);}
@@ -16987,7 +17066,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     if(k==='rate'){if(W.crys<1||W.rateUp>=5)return;W.crys--;W.rateUp++;W.rate+=0.5;sfx('coin');tell(o,`📈 利率 ${W.rate.toFixed(1)}%`);syncTop();hudSync(true);return;}
     if(k==='ess'){if(W.crys<1||W.ess>=8||!W.el.some(v=>v>=3))return;W.crys--;W.ess++;W.pureMax++;sfx('gem');tell(o,`🌟 純元素名額 ${W.pureMax}：元素塔升到第 5 段「極」要用一個`);syncTop();return;}
     if(k==='go'){if(S.ph==='build')S.cd=0;return;}
-    if(k==='met'){if(W.cmd.met>0)return;W.cmd.met=CMD.met.cd;const x=a/10,z=b/10;sfx('bigboom');fx(x,z,'#ff5a2a',4,0.8);fx(x,z,'#ffd23f',2.5,0.5);const by={o,d:{},kills:null,dmg:null};for(const q of S.creeps){if(!q.alive)continue;if(Math.hypot(q.x-x,q.z-z)<=4)dmg(q,q.max*0.2,6,by);}return;}
+    if(k==='met'){if(W.cmd.met>0)return;W.cmd.met=CMD.met.cd;const x=a/10,z=b/10;ev(['M',a,b]);metFall(x,z);sfx('whoosh');(S.met||(S.met=[])).push({x,z,t:0.6,o,burn:5,tk:1});return;}
     if(k==='frz'){if(W.cmd.frz>0)return;W.cmd.frz=CMD.frz.cd;S.frzU=S.t+3;sfx('shatter');for(const q of S.creeps)if(q.alive)fx(q.x,q.z,'#bfe8ff',1.1,3);big(S.np>1?`❄️ ${pname(o)} 凍住全場！`:'❄️ 凍住！');return;}
     if(k==='int'){if(W.cmd.int>0)return;W.cmd.int=CMD.int.cd;const g=giveInt(W);sfx('coin');tell(o,`💰 利息 +${fmt(g)}`);hudSync(true);return;}}
   // ================= 選格子、蓋塔、升級、賣（選的是格子：朋友那邊塔是房主蓋好才出現） =================
@@ -17178,6 +17257,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     else if(k==='t')toast(e[1]);
     else if(k==='l'){if(crystal)crystal.hit=0.5;flash();}
     else if(k==='B')addBeamXY(e[1]/10,e[2]/10,e[3]/10,e[4]/10,e[5]/10,e[6]/10,e[7]);
+    else if(k==='M'){metFall(e[1]/10,e[2]/10);sfx('whoosh');}
     else if(k==='s'||k==='b'){const t=S.grid[e[1]],c=S.cm.get(e[2]);if(!t||!c)return;t.aim=Math.atan2(c.x-t.x,c.z-t.z);t.kick=0.15;if(k==='s')addShot(t,c,e[4]?{mg:1}:null,e[3]);else addBeam(t,c,e[3]);}}
   // 朋友這邊：照房主送來的位置走（中間自己往前推，差太多就拉回去）
   function gsim(dt){S.t+=dt;if(S.ph==='build')S.cd=Math.max(0,S.cd-dt);S.intT=Math.max(0,S.intT-dt);
@@ -17186,7 +17266,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     for(const c of S.creeps){if(!c.alive||c.belly)continue;const sp=c.root?0:c.vel!=null?c.vel:c.spd*(1-c.slw);c.dT+=sp*dt;c.d+=sp*dt;c.d+=(c.dT-c.d)*Math.min(1,dt*6);if(c.d>=PL)c.d-=PL;creepMove(c,sp,dt);}
     for(const t of S.towers)if(t.kick>0)t.kick-=dt;
     for(let i=S.shots.length-1;i>=0;i--){const s=S.shots[i];if(s.c.alive){s.tx=s.c.x;s.tz=s.c.z;}const ty=s.c.alive?s.c.y+0.8*s.c.sc:0.4;const dx=s.tx-s.x,dy=ty-s.y,dz=s.tz-s.z,q=Math.hypot(dx,dy,dz),st=s.sp*dt;
-      if(q<=st+0.05||!s.c.alive&&q<0.5)S.shots.splice(i,1);else{s.x+=dx/q*st;s.y+=dy/q*st;s.z+=dz/q*st;}}
+      if(q<=st+0.05||!s.c.alive&&q<0.5){impact(s.x,s.y,s.z,s.col,s.el,s.sz/0.3);S.shots.splice(i,1);}else{s.x+=dx/q*st;s.y+=dy/q*st;s.z+=dz/q*st;}}
     fxTick(dt);}
   // ================= HUD =================
   let hudKey='';
@@ -17247,8 +17327,8 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   function tap(x,y){if(!S||S.ph==='over'||K.ph!=='play')return;if(K.aim==='met'){const g={x:0,z:0};if(ground(x,y,g))meteor(g.x,g.z);return;}
     const hh=S.heroes.length?heroAt(x,y):null;if(hh){if(S.hsel===hh.id)deselect();else selHero(hh.id);return;}   /* 點英雄＝選它；再點一次取消 */
     if(S.hsel){const h=S.heroes.find(q=>q.id===S.hsel),g={x:0,z:0};if(h&&h.o===S.me&&ground(x,y,g)){act(['hm',h.id,Math.round(g.x*10),Math.round(g.z*10)]);fx(g.x,g.z,'#ffffff',0.8,0.4,1);return;}deselect();return;}   /* 選著自己的英雄：點地上叫它過去 */
-    const q=cellAt(x,y);if(!q){deselect();return;}if(S.sel&&S.sel.c===q.c&&S.sel.r===q.r){deselect();return;}selectCell(q.c,q.r);}
-  function hover(x,y){if(!S||K.ph!=='play'||S.sel||!SEL)return;const q=cellAt(x,y);if(q&&(canBuild(q.c,q.r)||S.grid[q.r*COLS+q.c])){SEL.visible=true;SEL.position.set(GX(q.c),0.05,GZ(q.r));}else SEL.visible=false;}
+    const tw=towerAt(x,y),q=tw?{c:tw.c,r:tw.r}:cellAt(x,y);if(!q){deselect();return;}if(S.sel&&S.sel.c===q.c&&S.sel.r===q.r){deselect();return;}selectCell(q.c,q.r);}
+  function hover(x,y){if(S&&K.aim==='met'&&RNG){const g={x:0,z:0};if(ground(x,y,g)){RNG.visible=true;RNG.position.set(g.x,0.07,g.z);RNG.scale.setScalar(MR5);}return;}if(!S||K.ph!=='play'||S.sel||!SEL)return;const q=cellAt(x,y);if(q&&(canBuild(q.c,q.r)||S.grid[q.r*COLS+q.c])){SEL.visible=true;SEL.position.set(GX(q.c),0.05,GZ(q.r));}else SEL.visible=false;}
   K.key=(e,down)=>{if(!down)return true;const c=e.code;
     if(c==='KeyQ'){C.ya+=Math.PI/2;return true;}if(c==='KeyE'){C.ya-=Math.PI/2;return true;}
     if(c==='PageUp'){camRot(0,0.12);return true;}if(c==='PageDown'){camRot(0,-0.12);return true;}if(c==='Equal'||c==='NumpadAdd'){C.dist*=0.85;return true;}if(c==='Minus'||c==='NumpadSubtract'){C.dist/=0.85;return true;}
@@ -17281,8 +17361,22 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
     n=0;for(const f of S.fx){const k=f.t/f.life;_m.compose(_v.set(f.x,0.12,f.z),_q.identity(),_s.setScalar(f.r*(0.3+0.9*k)));FX.setMatrixAt(n,_m);FX.setColorAt(n,_col.copy(f.c).multiplyScalar(1-k));n++;}
     FX.count=n;FX.instanceMatrix.needsUpdate=true;if(FX.instanceColor)FX.instanceColor.needsUpdate=true;
     // 光束（立即命中的塔）
-    n=0;for(const b of S.beams){_off.set(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0);const L=_off.length();if(L<0.01)continue;_q.setFromUnitVectors(_Z3,_off.multiplyScalar(1/L));_m.compose(_v.set((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2),_q,_s.set(0.12,0.12,L));BM.setMatrixAt(n,_m);BM.setColorAt(n,_col.copy(b.c).multiplyScalar(1-b.t/b.life));n++;}
+    n=0;const seg=(x0,y0,z0,x1,y1,z1,w,col)=>{if(n>=200)return;_off.set(x1-x0,y1-y0,z1-z0);const L=_off.length();if(L<0.01)return;_q.setFromUnitVectors(_Z3,_off.multiplyScalar(1/L));_m.compose(_v.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),_q,_s.set(w,w,L));BM.setMatrixAt(n,_m);BM.setColorAt(n,col);n++;};
+    for(const b of S.beams){const f=1-b.t/b.life;_col.copy(b.c).lerp(_pc.set('#ffffff'),0.45).multiplyScalar(f);const P=b.pts;if(P){if(b.t>0.06&&!b.rj){b.rj=1;for(let i=1;i<P.length-1;i++){P[i][0]+=rr(0.25);P[i][1]+=rr(0.25);P[i][2]+=rr(0.25);}}for(let i=0;i<P.length-1;i++)seg(P[i][0],P[i][1],P[i][2],P[i+1][0],P[i+1][1],P[i+1][2],0.1,_col);}   /* 閃電中途抖一下 */
+      else seg(b.x0,b.y0,b.z0,b.x1,b.y1,b.z1,0.16,_col);}
     BM.count=n;BM.instanceMatrix.needsUpdate=true;if(BM.instanceColor)BM.instanceColor.needsUpdate=true;
+    // 12-03.13 發光點（子彈光暈＋拖尾、光束外面那圈光、粒子）、碎塊：各一次畫完
+    if(GLW){const pdt=K.pause?0:Math.min(dt,0.05);let ng=0,nc=0;const GCAP=900,glow=(x,y,z,sz,r,g,b)=>{if(ng>=GCAP)return;_m.compose(_v.set(x,y,z),_cq,_s.set(sz,sz,sz));GLW.setMatrixAt(ng,_m);GLW.setColorAt(ng,_pc.setRGB(r,g,b));ng++;};
+      if(FALL.length)fallDraw(pdt,glow);
+      for(const s of S.shots){if(pdt)trail(s,pdt);if(s.el!==8){const c=s.col;glow(s.x,s.y,s.z,s.sz*3.4,c.r*0.8,c.g*0.8,c.b*0.8);}}
+      for(const b of S.beams){const f=(1-b.t/b.life)*0.55,c=b.c,P=b.pts||[[b.x0,b.y0,b.z0],[b.x1,b.y1,b.z1]];for(let i=0;i<P.length-1;i++){const a=P[i],q=P[i+1],L=Math.hypot(q[0]-a[0],q[1]-a[1],q[2]-a[2]),k=Math.max(1,Math.min(8,Math.ceil(L/0.9)));for(let j=0;j<k;j++){const u=(j+0.5)/k;glow(a[0]+(q[0]-a[0])*u,a[1]+(q[1]-a[1])*u,a[2]+(q[2]-a[2])*u,0.7,c.r*f,c.g*f,c.b*f);}}}
+      for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.t+=pdt;if(p.t>=p.life){PT[i]=PT[PT.length-1];PT.pop();continue;}
+        if(pdt){if(p.dr){const k=Math.exp(-p.dr*pdt);p.vx*=k;p.vz*=k;if(p.G<=0)p.vy*=k;}p.vy-=p.G*pdt;p.x+=p.vx*pdt;p.y+=p.vy*pdt;p.z+=p.vz*pdt;
+          if(p.y<0.04){if(p.bo&&p.vy<-1){p.y=0.04;p.vy*=-0.35;p.vx*=0.6;p.vz*=0.6;}else if(p.G>0){p.y=0.04;p.vy=0;p.vx*=0.8;p.vz*=0.8;}}if(p.sp){p.rx+=p.sp*pdt;p.ry+=p.sp*0.7*pdt;}}
+        const k=p.t/p.life;
+        if(p.ch){if(nc>=160)continue;const sc=p.sz*(k>0.7?(1-k)/0.3:1);_q.setFromEuler(_eu.set(p.rx,p.ry,0));_m.compose(_v.set(p.x,p.y,p.z),_q,p.fl?_s.set(sc,sc*0.22,sc):_s.set(sc,sc,sc));CHK.setMatrixAt(nc,_m);CHK.setColorAt(nc,_pc.setRGB(p.r,p.g,p.b));nc++;}
+        else{const f=1-k;glow(p.x,p.y,p.z,p.sz*(1+p.gr*k),p.r*f,p.g*f,p.b*f);}}
+      GLW.count=ng;GLW.instanceMatrix.needsUpdate=true;if(GLW.instanceColor)GLW.instanceColor.needsUpdate=true;CHK.count=nc;CHK.instanceMatrix.needsUpdate=true;if(CHK.instanceColor)CHK.instanceColor.needsUpdate=true;}
     // 召喚出來的
     if(UNM){let nb=0,nw=0,nt=0;for(const u of S.un){const U=UN[u.k],s=U.sc;
         if(u.k[0]==='t'){if(nt>=24)continue;_m.compose(_v.set(u.x,1.7*s,u.z),_q.setFromEuler(_e.set(Math.PI,u.yaw,0)),_s.set(s,s,s));UNM.tor.setMatrixAt(nt++,_m);continue;}
@@ -17315,7 +17409,7 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   K.act=()=>K.enter();
   portalInit();
   // 測試用
-  K.dbg=()=>({HERO,SK,XPT,STRL,giveHero,heroXP,learn,autoLearn,heroStats,heroHit,heroAt,selHero,showHero,creepXP,S,TW,WV,C,KINDS,R,AB,UN,MR,UNM,killPct,spawnUnit,armOf,tMul,auraOf,rng,aspd,randCrys,startElim,fleshXP,refundOf,useCmd,meteor,pureFree,giveInt,hitAt,fire,hideCreep,newGame,placeTower,upgrade,sell,startWave,sim,spawn,kill,winfo,pathAt,canBuild,GX,GZ,COLS,ROWS,PATH,camReset,cellAt,
+  K.dbg=()=>({fxInfo:()=>({pt:PT.length,glw:GLW?GLW.count:-1,chk:CHK?CHK.count:-1,bm:BM?BM.count:-1}),impact,beamXY,HERO,SK,XPT,STRL,giveHero,heroXP,learn,autoLearn,heroStats,heroHit,heroAt,selHero,showHero,creepXP,S,TW,WV,C,KINDS,R,AB,UN,MR,UNM,killPct,spawnUnit,armOf,tMul,auraOf,rng,aspd,randCrys,startElim,fleshXP,refundOf,useCmd,meteor,pureFree,giveInt,hitAt,fire,hideCreep,newGame,placeTower,upgrade,sell,startWave,sim,spawn,kill,winfo,pathAt,canBuild,GX,GZ,COLS,ROWS,PATH,camReset,cellAt,
     build:(c,r,id)=>{if(!canBuild(c,r)||S.grid[r*COLS+c])return null;const d=TW[id];if(S.gold<d.c||!reqOK(d))return null;return placeTower(c,r,d);},apply,act,sendSnap,rxU,invite,startGame,lob:()=>K.lob,
     up:(t,id)=>{const d=TW[id];if(S.gold<d.c||!reqOK(d)||d.ph>PHASE||(d.pure&&!t.d.pure&&pureFree()<=0))return false;upgrade(t,d);return true;},
     ess:()=>{const n=S.ess;apply(['ess'],S.me);return S.ess>n;},
@@ -18348,7 +18442,7 @@ const comfort={sens:1,speed:1,camDist:4.2};
 /* 2026-12-03.10 跑步切換：打開＝一直跑（按住 Shift 走路）；關掉＝照舊（按住 Shift 跑、手機搖桿推到底跑）；存 home-run */
 const RUNT={on:(()=>{try{return localStorage.getItem('home-run')==='1';}catch(_){return false;}})(),
   sync(){const b=document.getElementById('runBtn');if(b){b.classList.toggle('on',this.on);b.innerHTML=this.on?'🏃<small>跑步</small>':'🚶<small>走路</small>';}const c=document.getElementById('runChk');if(c)c.checked=this.on;},
-  set(v,tell){this.on=!!v;try{localStorage.setItem('home-run',this.on?'1':'0');}catch(_){}this.sync();if(tell)toast(isTouch?(this.on?'🏃 跑步模式（再按一次變回走路）':'🚶 走路模式（搖桿推到底也會跑）'):(this.on?'🏃 跑步模式（按住 Shift 走路；CapsLock 切換）':'🚶 走路模式（按住 Shift 跑步；CapsLock 切換）'));}};
+  set(v,tell){this.on=!!v;try{localStorage.setItem('home-run',this.on?'1':'0');}catch(_){}this.sync();if(tell)toast(isTouch?(this.on?'🏃 跑步模式（再按一次變回走路）':'🚶 走路模式（再按一次變回跑步）'):(this.on?'🏃 跑步模式（按住 Shift 走路；CapsLock 切換）':'🚶 走路模式（按住 Shift 跑步；CapsLock 切換）'));}};
 // 防暈模式（使用者：怕玩了會頭暈）：關掉畫面震動、灌籃運鏡、自動轉鏡頭、飆速視野變寬、躺床畫面翻轉、閃光；移動／轉頭／在空中時畫面四周變暗（視野縮小）
 const CALM={on:false,v:0,yaw:0,last:0};try{CALM.on=localStorage.getItem('home-calm')==='1';}catch(_){}
 const START=new V2(ux(0)+3.2,8.4);player.pos.copy(START);
@@ -23130,7 +23224,7 @@ function step(dt){
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
     const turn=DRONE.on?0:((keys.ArrowLeft||keys.KeyQ)?1:0)-((keys.ArrowRight||keys.KeyE)?1:0);player.yaw+=turn*1.8*comfort.sens*dt;
     let running=RUNT.on?!(keys.ShiftLeft||keys.ShiftRight):(keys.ShiftLeft||keys.ShiftRight);
-    if(joy.id!==null){f+=-joy.y;s+=joy.x;if(Math.hypot(joy.x,joy.y)>0.92)running=true;}
+    if(joy.id!==null){f+=-joy.y;s+=joy.x;}   /* 2026-12-03.15 使用者：「跑步走路感覺速度一樣」→ 走路模式搖桿推到底原本也會自動跑；改成照切換：走路就走、跑步就跑 */
     if(DRONE.on){f=0;s=0;running=false;}   /* 空拍機：搖桿、WASD 給空拍機（人不動、車子不開） */
     if(BB.lock()){f=0;s=0;running=false;}   // 投籃、灌籃中不能走
     if(EMOTE.on&&EMOTE.step(dt,f,s)){f=0;s=0;}
