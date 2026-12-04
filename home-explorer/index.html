@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-04.7"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-04.8"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18567,7 +18567,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
     {n:'火山',m:['......r......','.....rxr.....','.....ooo.....','....o?ooo....','...ooooooo...','..sssssssss..','.sssssxsssss.','sssssssssssss','SSSSSSSSSSSSS']},
     {n:'金庫',m:['GGGGGGGGGGGGG','GSsssssssssSG','Gsyyy?yyyy?sG','GsyxyyyyyxysG','GsyyyyyyyyysG','Gsssss.sssssG','G...........G']},
     {n:'魔王：彩虹魔王',m:['.............','.............','.............','.............','.............','.............','...rrrrrrr...','.............','.ooooo.ooooo.','.............','GGG.......GGG'],mv:[{r:6,a:3,sp:1.4},{r:8,a:1,sp:2}],boss:{hp:34,sp:2.8,rate:2.0,n:'彩虹魔王',col:'#ffb020'}}];
-  K.ST=ST;
+  K.ST=ST;SAVE.top=Math.min(SAVE.top,ST.length-1);
   const itemW={long:16,short:6,multi:14,slow:12,fire:7,stick:10,laser:10,life:3,rev:5};
   const ITEM={long:{e:'🟦',n:'長板',c:'#3a7aff'},short:{e:'🟥',n:'短板',c:'#ff3a4a'},multi:{e:'⚪',n:'分身',c:'#e8e8f0'},slow:{e:'🐢',n:'慢慢',c:'#5ad06a'},fire:{e:'🔥',n:'火球',c:'#ff7a20'},
     stick:{e:'🧲',n:'黏黏',c:'#d040d0'},laser:{e:'🔫',n:'雷射',c:'#ff2a6a'},life:{e:'❤️',n:'一條命',c:'#ff5a8a'},rev:{e:'🔄',n:'反向',c:'#8a8aa0'}};
@@ -18601,7 +18601,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
     const capsG=new THREE.CapsuleGeometry(0.2,0.42,6,12),iconG=new THREE.PlaneGeometry(0.5,0.5),itemM={},iconM={};for(const k in ITEM){itemM[k]=new THREE.MeshStandardMaterial({color:ITEM[k].c,roughness:0.25,metalness:0.2});iconM[k]=new THREE.MeshBasicMaterial({map:canvasTex(64,64,c=>{c.font='44px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ITEM[k].e,32,36);}),transparent:true,depthWrite:false});}
     const lzG=new THREE.BoxGeometry(0.07,0.5,0.07),lzM=new THREE.MeshBasicMaterial({color:'#ff4a8a',toneMapped:false}),bbG=new THREE.SphereGeometry(0.24,14,10),bbM=new THREE.MeshStandardMaterial({color:'#3aa8ff',roughness:0.15,metalness:0.1,emissive:'#103060'});
     W3={S3,cam,bg,bgM,bricks,marks,markG,qM,xM,mkList:[],shards,pads,boss,body,face,ant,bossM,ballG,ballM,fireM,capsG,iconG,itemM,iconM,lzG,lzM,bbG,bbM,ballPool:[],itemPool:[],lzPool:[],bbPool:[],sh:[]};}
-  function dispose(){if(!W3)return;W3.S3.traverse(o=>{if(o.geometry)o.geometry.dispose();const m=o.material;if(m)for(const mm of Array.isArray(m)?m:[m]){if(mm.map)mm.map.dispose();mm.dispose();}});
+  function dispose(){if(!W3)return;W3.bricks.dispose();W3.shards.dispose();W3.S3.traverse(o=>{if(o.geometry)o.geometry.dispose();const m=o.material;if(m)for(const mm of Array.isArray(m)?m:[m]){if(mm.map)mm.map.dispose();mm.dispose();}});
     for(const g of [W3.ballG,W3.capsG,W3.iconG,W3.lzG,W3.markG,W3.bbG])g.dispose();for(const m of [W3.ballM,W3.fireM,W3.lzM,W3.qM,W3.xM,W3.bbM,...Object.values(W3.itemM),...Object.values(W3.iconM)]){if(m.map)m.map.dispose();m.dispose();}W3=null;}
   function poolGet(pool,make){for(const o of pool)if(!o.visible){o.visible=true;return o;}const o=make();pool.push(o);W3.S3.add(o);return o;}
   const mkBallMesh=()=>new THREE.Mesh(W3.ballG,W3.ballM),mkLz=()=>new THREE.Mesh(W3.lzG,W3.lzM),mkBB=()=>new THREE.Mesh(W3.bbG,W3.bbM);
@@ -18622,13 +18622,13 @@ var BK=(()=>{const K={on:false,ph:'off'};
     L.m.forEach((row,r)=>{for(let c=0;c<NC;c++){const ch=(row[c]||'.');if(ch==='.'||!BC[ch])continue;S.bk[bIdx(r,c)]={t:ch,hp:HP[ch]||1};if(ch!=='G')S.left++;}});S.tot=S.left;
     S.mv=L.mv||null;S.boss=L.boss?{x:W/2,y:H-1.02,w:4.2,h:2,inv:0,hp:L.boss.hp,max:L.boss.hp,dir:1,sp:L.boss.sp,rate:L.boss.rate,sht:2.5,hitT:0,n:L.boss.n,col:L.boss.col,angry:false,dead:false}:null;
     S.pads=[{px:W/2,tx:W/2,hw:1.1,stun:0}];if(S.mode==='coop')S.pads.push({px:W/2+3,tx:W/2+3,hw:1.1,stun:0});
-    S.mk=true;S.balls=[];S.items=[];S.lz=[];S.bb=[];S.fx={};S.combo=0;S.idle=0;S.stT=0;S.lzT=0;S.v=DV[S.dv].v0;S.vmax=DV[S.dv].vmax;S.race=S.mode==='race'?{me:null,op:null}:null;S.op=null;
+    S.mk=true;S.balls=[];S.items=[];S.lz=[];S.bb=[];S.fx={};S.combo=0;S.idle=0;S.stT=0;S.lzT=0;S.v=DV[S.dv].v0;S.vmax=DV[S.dv].vmax;S.race=S.mode==='race'?{me:null,op:null}:null;S.t0=performance.now();S.op=null;
     if(W3){for(const p of [W3.ballPool,W3.itemPool,W3.lzPool,W3.bbPool])for(const o of p)o.visible=false;W3.bgM.color.setHSL((0.6+(S.cu?7:S.st)*0.11)%1,0.4,0.24);bossLook();}
     syncBricks();serve();K.ph='ready';say(S.cu?`✏️ ${L.n}`:`第 ${S.st+1} 關・${L.n}`,2.2);hud(true);
     if(S.mode==='coop'&&S.role==='host')sendB();}
   function bossLook(){if(!W3)return;const b=S&&S.boss;W3.boss.visible=!!b&&!b.dead;if(!b)return;W3.body.scale.set(b.w,b.h,1);W3.face.scale.set(b.w*0.9,b.h*0.8,1);W3.ant.position.set(0,b.h/2+0.2,0);W3.bossM.color.set(b.col||'#8a4ad0');}
   function serve(){S.balls.length=0;if(W3)for(const o of W3.ballPool)o.visible=false;const p=S.pads[0];S.balls.push({x:p.px,y:PY+PH/2+R+0.01,vx:0,vy:0,stuck:true,sdx:0,pad:0,m:ballM()});S.fx={};for(const q of S.pads){q.hw=1.1;q.stun=0;}S.combo=0;S.v=DV[S.dv].v0;}
-  function launch(){if(!S||isGuestCoop())return;let any=false;for(const b of S.balls)if(b.stuck){const hw=S.pads[b.pad||0].hw||1;const a=(b.sdx/hw)*0.9+rnd(-0.12,0.12);b.vx=Math.sin(a)*S.v;b.vy=Math.cos(a)*S.v;b.stuck=false;any=true;}
+  function launch(){if(!S||isGuestCoop())return;let any=false;for(const b of S.balls)if(b.stuck){const pd=S.pads[b.pad||0]||S.pads[0];b.pad=S.pads[b.pad||0]?(b.pad||0):0;const hw=pd.hw||1;const a=(b.sdx/hw)*0.9+rnd(-0.12,0.12);b.vx=Math.sin(a)*S.v;b.vy=Math.cos(a)*S.v;b.stuck=false;any=true;}
     if(any){if(K.ph==='ready')K.ph='play';snd('click',0.05);}}
   /* 把磚塊畫上去（有變才呼叫；有會動的行就每格呼叫） */
   function syncBricks(){if(!W3||!S||!S.bk)return;const B=W3.bricks,mk=S.mk;S.mk=false;if(mk){W3.marks.clear();W3.mkList.length=0;}
@@ -18690,16 +18690,17 @@ var BK=(()=>{const K={on:false,ph:'off'};
     if(S.fx.laser){S.lzT-=dt;if(S.lzT<=0){S.lzT=0.38;for(const p of S.pads)for(const dx of [-p.hw+0.15,p.hw-0.15])S.lz.push({x:p.px+dx,y:PY+0.3,m:W3?poolGet(W3.lzPool,mkLz):null});snd('zap',0.1);}}
     for(const b of S.balls){if(b.stuck){const p=S.pads[b.pad||0]||p0;b.x=p.px+b.sdx;b.y=PY+PH/2+R+0.01;}}
     if(S.balls.some(b=>b.stuck)){S.stT+=dt;if(K.ph==='play'&&S.stT>3)launch();}else S.stT=0;
-    for(let i=S.balls.length-1;i>=0;i--){const b=S.balls[i];if(b.stuck)continue;const v=Math.hypot(b.vx,b.vy);const n=Math.max(1,Math.ceil(v*dt/STEP));for(let k=0;k<n;k++){moveBall(b,dt/n);if(b.stuck||K.ph==='clear')break;}
+    const live=()=>K.ph==='play'||K.ph==='ready';   /* 過關／比賽結束／掉球後這一格就不再往下算 */
+    for(let i=S.balls.length-1;i>=0;i--){const b=S.balls[i];if(!b)continue;if(b.stuck)continue;const v=Math.hypot(b.vx,b.vy);const n=Math.max(1,Math.ceil(v*dt/STEP));for(let k=0;k<n;k++){moveBall(b,dt/n);if(b.stuck||!live())break;}if(!live())return;
       if(b.y<-1){if(b.m)b.m.visible=false;S.balls.splice(i,1);}}
-    if(K.ph==='clear')return;if(!S.balls.length){loseLife();return;}
+    if(!live())return;if(!S.balls.length){loseLife();return;}
     S.idle+=dt;if(S.idle>10){S.idle=0;for(const b of S.balls){if(b.stuck)continue;const v=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vx,b.vy)+rnd(0.25,0.45)*(Math.random()<0.5?-1:1);b.vx=Math.sin(a)*v;b.vy=Math.cos(a)*v;}}   /* 一直沒打到東西：偏一點 */
     for(let i=S.items.length-1;i>=0;i--){const it=S.items[i];it.y-=3.4*dt;let got=-1;if(it.y<PY+0.45&&it.y>PY-0.5)S.pads.forEach((p,pi)=>{if(got<0&&Math.abs(it.x-p.px)<p.hw+0.35)got=pi;});
       if(got>=0){getItem(it,got);if(it.m)it.m.visible=false;S.items.splice(i,1);continue;}if(it.y<-1){if(it.m)it.m.visible=false;S.items.splice(i,1);}}
     for(let i=S.lz.length-1;i>=0;i--){const z=S.lz[i];let gone=false;const y2=z.y+26*dt;const B=S.boss;
       if(B&&!B.dead&&Math.abs(z.x-B.x)<B.w/2&&y2>=B.y-B.h/2){bossHit(0.25);gone=true;}
       else for(let r=NR-1;r>=0;r--){const c=Math.floor(z.x-S.ro[r]);if(c<0||c>=NC)continue;const j=bIdx(r,c);if(!S.bk[j])continue;const br=bRect(j);if(br.y0<=y2&&br.y1>=z.y-0.3){hitBrick(j,null,false);gone=true;break;}}
-      z.y=y2;if(gone||z.y>H){if(z.m)z.m.visible=false;S.lz.splice(i,1);}if(K.ph==='clear')return;}
+      z.y=y2;if(gone||z.y>H){if(z.m)z.m.visible=false;S.lz.splice(i,1);}if(!live())return;}
     if(S.boss){bossTick(dt);for(let i=S.bb.length-1;i>=0;i--){const q=S.bb[i];q.y-=5.5*dt;q.x=cl(q.x+q.vx*dt,0.2,W-0.2);let hit=false;
       for(const p of S.pads)if(!hit&&q.y<PY+0.4&&q.y>PY-0.4&&Math.abs(q.x-p.px)<p.hw+0.2){hit=true;p.stun=1.0;addScore(-150);snd('groan',0.2);say('💦 被水球打到，暈一下！',1.2);}
       if(hit||q.y<-1){if(q.m)q.m.visible=false;S.bb.splice(i,1);}}}
@@ -18738,7 +18739,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
     if(!S.cu&&S.mode==='solo'&&S.st+1>SAVE.top){SAVE.top=Math.min(ST.length-1,S.st+1);saveS();}hud(true);}
   function nextStage(){if(S.cu){finish(true);return;}if(S.st+1>=ST.length){S.done=true;finish(true);return;}S.st++;startStage();}
   function gameOver(){finish(false);}
-  function finish(win){K.ph='over';if(S.mode==='coop'&&S.role==='host'&&NETok())NET.out(S.net.peer,{t:'bkE',gid:S.net.gid,win,sc:S.score,st:S.st});if(S.cu&&S.mode==='solo')customResult(win);else if(S.mode==='coop')coopResult(win);else result(win);}
+  function finish(win){K.ph='over';S.done=true;K.wasPlay=false;if(S.mode==='coop'&&S.role==='host'&&NETok())NET.out(S.net.peer,{t:'bkE',gid:S.net.gid,win,sc:S.score,st:S.st});if(S.cu&&S.mode==='solo')customResult(win);else if(S.mode==='coop')coopResult(win);else result(win);}
 
   // ================= 畫面 =================
   function vis(dt){if(!S)return;
@@ -18758,7 +18759,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
   // ================= 操作 =================
   const KB={};
   K.key=(e,down)=>{const c=e.code;if(!down){if(c==='ArrowLeft'||c==='KeyA')KB.l=false;if(c==='ArrowRight'||c==='KeyD')KB.r=false;}
-    if(down&&c==='Escape'){if(K.ph==='edit'){menu();return true;}if(pan&&!pan.hidden&&(K.ph==='play'||K.ph==='ready')&&K.pause&&!net()){pan.hidden=true;K.pause=false;}else askExit();return true;}
+    if(down&&c==='Escape'){if(K.ph==='edit'){menu();return true;}if(pan&&!pan.hidden&&(K.ph==='play'||K.ph==='ready')&&K.pause&&!net()){pan.hidden=true;K.pause=false;say('',0.1);}else askExit();return true;}
     if(K.ph==='menu'||K.ph==='over'||K.ph==='edit'||K.ph==='lobby'||(pan&&!pan.hidden))return true;
     if(c==='ArrowLeft'||c==='KeyA')KB.l=down;if(c==='ArrowRight'||c==='KeyD')KB.r=down;
     if(down&&!e.repeat&&c==='KeyP'&&(K.ph==='play'||K.ph==='ready')&&!net()){K.pause=!K.pause;say(K.pause?'⏸ 暫停（P 繼續）':'',K.pause?99:0.1);}
@@ -18805,7 +18806,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
     ov.addEventListener('pointerdown',onDown);ov.addEventListener('pointermove',onMove);ov.addEventListener('pointerup',onUp);ov.addEventListener('pointercancel',e=>{if(tap&&tap.id===e.pointerId)tap=null;});
     $('bkTop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;
       if(k==='exit')askExit();else if(k==='pause'){if((K.ph==='play'||K.ph==='ready')&&!net()){K.pause=!K.pause;say(K.pause?'⏸ 暫停':'',K.pause?99:0.1);}}
-      else if(k==='menu'){if(net()&&K.ph!=='over'){askExit();return;}if(K.gl){lobbyWait();return;}if(S&&(K.ph==='play'||K.ph==='ready')){K.pause=true;K.wasPlay=true;}menu();}});
+      else if(k==='menu'){if(net()&&K.ph!=='over'){askExit();return;}if(K.gl){lobbyWait();return;}if(S&&inGame()){K.pause=true;K.wasPlay=true;}menu();}});
     pan.addEventListener('click',panClick);}
   function hud(force){if(!hudEl)return;if(!S||K.ph==='menu'||K.ph==='edit'||K.ph==='lobby'){if(hk!==''){hudEl.innerHTML='';$('bkFx').innerHTML='';hk='';}return;}
     const me=S.pads?S.pads[S.me]:null,B=S.boss,op=S.op;const k=[S.score,S.lives,S.st,!!S.cu,SAVE.dv,K.pause,S.mode,Object.keys(S.fx).map(q=>q+Math.ceil(S.fx[q])).join(),me&&me.hw,B&&Math.ceil(B.hp),op&&[op.l,op.lv,op.s].join()].join('|');if(k===hk&&!force)return;hk=k;
@@ -18816,8 +18817,9 @@ var BK=(()=>{const K={on:false,ph:'off'};
     if(S.mode==='race'&&S.net)fx+=`<br>🏁 ${esc(pnm(S.net.peer))}：${op?(op.boss!=null?'魔王剩 '+op.boss:'剩 '+op.l+' 塊')+'・❤️'+op.lv+'・'+op.s+' 分':'…'}　你：${S.boss?'魔王剩 '+Math.ceil(S.boss.hp):'剩 '+S.left+' 塊'}`;
     if(S.mode==='coop'&&S.net)fx+=`<br>🤝 跟 ${esc(pnm(S.net.peer))} 合作（${S.me?'你是黃色板子':'你是白色板子'}）`;
     $('bkFx').innerHTML=fx;const pb=$('bkTop').querySelector('[data-b=pause]');pb.textContent=K.pause?'▶':'⏸';pb.hidden=!!net();}
-  function rkHTML(hl){if(!SAVE.rk.length)return '<p style="font-size:13px">（還沒有紀錄）</p>';return `<table>${SAVE.rk.map((r,i)=>`<tr class="${i===hl?'me':''}"><td>${i+1}</td><td>${esc(r.n||'我')}</td><td style="text-align:right">${r.s}</td><td>第 ${r.st} 關</td><td>${DV[r.dv]?DV[r.dv].n:''}</td></tr>`).join('')}</table>`;}
-  function menu(){if(K.ph==='play'||K.ph==='ready')K.menuFrom=K.ph;K.ph='menu';const B1=(k,v,lab)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}</button>`;const vs=vsOK(),can=i=>i<=SAVE.top;
+  function rkHTML(hl){if(!SAVE.rk.length)return '<p style="font-size:13px">（還沒有紀錄）</p>';return `<table>${SAVE.rk.map((r,i)=>`<tr class="${i===hl?'me':''}"><td>${i+1}</td><td>${esc(r.n||'我')}</td><td style="text-align:right">${r.s}</td><td>第 ${r.st|0} 關</td><td>${DV[r.dv]?DV[r.dv].n:''}</td></tr>`).join('')}</table>`;}
+  const inGame=()=>['play','ready','lost','clear'].includes(K.ph);   /* 打到一半（含掉球、過關那幾秒） */
+  function menu(){if(inGame())K.menuFrom=K.ph;K.ph='menu';const B1=(k,v,lab)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}</button>`;const vs=vsOK(),can=i=>i<=SAVE.top;
     if(K.nst==null||K.nst>SAVE.top)K.nst=0;
     pan.innerHTML=`<h3>🧱 我家打磚塊</h3><p>用板子接球，把磚塊打光就過關！共 ${ST.length} 關（第 30、40 關是魔王）。</p>
       <ul><li>${isT?'手指在螢幕上左右拖＝移動板子（板子跟著手指），點一下＝發球':'滑鼠左右移動＝移動板子（← → 也可以），點一下或空白鍵＝發球'}；P＝暫停</li><li>銀色磚要打 2～3 下、金色打不壞、💣 會連旁邊一起炸、❓ 一定掉道具；有些關卡的磚塊會左右動</li>
@@ -18851,7 +18853,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
     if(d.b==='start'||d.b==='again'){K.fromEd=false;begin({st:0});}else if(d.b==='cont')begin({st:S.st});else if(d.b==='cuagain')begin({cu:S.cu});else if(d.b==='toed')edRender();
     else if(d.b==='nstart')netStart(K.nst,null);else if(d.b==='nnext')netStart(Math.min(SAVE.top,S.st+1),null);else if(d.b==='nsame')netStart(S.st,S.cu);
     else if(d.b==='ed')edOpen(-1);
-    else if(d.b==='resume'||d.b==='stay'){pan.hidden=true;K.pause=false;if(K.ph==='menu')K.ph=K.menuFrom||'play';say('',0.1);}else if(d.b==='menu'){if(S&&(K.ph==='play'||K.ph==='ready')&&!net())K.wasPlay=true;menu();}else if(d.b==='leave')K.stop();}
+    else if(d.b==='resume'||d.b==='stay'){pan.hidden=true;K.pause=false;if(K.ph==='menu')K.ph=K.menuFrom||'play';say('',0.1);}else if(d.b==='menu'){if(S&&inGame()&&!net())K.wasPlay=true;menu();}else if(d.b==='leave')K.stop();}
   function begin(o){pan.hidden=true;K.pause=false;K.wasPlay=false;newGame(o);}
 
   // ================= 關卡編輯器 =================
@@ -18899,7 +18901,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
     const o={st:st|0,cu:cu?{n:cu.n,m:cu.m.slice()}:null,mode:md,dv:SAVE.dv};NET.out(L.peer,{t:'bkS',gid:L.gid,md,st:o.st,cu:o.cu,dv:o.dv});begin(Object.assign(o,{role:'host',net:{peer:L.peer,gid:L.gid}}));}
   /* 比賽 */
   function sendProg(){if(!NETok()||!S||!S.net)return;NET.out(S.net.peer,{t:'bkP',gid:S.net.gid,l:S.left,s:S.score,lv:S.lives,boss:S.boss&&!S.boss.dead?Math.ceil(S.boss.hp):null});}
-  function raceEnd(res){if(!S||!S.race||S.race.me)return;S.race.me={res,t:S.t};if(NETok())NET.out(S.net.peer,{t:'bkW',gid:S.net.gid,res,tm:S.t,s:S.score});raceDecide();}
+  function raceEnd(res){if(!S||!S.race||S.race.me)return;S.race.me={res,t:(performance.now()-(S.t0||performance.now()))/1000};if(NETok())NET.out(S.net.peer,{t:'bkW',gid:S.net.gid,res,tm:S.race.me.t,s:S.score});raceDecide();}
   function raceDecide(){const R0=S.race,me=R0.me,op=R0.op;let out=null;
     if(me&&me.res==='dead')out=op&&op.res==='dead'?'draw':'lose';
     else if(op&&op.res==='dead')out='win';
@@ -18950,7 +18952,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
   let invEl=null;const inMenu=()=>K.on&&K.ph==='menu'&&!K.gl&&!(S&&K.wasPlay&&!S.done&&S.lives>0);
   const busy=()=>!inMenu()&&(K.on||(typeof GAME!=='undefined'&&GAME.on)||(typeof TD!=='undefined'&&TD.on)||(typeof WM!=='undefined'&&WM.on)||(typeof BP!=='undefined'&&BP.on)||(typeof PK!=='undefined'&&PK.busy&&PK.busy()));
   K.rx=(d,f)=>{f=String(f);if(!d)return;const mine=()=>S&&S.net&&S.net.gid===d.gid&&S.net.peer===f;switch(d.t){
-    case 'bkI':{if(busy()){NET.out(f,{t:'bkN',gid:d.gid});return;}ui();if(!invEl){invEl=document.createElement('div');invEl.id='bkInv';document.body.appendChild(invEl);invEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=invEl.dataset.g,from=invEl.dataset.f;invEl.hidden=true;
+    case 'bkI':{if(busy()){NET.out(f,{t:'bkN',gid:d.gid});return;}ui();if(invEl&&!invEl.hidden&&invEl.dataset.g!==d.gid)NET.out(invEl.dataset.f,{t:'bkN',gid:invEl.dataset.g});   /* 新的邀請蓋掉舊的：舊的那個人回「不要」 */if(!invEl){invEl=document.createElement('div');invEl.id='bkInv';document.body.appendChild(invEl);invEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=invEl.dataset.g,from=invEl.dataset.f;invEl.hidden=true;
         if(b.dataset.a==='ok'){if(busy()){NET.out(from,{t:'bkN',gid:g});return;}K.enter();if(!K.on){NET.out(from,{t:'bkN',gid:g});return;}if(K.lob){if(NETok())NET.out(K.lob.peer,{t:'bkQ',gid:K.lob.gid});K.lob=null;}NET.out(from,{t:'bkA',gid:g});K.gl={peer:from,gid:g};lobbyWait();}else NET.out(from,{t:'bkN',gid:g});});}
       invEl.dataset.f=f;invEl.dataset.g=d.gid;invEl.innerHTML=`🧱 <b>${esc(pnm(f))}</b> 邀請你一起<b>打磚塊</b>（${d.md==='coop'?'🤝 合作':'🏁 比賽'}）！<div class="bt"><button data-a="no">不要</button><button data-a="ok" class="ok">來玩！</button></div>`;invEl.hidden=false;snd('chime',0.2);
       setTimeout(()=>{if(invEl&&!invEl.hidden&&invEl.dataset.g===d.gid){invEl.hidden=true;NET.out(f,{t:'bkN',gid:d.gid});}},25000);break;}
@@ -18969,7 +18971,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
   function peerLeft(f,gid){if(invEl&&!invEl.hidden&&invEl.dataset.f===f&&(!gid||invEl.dataset.g===gid))invEl.hidden=true;if(!K.on)return;const n=pnm(f);
     if(K.gl&&K.gl.peer===f&&(!gid||K.gl.gid===gid)){const lb=K.ph==='lobby';K.gl=null;S=null;K.stop(true);toast(lb?`🧱 ${n} 取消了這次一起玩`:`🧱 ${n} 離開了，這一局結束`);return;}   /* 我是朋友：房主走了就回大世界 */
     if(K.lob&&K.lob.peer===f&&(!gid||K.lob.gid===gid)){K.lob=null;
-      if(S&&S.net&&K.ph!=='over'){S.net=null;S.mode='solo';S.noRank=true;if(S.pads.length>1){S.pads.length=1;}say(`🧱 ${n} 離開了，你自己繼續打`,3);hud(true);}   /* 房主：朋友走了就自己繼續 */
+      if(S&&S.net&&K.ph!=='over'){S.net=null;S.mode='solo';S.noRank=true;if(S.pads.length>1){S.pads.length=1;for(const b of S.balls)b.pad=0;}say(`🧱 ${n} 離開了，你自己繼續打`,3);hud(true);}   /* 房主：朋友走了就自己繼續 */
       else{if(S&&S.net){S.net=null;}if(K.ph==='menu')menu();else if(K.ph==='over'){menu();}say(`🧱 ${n} 離開了`,3);}}}
   K.gone=id=>peerLeft(String(id),null);
 
