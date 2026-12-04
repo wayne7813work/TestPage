@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-04.18"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-04.19"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18520,7 +18520,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
   const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const okMap=m=>Array.isArray(m)&&m.length>=1&&m.length<=12&&m.every(r=>typeof r==='string')?m.map(r=>(r+'.............').slice(0,13).replace(/[^.roygcbpkwsSGx?]/g,'.')):null;   /* 自己畫的關卡：檢查格式 */
   const SAVE=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('home-bk')||'{}')||{};}catch(_){}if(!o||typeof o!=='object'||Array.isArray(o))o={};
-    o.dv=[1,2,3].includes(o.dv)?o.dv:2;o.pad=['r','l','off'].includes(o.pad)?o.pad:'r';o.top=Number.isInteger(o.top)&&o.top>=0?o.top:0;   /* top＝打到過第幾關（0 起算） */
+    o.dv=[1,2,3].includes(o.dv)?o.dv:2;o.pad=['r','l','off'].includes(o.pad)?o.pad:'r';o.ctl=['btn','stick'].includes(o.ctl)?o.ctl:'btn';   /* 12-04.18 手機橫拿：方向鍵／搖桿 */o.top=Number.isInteger(o.top)&&o.top>=0?o.top:0;   /* top＝打到過第幾關（0 起算） */
     if(!Array.isArray(o.rk))o.rk=[];o.rk=o.rk.filter(r=>r&&typeof r.s==='number').slice(0,10);o.nm=typeof o.nm==='string'?o.nm.slice(0,8):'';
     o.cu=Array.isArray(o.cu)?o.cu.filter(c=>c&&okMap(c.m)).map(c=>({n:String(c.n||'我的關卡').slice(0,12),m:okMap(c.m)})).slice(0,8):[];return o;})();
   const saveS=()=>{try{localStorage.setItem('home-bk',JSON.stringify(SAVE));}catch(_){}};K.SAVE=SAVE;
@@ -18786,9 +18786,10 @@ var BK=(()=>{const K={on:false,ph:'off'};
       tv0.set(it.x,it.y+0.42,0.1).project(W3.cam);el.style.left=((tv0.x+1)/2*innerWidth)+'px';el.style.top=((1-tv0.y)/2*innerHeight)+'px';el.style.display='block';}
     for(let i=n;i<tagEls.length;i++)tagEls[i].style.display='none';}
   /* 手機橫拿：旁邊的方向鍵（◀ ▶ 移動、▲ 發球、▼ 暫停）；選單可以選右邊／左邊／不要 */
-  const TB={l:false,r:false,t:0};let padK='';
-  function padVis(){if(!ov)return;const on=isT&&innerWidth>innerHeight&&SAVE.pad!=='off'&&S&&(K.ph==='play'||K.ph==='ready')&&pan.hidden;const k=on?SAVE.pad:'';if(k===padK)return;padK=k;const el=$('bkPad');el.hidden=!on;el.className='bkui '+(SAVE.pad==='l'?'l':'r');if(!on){TB.l=TB.r=false;}}
-  function padMove(dt){if(KB.l||KB.r){TB.t=0;return((KB.r?1:0)-(KB.l?1:0))*16*dt;}if(TB.l||TB.r){TB.t+=dt;return((TB.r?1:0)-(TB.l?1:0))*(9+Math.min(1,TB.t/0.35)*11)*dt;}TB.t=0;return 0;}   /* 按住越久越快：一點一點按可以微調 */
+  const TB={l:false,r:false,t:0},TS={v:0,id:null};let padK='';   /* TS＝搖桿：v＝-1～1（往右推＝正） */
+  function padVis(){if(!ov)return;const on=isT&&innerWidth>innerHeight&&SAVE.pad!=='off'&&S&&(K.ph==='play'||K.ph==='ready')&&pan.hidden;const k=on?SAVE.pad+SAVE.ctl:'';if(k===padK)return;padK=k;const st=SAVE.ctl==='stick',el=$('bkPad'),sk=$('bkStick');el.hidden=!on||st;sk.hidden=!on||!st;el.className='bkui '+(SAVE.pad==='l'?'l':'r');sk.className='bkui '+(SAVE.pad==='l'?'l':'r');if(!on||st){TB.l=TB.r=false;}if(!on||!st)stickSet(0,null);}
+  function stickSet(v,dx){TS.v=v;const kn=$('bkKnob');if(kn)kn.style.transform=`translate(-50%,-50%) translateX(${dx==null?0:dx}px)`;if(dx==null)TS.id=null;}
+  function padMove(dt){if(KB.l||KB.r){TB.t=0;return((KB.r?1:0)-(KB.l?1:0))*16*dt;}if(TS.v){TB.t=0;return Math.sign(TS.v)*Math.pow(Math.abs(TS.v),1.3)*22*dt;}   /* 搖桿：推越遠越快（最快 22，推一點點可以慢慢對準） */if(TB.l||TB.r){TB.t+=dt;return((TB.r?1:0)-(TB.l?1:0))*(9+Math.min(1,TB.t/0.35)*11)*dt;}TB.t=0;return 0;}   /* 按住越久越快：一點一點按可以微調 */
   function fxTick(dt){if(!W3)return;const sh=W3.shards;let any=false;for(const s of W3.sh){if(s.life<=0)continue;any=true;s.life-=dt;s.vy-=12*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.rx+=dt*8;const sc=s.life>0?Math.min(1,s.life*2):0;
       tm.compose(tv.set(s.x,s.y,s.z),tq.setFromAxisAngle(ts.set(1,1,0).normalize(),s.rx),ts.set(sc,sc,sc));sh.setMatrixAt(s.i,tm);}if(any)sh.instanceMatrix.needsUpdate=true;}
   K.draw=()=>{if(!W3)return;const cv=renderer.domElement,cam=W3.cam,asp=cv.clientWidth/cv.clientHeight||innerWidth/innerHeight;cam.aspect=asp;cam.fov=40;
@@ -18842,15 +18843,27 @@ var BK=(()=>{const K={on:false,ph:'off'};
   #bkTags{position:absolute;inset:0;pointer-events:none}.bkTag{position:absolute;display:none;transform:translate(-50%,-100%);font:900 14px sans-serif;color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap;text-shadow:0 1px 2px #000;pointer-events:none}.bkTag.g{background:rgba(26,140,64,.88);border:2px solid #b0f5c8}.bkTag.b{background:rgba(190,24,40,.92);border:2px solid #ffc0c0}
   #bkPad{bottom:calc(16px + var(--sab,0px));display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,62px);gap:4px;touch-action:none}#bkPad.r{right:calc(14px + var(--sar,0px))}#bkPad.l{left:calc(14px + var(--sal,0px))}#bkPad[hidden]{display:none}
   #bkPad button{border-radius:14px;border:2px solid rgba(255,255,255,.55);background:rgba(20,30,50,.55);color:#fff;font:900 24px/1 sans-serif;padding:0;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center}#bkPad button small{font-size:11px;font-weight:700;margin-top:2px}#bkPad button.on{background:rgba(90,170,255,.75)}
+  #bkStick{bottom:calc(14px + var(--sab,0px));display:flex;flex-direction:column;align-items:center;gap:8px;touch-action:none}#bkStick.r{right:calc(16px + var(--sar,0px))}#bkStick.l{left:calc(16px + var(--sal,0px))}#bkStick[hidden]{display:none}
+  #bkStick .sb{display:flex;gap:10px}#bkStick .sb button{width:64px;height:52px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:rgba(20,30,50,.55);color:#fff;font:900 20px/1 sans-serif;padding:0;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center}#bkStick .sb button small{font-size:11px;font-weight:700;margin-top:2px}#bkStick .sb button.on{background:rgba(90,170,255,.75)}
+  #bkBase{position:relative;width:172px;height:96px;border-radius:48px;border:2px solid rgba(255,255,255,.5);background:rgba(20,30,50,.5);touch-action:none}#bkBase.on{border-color:#8fd0ff;background:rgba(40,70,110,.6)}#bkBase i{position:absolute;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.55);font:900 18px/1 sans-serif;font-style:normal;pointer-events:none}#bkBase i:first-of-type{left:12px}#bkBase i:last-of-type{right:12px}
+  #bkKnob{position:absolute;left:50%;top:50%;width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#9fd4ff 55%,#3a7ad0);box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none}
   #bkPad [data-p=u]{grid-column:2;grid-row:1}#bkPad [data-p=l]{grid-column:1;grid-row:2}#bkPad [data-p=r]{grid-column:3;grid-row:2}#bkPad [data-p=d]{grid-column:2;grid-row:3}
   @media (max-width:520px){#bkHud{font-size:12px;gap:5px;top:calc(50px + var(--sat,0px))}#bkHud div{padding:3px 6px}#bkFx{top:calc(80px + var(--sat,0px))}#bkTop button{width:38px;height:36px;font-size:15px}}`;document.head.appendChild(st);
-    ov=document.createElement('div');ov.id='bkOv';ov.hidden=true;ov.innerHTML=`<div id="bkHud" class="bkui"></div><div id="bkFx" class="bkui"></div><div id="bkTop" class="bkui"><button data-b="pause" title="暫停（P）">⏸</button><button data-b="menu" title="選單">☰</button><button data-b="exit" title="離開">🚪</button></div><div id="bkMsg" class="bkui"></div><div id="bkTags"></div><div id="bkPad" class="bkui r" hidden><button data-p="u" aria-label="發球">▲<small>發球</small></button><button data-p="l" aria-label="左">◀</button><button data-p="r" aria-label="右">▶</button><button data-p="d" aria-label="暫停">▼<small>暫停</small></button></div><div id="bkPan" class="bkui" hidden></div>`;
+    ov=document.createElement('div');ov.id='bkOv';ov.hidden=true;ov.innerHTML=`<div id="bkHud" class="bkui"></div><div id="bkFx" class="bkui"></div><div id="bkTop" class="bkui"><button data-b="pause" title="暫停（P）">⏸</button><button data-b="menu" title="選單">☰</button><button data-b="exit" title="離開">🚪</button></div><div id="bkMsg" class="bkui"></div><div id="bkTags"></div><div id="bkPad" class="bkui r" hidden><button data-p="u" aria-label="發球">▲<small>發球</small></button><button data-p="l" aria-label="左">◀</button><button data-p="r" aria-label="右">▶</button><button data-p="d" aria-label="暫停">▼<small>暫停</small></button></div><div id="bkStick" class="bkui r" hidden><div class="sb"><button data-p="u" aria-label="發球">▲<small>發球</small></button><button data-p="d" aria-label="暫停">⏸<small>暫停</small></button></div><div id="bkBase"><div id="bkKnob"></div><i>◀</i><i>▶</i></div></div><div id="bkPan" class="bkui" hidden></div>`;
     document.body.appendChild(ov);pan=$('bkPan');hudEl=$('bkHud');msgEl=$('bkMsg');
     ov.addEventListener('pointerdown',onDown);ov.addEventListener('pointermove',onMove);ov.addEventListener('pointerup',onUp);ov.addEventListener('pointercancel',e=>{if(tap&&tap.id===e.pointerId)tap=null;});
     {const pd=$('bkPad');const up=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='l')TB.l=false;if(b.dataset.p==='r')TB.r=false;b.classList.remove('on');};
       pd.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch(_){}b.classList.add('on');const p=b.dataset.p;
         if(p==='l'){TB.l=true;TB.t=0;}else if(p==='r'){TB.r=true;TB.t=0;}else if(p==='u'){if(S&&!K.pause)tapAct();}else if(p==='d'){if((K.ph==='play'||K.ph==='ready')&&!net()){K.pause=!K.pause;say(K.pause?'⏸ 暫停（再按 ▼ 繼續）':'',K.pause?99:0.1);hud(true);}}});
       pd.addEventListener('pointerup',up);pd.addEventListener('pointercancel',up);pd.addEventListener('lostpointercapture',up);pd.addEventListener('contextmenu',e=>e.preventDefault());}
+    {const sk=$('bkStick'),base=$('bkBase'),RAD=56;   /* 12-04.18 使用者：「有沒有另外一種按鈕，類似搖桿那種，我就是一直按著左右動」→ 按在圓盤上左右推；按下去的地方就算方向（不用先滑） */
+      const mv=e=>{const r=base.getBoundingClientRect(),dx=cl(e.clientX-(r.left+r.width/2),-RAD,RAD),a=Math.abs(dx)/RAD;stickSet(a<0.12?0:Math.sign(dx)*(a-0.12)/0.88,dx);};
+      base.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{base.setPointerCapture(e.pointerId);}catch(_){}TS.id=e.pointerId;base.classList.add('on');mv(e);});
+      base.addEventListener('pointermove',e=>{if(TS.id!==e.pointerId)return;e.preventDefault();mv(e);});
+      const end=e=>{if(TS.id!==null&&e.pointerId!==TS.id)return;base.classList.remove('on');stickSet(0,null);};base.addEventListener('pointerup',end);base.addEventListener('pointercancel',end);base.addEventListener('lostpointercapture',end);
+      sk.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();b.classList.add('on');setTimeout(()=>b.classList.remove('on'),150);const p=b.dataset.p;
+        if(p==='u'){if(S&&!K.pause)tapAct();}else if(p==='d'){if((K.ph==='play'||K.ph==='ready')&&!net()){K.pause=!K.pause;say(K.pause?'⏸ 暫停（再按 ⏸ 繼續）':'',K.pause?99:0.1);hud(true);}}});
+      sk.addEventListener('contextmenu',e=>e.preventDefault());}
     $('bkTop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;
       if(k==='exit')askExit();else if(k==='pause'){if((K.ph==='play'||K.ph==='ready')&&!net()){K.pause=!K.pause;say(K.pause?'⏸ 暫停':'',K.pause?99:0.1);}}
       else if(k==='menu'){if(net()&&K.ph!=='over'){askExit();return;}if(K.gl){lobbyWait();return;}if(S&&inGame()){K.pause=true;K.wasPlay=true;}menu();}});
@@ -18869,10 +18882,10 @@ var BK=(()=>{const K={on:false,ph:'off'};
   function menu(){if(inGame())K.menuFrom=K.ph;K.ph='menu';const B1=(k,v,lab)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}</button>`;const vs=vsOK(),can=i=>i<=SAVE.top;
     if(K.nst==null||K.nst>SAVE.top)K.nst=0;
     pan.innerHTML=`<h3>🧱 我家打磚塊</h3><p>用板子接球，把磚塊打光就過關！共 ${ST.length} 關（第 30、40 關是魔王）。</p>
-      <ul><li>${isT?'手指在螢幕上左右拖＝移動板子（板子跟著手指），點一下＝發球；橫拿時旁邊有方向鍵（◀ ▶ 移動、▲ 發球、▼ 暫停），手不會擋到球':'滑鼠左右移動＝移動板子（← → 也可以），點一下或空白鍵＝發球'}；P＝暫停</li><li>銀色磚要打 2～3 下、金色打不壞、💣 會連旁邊一起炸、❓ 一定掉道具；有些關卡的磚塊會左右動</li>
+      <ul><li>${isT?'手指在螢幕上左右拖＝移動板子（板子跟著手指），點一下＝發球；橫拿時旁邊有方向鍵（◀ ▶ 移動、▲ 發球、▼ 暫停）或搖桿（按住左右推，推越遠越快），手不會擋到球':'滑鼠左右移動＝移動板子（← → 也可以），點一下或空白鍵＝發球'}；P＝暫停</li><li>銀色磚要打 2～3 下、金色打不壞、💣 會連旁邊一起炸、❓ 一定掉道具；有些關卡的磚塊會左右動</li>
       <li>道具：掉下來時旁邊會寫名字，<b style="color:#7ef0a0">綠色 👍 是好的</b>：🟦 長板、⚪ 分身、🐢 慢慢、🔥 火球（穿過磚塊）、🧲 黏黏（點一下放）、🔫 雷射（自動射）、❤️ 一條命；<b style="color:#ff8a8a">紅色 👎 是壞的，不要接</b>：🟥 短板、🔄 反向</li></ul>
       ${lobHTML()}
-      <p style="margin:6px 0 0">難度</p><div class="gd">${B1('dv',1,'簡單')}${B1('dv',2,'普通')}${B1('dv',3,'困難')}</div>${isT?`<p style="margin:6px 0 0">手機橫拿時的方向鍵</p><div class="gd">${B1('pad','l','放左邊')}${B1('pad','r','放右邊')}${B1('pad','off','不要')}</div>`:''}
+      <p style="margin:6px 0 0">難度</p><div class="gd">${B1('dv',1,'簡單')}${B1('dv',2,'普通')}${B1('dv',3,'困難')}</div>${isT?`<p style="margin:6px 0 0">手機橫拿時的按鈕</p><div class="gd">${B1('ctl','btn','◀ ▶ 方向鍵')}${B1('ctl','stick','🕹️ 搖桿')}</div><div class="gd">${B1('pad','l','放左邊')}${B1('pad','r','放右邊')}${B1('pad','off','不要')}</div>`:''}
       <p style="margin:6px 0 0">${vs?'選要從第幾關開始（打到過的才能選）':'從第幾關開始（打到過的才能選，點了就開始）'}</p><div class="sel">${ST.map((s,i)=>`<button data-st="${i}"${can(i)?'':' disabled'} title="${esc(s.n)}" class="${s.boss?'bs':''} ${vs&&K.nst===i?'on':''}">${s.boss?'👾':i+1}</button>`).join('')}</div>
       ${vs?`<button class="go" data-b="nstart">▶ 開始${K.nmd==='coop'?'合作':'比賽'}（跟 ${esc(pnm(K.lob.peer))}・第 ${K.nst+1} 關）</button>`:`<button class="go" data-b="start">▶ 從第 1 關開始</button>`}${S&&K.wasPlay&&!S.done&&S.lives>0&&!net()?'<button data-b="resume">繼續這一局</button>':''}
       <h4>✏️ 我的關卡（最多 8 個）</h4>${SAVE.cu.length?SAVE.cu.map((c,i)=>`<div class="cu"><span>${esc(c.n)}</span><button data-cp="${i}">${vs?'▶ 跟朋友玩':'▶ 玩'}</button><button data-ce="${i}">✏️</button><button data-cd="${i}">${K.delArm===i?'確定刪？':'🗑️'}</button></div>`).join(''):'<p style="font-size:13px">（還沒有，按下面的按鈕自己畫一關）</p>'}
@@ -18893,6 +18906,7 @@ var BK=(()=>{const K={on:false,ph:'off'};
   function panClick(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(d.dv){SAVE.dv=+d.dv;saveS();menu();return;}
     if(d.pad){SAVE.pad=d.pad;saveS();menu();return;}
+    if(d.ctl){SAVE.ctl=d.ctl;saveS();menu();return;}
     if(d.st!=null){const i=+d.st;if(i>SAVE.top)return;if(vsOK()){K.nst=i;menu();return;}begin({st:i});return;}
     if(d.nmd){K.nmd=d.nmd;menu();return;}if(d.inv){invite(d.inv);return;}if(d.b==='unlob'){if(K.lob&&NETok())NET.out(K.lob.peer,{t:'bkQ',gid:K.lob.gid});K.lob=null;menu();return;}
     if(d.cp!=null){const c=SAVE.cu[+d.cp];if(!c)return;K.fromEd=false;if(vsOK()){netStart(0,c);return;}begin({cu:{n:c.n,m:c.m.slice()}});return;}
