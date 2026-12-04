@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-04.11"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-04.12"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19197,13 +19197,15 @@ var COP=(()=>{const K={on:false,ph:'off'};
   const camP=new THREE.Vector3(),lookCur=new THREE.Vector3(),lookTmp=new THREE.Vector3();let camInit=false;
   K.step=dt=>{if(!K.on)return;dt=Math.min(dt,0.05);
     if(S&&!K.pause&&['move','stop','branch','boss'].includes(K.ph))sim(dt);
+    if(S&&!K.pause&&K.ph==='bossdead'&&K.clearT>0){K.clearT-=dt;if(K.clearT<=0)stageClear();}   /* 12-04.12 原本用 setTimeout：2.2 秒內開選單再繼續會卡住 */
+    if(S&&K.dead&&K.deadT>0){K.deadT-=dt;if(K.deadT<=0)deadPanel();}
     railCam(dt);camApply();fxTick(K.pause?0:dt);hud();marks();
     if(typeof player!=='undefined'){player.pos.x=camP.x;player.pos.y=camP.z;}try{avatar.root.visible=false;}catch(_){}};
   function sim(dt){S.t+=dt;S.hurtT=Math.max(0,S.hurtT-dt);if(S.reloadT>0){S.reloadT-=dt;if(S.reloadT<=0){S.ammo=WPN.bubble.mag;hud(true);}}
     if(S.wpn==='rapid'&&K.trig){S.autoT-=dt;if(S.autoT<=0){S.autoT=WPN.rapid.auto;fireAt(K.cx,K.cy);}}
     if(K.ph==='move'){K.s+=K.seg.sp*dt;const runs=K.seg.runs||[];while(K.runI<runs.length&&K.s>=runs[K.runI].s){for(const sp of runs[K.runI].robots)spawn(Object.assign({o:1},sp),false).run=true;K.runI++;}
       if(!checkStop()&&K.s>=K.path.len){K.s=K.path.len;if(K.segName==='open'){startBranch();}else startSeg('boss');}}
-    else if(K.ph==='stop'){if(waveTick(K.wave,dt)){K.ph='move';K.stopI++;K.wave=null;for(const e of K.ents)if(!e.done&&e.k==='b')despawn(e);if(K.segName==='open'&&K.stopI>=K.seg.stops.length){startBranch();}else checkStop();}}
+    else if(K.ph==='stop'){if(waveTick(K.wave,dt)){K.ph='move';K.stopI++;K.wave=null;for(const e of K.ents)if(!e.done&&e.k==='b')despawn(e);checkStop();}}   /* 開場打完也照路線走到終點才選路（12-04.12） */
     else if(K.ph==='branch'){K.brT-=dt;if(K.brT<=0)chooseRoute(K.ST.br.def);}
     for(const e of K.ents)if(!e.done)entTick(e,dt);K.ents=K.ents.filter(e=>!e.done);
     for(const p of K.projs)projTick(p,dt);K.projs=K.projs.filter(p=>!p.done);
@@ -19226,7 +19228,7 @@ var COP=(()=>{const K={on:false,ph:'off'};
 
   // ================= 機器人 =================
   function entTick(e,dt){e.t+=dt;const g=e.g;if(!g)return;
-    if(e.k==='c'||e.k==='d'){const dx=e.to[0]-e.x,dz=e.to[1]-e.z,d=Math.hypot(dx,dz);if(d<0.1||e.st==='gone'){if(!e.shot){S.civSave++;}despawn(e);return;}const s=Math.min(d,e.walk*dt);e.x+=dx/d*s;e.z+=dz/d*s;g.position.set(e.x,Math.abs(Math.sin(e.t*8))*0.05,e.z);g.rotation.y=Math.atan2(dx,dz);return;}
+    if(e.k==='c'||e.k==='d'){const dx=e.to[0]-e.x,dz=e.to[1]-e.z,d=Math.hypot(dx,dz);if(d<0.1||(e.st==='gone'&&Math.hypot(e.x-camP.x,e.z-camP.z)>30)){if(!e.shot){S.civSave++;}despawn(e);return;}const s=Math.min(d,e.walk*dt);e.x+=dx/d*s;e.z+=dz/d*s;g.position.set(e.x,Math.abs(Math.sin(e.t*8))*0.05,e.z);g.rotation.y=Math.atan2(dx,dz);return;}
     if(e.k==='b'){g.rotation.y+=dt*0.8;g.position.set(e.x,e.y+Math.sin(e.t*2)*0.05,e.z);return;}
     if(e.run&&Math.hypot(e.x-camP.x,e.z-camP.z)>45){despawn(e);return;}
     const face=()=>{g.rotation.y=Math.atan2(camP.x-g.position.x,camP.z-g.position.z);};
@@ -19258,7 +19260,7 @@ var COP=(()=>{const K={on:false,ph:'off'};
   function bossHit(w){const B=K.boss;if(!B||B.st==='dead'||B.st==='enter'||w.hp<=0||w.off)return false;w.flT=0.12;w.m.scale.setScalar((w.sc||1)*(w.fs||1.5));snd('mech',0.04);return BOSS[B.kind].hit(B,w);}
   function partDead(w){if(w.glow){w.glow.emissive.set('#000000');w.glow.color.set('#333333');w.glow.emissiveIntensity=0;}snd('boom',0.1);}
   function bossDie(B,x,y,z,msg){for(const w of B.wp)w.m.scale.setScalar(w.sc||1);B.st='dead';B.t=0;B.warnK=null;K.ph='bossdead';addScore(5000);snd('bigboom',0.1);for(let i=0;i<5;i++)pieces(x+rnd(-1.5,1.5),y+rnd(-0.5,1.5),z+rnd(-1.5,1.5),18);for(const p of K.projs)killProj(p);
-    setTimeout(()=>{if(K.on&&S&&K.ph==='bossdead'&&K.boss===B)stageClear();},2200);say(msg,2.5);hud(true);}
+    K.clearT=2.2;say(msg,2.5);hud(true);}
   /* 飛行物（水球、垃圾袋、灰塵球、電光球）：從 (x,y,z) 飛向鏡頭，T 秒到；空中打得掉 */
   function mkProj(k,x,y,z,T,hp,r,mat,arc,sc){const p={k,x,y,z,sx:x,sy:y,sz:z,t:0,T,hp,r,arc,done:false};p.m=new THREE.Mesh(k==='bag'||k==='big'?M.bag:M.ball,mat);p.m.scale.setScalar(sc||r);p.m.position.set(x,y,z);M.root.add(p.m);K.projs.push(p);snd('swish',0.1);return p;}
   const PMSG={water:'💦 被水球砸到了！',bag:'🗑️ 被垃圾袋砸到了！',big:'🗑️ 被超大垃圾袋砸到了！',dust:'🌫️ 被灰塵球打到了！',bolt:'⚡ 被電光球打到了！'};
@@ -19276,12 +19278,12 @@ var COP=(()=>{const K={on:false,ph:'off'};
       const lid=new THREE.Mesh(gg(3.5,0.25,2.4),L('#2a6a3a'));lid.position.set(0,3.0,-0.6);B.g.add(lid);B.lid=lid;
       for(const w of [{n:'左燈',p:[-1.15,0.95,4.02]},{n:'右燈',p:[1.15,0.95,4.02]},{n:'眼睛',p:[0,2.75,3.6]},{n:'垃圾口',p:[0,3.25,-0.6]}]){const mat=oL('#ffe066','#ffb000');const m=new THREE.Mesh(oG(new THREE.SphereGeometry(0.34,14,10)),mat);m.position.set(...w.p);B.g.add(m);B.wp.push({n:w.n,m,glow:mat,hp:8,r:0.5});B.hpMax+=8;}
       B.g.rotation.y=Math.PI;B.g.position.set(B.x,0,B.z);say(`👾 ${B.label}來了！打牠身上發光的地方！`,3);snd('horn',0.3);},
-    tick(B,dt){B.stagT=Math.max(0,B.stagT-dt);
+    tick(B,dt){B.stagT=Math.max(0,B.stagT-dt);if(B.bagN>0){B.bagT-=dt;if(B.bagT<=0){B.bagN--;B.bagT=0.35;trashBag(false);}}
       const lv=B.bornT>55?3:B.bornT>35?2:B.bornT>15?1:0;if(lv>B.lvl){B.lvl=lv;say('😡 垃圾車機器人越來越生氣了！',1.6);}
       if(B.st==='enter'){B.z=Math.max(152,B.z-8*dt);if(B.z<=152){B.st='move';B.t=0;B.moveT=rnd(1.2,2);}}
-      else if(B.stagT>0){}
+      else if(B.stagT>0){B.t=0;}
       else if(B.st==='move'){B.x+=B.dir*(2.4+B.lvl*0.5)*dt;if(B.x<-25){B.x=-25;B.dir=1;}if(B.x>-7.5){B.x=-7.5;B.dir=-1;}B.moveT-=dt;if(B.moveT<=0){B.st=(B.lvl>=1&&Math.random()<0.35)?'chargeWU':'throwWU';B.t=0;B.windT=B.st==='chargeWU'?1.5:1.1;}}
-      else if(B.st==='throwWU'){B.armR.rotation.x=-1.2*Math.min(1,B.t/0.6);B.warnK=cl(1-B.t/B.windT,0,1);if(B.t>=B.windT){const n=bossHp()<=8?0:1+Math.min(2,B.lvl);if(bossHp()<=8&&!B.final){B.final=true;trashBag(true);say('⚠️ 超大垃圾袋！連射打爆它！',2);}else for(let i=0;i<n;i++)setTimeout(()=>{if(K.boss===B&&B.st!=='dead'&&K.on)trashBag(false);},i*350);B.armR.rotation.x=0;B.st='move';B.t=0;B.moveT=rnd(1.4,2.4)/(1+B.lvl*0.2);}}
+      else if(B.st==='throwWU'){B.armR.rotation.x=-1.2*Math.min(1,B.t/0.6);B.warnK=cl(1-B.t/B.windT,0,1);if(B.t>=B.windT){const n=bossHp()<=8?0:1+Math.min(2,B.lvl);if(bossHp()<=8&&!B.final){B.final=true;trashBag(true);say('⚠️ 超大垃圾袋！連射打爆它！',2);}else if(n>0){trashBag(false);B.bagN=n-1;B.bagT=0.35;}B.armR.rotation.x=0;B.st='move';B.t=0;B.moveT=rnd(1.4,2.4)/(1+B.lvl*0.2);}}
       else if(B.st==='chargeWU'){B.warnK=cl(1-B.t/B.windT,0,1);B.g.position.y=Math.abs(Math.sin(B.t*18))*0.08;if(B.t>=B.windT){B.st='charge';B.t=0;B.z0=B.z;}}
       else if(B.st==='charge'){B.z=B.z0-(B.z0-140)*Math.min(1,B.t/1.2);if(B.t>=1.2){hurt('🚛 被垃圾車撞到了！');B.st='back';B.t=0;}}
       else if(B.st==='back'){B.z=Math.min(152,B.z+9*dt);if(B.z>=152){B.st='move';B.t=0;B.moveT=rnd(1,2);}}
@@ -19326,7 +19328,7 @@ var COP=(()=>{const K={on:false,ph:'off'};
     hit(B,w){w.hp=Math.max(0,w.hp-2);addScore(50);w.hitOnce=true;
       if(w.hp<=0){w.warnK=null;w.cell=null;hideMark(w);const p=w.m.position;pieces(p.x,p.y,p.z,14);snd('boom',0.1);addScore(1000);B.g.remove(w.m);
         const left=swAlive(B);if(!left)bossDie(B,p.x,p.y,p.z,'🎉 掃地機器人全部打倒了！');else say(`💥 打倒一台！還剩 ${left} 台`,1.4);return true;}
-      if(w.st!=='wait'){w.after=w.st==='dash'?'fly':null;w.st='stun';w.t=0;w.warnK=null;w.p1=w.m.position.clone();}   /* 打中就硬直；衝過來的打中會退回去 */
+      if(w.st!=='wait'){w.after=w.st==='dash'?'fly':w.st==='stun'?w.after:null;w.st='stun';w.t=0;w.warnK=null;w.p1=w.m.position.clone();}   /* 打中就硬直；衝過來的打中會退回去 */
       return true;},
     warn(B,list){for(const w of B.wp)if(w.hp>0&&w.warnK!=null&&(w.st==='aim'||w.st==='dash'))list.push({o:w,p:w.m.position.clone().setY(w.m.position.y+0.9),k:w.warnK,boss:true});},
     focus(B){let best=null,bk=9;for(const w of B.wp)if(w.hp>0&&w.warnK!=null&&w.warnK<bk){bk=w.warnK;best=w.m.position;}return best;},
@@ -19402,7 +19404,7 @@ var COP=(()=>{const K={on:false,ph:'off'};
   /* 這一槍會打到哪些東西（照距離排）：機器人的天線／盾牌／身體、路人、武器箱、飛行物、魔王弱點、選路牌 */
   function targets(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const R=ray.ray,out=[];const C=new THREE.Vector3();
     for(const e of K.ents){if(e.done||!e.g||e.st==='leave'||(e.st==='enter'&&e.t<e.enterT*0.5))continue;const gp=e.g.position;
-      if(e.k==='c'||e.k==='d'){const h=e.k==='d'?0.4:1.1;C.set(gp.x,gp.y+h,gp.z);const d=hitS(R,C,e.k==='d'?0.45:0.55);if(d>=0)out.push({d,e,part:'civ'});continue;}
+      if(e.k==='c'||e.k==='d'){if(e.shot)continue;const h=e.k==='d'?0.4:1.1;C.set(gp.x,gp.y+h,gp.z);const d=hitS(R,C,e.k==='d'?0.45:0.55);if(d>=0)out.push({d,e,part:'civ'});continue;}
       if(e.k==='b'){C.set(gp.x,gp.y+0.4,gp.z);const d=hitS(R,C,0.6);if(d>=0)out.push({d,e,part:'box'});continue;}
       if(e.k==='u'){C.set(gp.x,gp.y+0.75,gp.z);let d=hitS(R,C,0.2);if(d>=0){out.push({d,e,part:'ant'});continue;}C.set(gp.x,gp.y+0.05,gp.z);d=hitS(R,C,0.8);if(d>=0)out.push({d,e,part:'body'});continue;}
       C.set(gp.x,gp.y+2.02,gp.z);let d=hitS(R,C,0.2);if(d>=0){out.push({d,e,part:'ant'});continue;}
@@ -19412,7 +19414,7 @@ var COP=(()=>{const K={on:false,ph:'off'};
     const B=K.boss;if(B&&B.st!=='dead'&&B.st!=='enter'){B.g.updateMatrixWorld(true);for(const w of B.wp){if(w.hp<=0||w.off)continue;w.m.getWorldPosition(C);const d=hitS(R,C,w.r||0.5);if(d>=0)out.push({d,w});}}
     if(K.signs)for(const s of K.signs){s.g.getWorldPosition(C);C.y+=1.9*s.g.scale.y;const d=hitS(R,C,1.0);if(d>=0)out.push({d,sign:s});}
     return out.sort((a,b)=>a.d-b.d);}
-  function fireAt(x,y){if(!S||K.pause||!['move','stop','branch','boss','bossdead'].includes(K.ph))return;
+  function fireAt(x,y){if(!S||K.pause||!['move','stop','branch','boss'].includes(K.ph))return;   /* 打倒魔王後不算（原本算沒打中，拉低命中率） */
     if(S.wpn==='bubble'){if(S.reloadT>0)return;if(S.ammo<=0){snd('click',0.1);say('🔄 沒水了！按 R／右鍵／換彈鈕',1.2);return;}S.ammo--;}else{S.wAmmo--;}
     S.shots++;snd(S.wpn==='zap'?'zap':'pop',0.03);let any=false;
     const shoot=(px,py,pierce)=>{const T=targets(px,py);if(!T.length){bubble(px,py);return;}for(const h of T){if(applyHit(h))any=true;if(!pierce)break;}bubble(px,py,T[0]);};
@@ -19426,21 +19428,21 @@ var COP=(()=>{const K={on:false,ph:'off'};
     if(h.part==='civ'){if(e.shot)return false;e.shot=true;S.civHit++;addScore(-500);hurt(e.k==='d'?'😢 打到小狗了！不能打！':'😢 打到路人了！要看清楚再打！',true);e.st='gone';e.to=[e.x+(e.x-camP.x)*3,e.z+(e.z-camP.z)*3];e.walk=4;return false;}
     if(h.part==='box'){S.wpn=e.w0;S.wAmmo=WPN[e.w0].mag;addScore(50);snd('coin',0.2);say(`${WPN[e.w0].e} 拿到${WPN[e.w0].n}！`,1.6);pieces(e.x,e.y+0.4,e.z,8,M.mCrate);despawn(e);return true;}
     if(h.part==='lid'){e.shield--;flash(null,e.g);snd('mech',0.05);if(e.shield<=0&&e.g.userData.lid){e.g.userData.lid.visible=false;say('🛡️ 鍋蓋打掉了！',1);}addScore(30);combo();return true;}
-    if(h.part==='ant'&&e.st!=='stun'&&e.k!=='r'){e.st='stun';e.t=0;e.warnK=null;addScore(150);combo();snd('zap',0.05);flash(null,e.g);floatT(e,'📡 當機！');return true;}
+    if(h.part==='ant'&&e.st!=='stun'&&e.k!=='r'){if(e.st==='enter')e.g.position.set(e.x,e.y,e.z);e.st='stun';e.t=0;e.warnK=null;addScore(150);combo();snd('zap',0.05);flash(null,e.g);floatT(e,'📡 當機！');return true;}
     e.hp--;flash(null,e.g);if(e.hp>0){addScore(40);combo();snd('mech',0.05);return true;}
     boom(e,true);return true;}
   function boom(e,byMe){if(byMe){addScore(Math.round(PTS[e.k]*(1+Math.min(S.combo,10)*0.1)));combo();S.kills++;}pieces(e.x,e.y+1,e.z,8);snd('boom',0.06);despawn(e);}
   function combo(){S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);}
   function addScore(n){S.score=Math.max(0,S.score+n);}
   function hurt(msg,civ){if(!S||S.hurtT>0.2&&!civ)return;S.hp--;S.combo=0;S.hurtT=0.5;snd(civ?'groan':'hurt',0.1);say(msg,1.4);const r=$('copRed');if(r){r.style.opacity=1;setTimeout(()=>{if(r)r.style.opacity=0;},180);}hud(true);
-    if(S.hp<=0){K.pause=true;K.dead=true;setTimeout(()=>{if(K.on&&S&&K.dead)deadPanel();},700);}}
+    if(S.hp<=0){K.pause=true;K.dead=true;K.trig=false;K.deadT=0.7;}}
   function reload(){if(!S||S.wpn!=='bubble'||S.reloadT>0||S.ammo===WPN.bubble.mag)return;S.reloadT=0.55;snd('mech',0.1);hud(true);}
   function chooseRoute(r){if(K.ph!=='branch')return;for(const s of K.signs||[])killObj(s.g);K.signs=null;S.route=r;say(`🪧 走${K.ST[r].n}！`,1.6);snd('coin',0.2);startSeg(r);}
   function startBranch(){const br=K.ST.br;K.ph='branch';K.brT=10;K.signs=br.signs.map(d=>({route:d.r,g:mkSign(d.txt,d.col),d}));for(const s of K.signs){s.g.position.set(s.d.p[0],0,s.d.p[1]);s.g.rotation.y=s.d.ry;s.g.scale.setScalar(0.8);M.root.add(s.g);}say(`🪧 射一個牌子選路（10 秒內不選就走${K.ST[br.def].n}）`,3);}
 
   // ================= 特效：泡泡、零件、閃一下 =================
   function bubble(x,y,h){if(!M)return;let p;if(h){const o=h.e&&h.e.g?h.e.g.position:null;if(h.p)tv.set(h.p.x,h.p.y,h.p.z);else if(h.w)h.w.m.getWorldPosition(tv);else if(o)tv.set(o.x,o.y+1.1,o.z);else return;}else{ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);tv.copy(ray.ray.origin).addScaledVector(ray.ray.direction,9);}
-    let b=M.bubbles.find(q=>q.life<=0);if(!b){if(M.bubbles.length>=12)return;b={m:new THREE.Mesh(M.bub,M.mBub)};M.root.add(b.m);M.bubbles.push(b);}b.life=0.3;b.m.visible=true;b.m.position.copy(tv);b.m.scale.setScalar(0.4);}
+    let b=M.bubbles.find(q=>q.life<=0);if(!b){if(M.bubbles.length>=12)return;b={m:new THREE.Mesh(M.bub,own(M.mBub.clone()))};M.root.add(b.m);M.bubbles.push(b);}b.life=0.3;b.m.visible=true;b.m.position.copy(tv);b.m.scale.setScalar(0.4);}
   function pieces(x,y,z,n,mat){if(!M)return;for(let i=0;i<n;i++){let p=M.pieces.find(q=>q.life<=0);if(!p){if(M.pieces.length>=60)return;p={m:new THREE.Mesh(i%2?M.spring:M.piece,M.mPiece)};M.root.add(p.m);M.pieces.push(p);}
     p.m.material=mat||(i%3===0?M.mSpring:M.mPiece);p.life=1.2;p.m.visible=true;p.m.position.set(x,y,z);p.vx=rnd(-3,3);p.vy=rnd(2,5);p.vz=rnd(-3,3);}}
   function flash(pos,g){if(!g)return;g.userData.flT=0.12;g.scale.setScalar(1.12);}
@@ -19488,10 +19490,10 @@ var COP=(()=>{const K={on:false,ph:'off'};
     ov=document.createElement('div');ov.id='copOv';ov.hidden=true;ov.innerHTML=`<div id="copRed"></div><div id="copCross"></div><div id="copHud" class="copui"></div><div id="copBoss" class="copui" hidden></div><div id="copAmmo" class="copui"></div><div id="copTop" class="copui"><button data-b="pause" title="暫停（P）">⏸</button><button data-b="menu" title="選單">☰</button><button data-b="exit" title="離開">🚪</button></div><button id="copRel" class="copui">🔄<br>換彈</button><div id="copMsg" class="copui"></div><div id="copPan" class="copui" hidden></div>`;
     document.body.appendChild(ov);pan=$('copPan');hudEl=$('copHud');msgEl=$('copMsg');
     ov.addEventListener('pointerdown',onDown);ov.addEventListener('pointermove',onMove);ov.addEventListener('pointerup',onUp);ov.addEventListener('pointercancel',onUp);ov.addEventListener('contextmenu',e=>{e.preventDefault();});
-    $('copTop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;if(k==='exit')askExit();else if(k==='pause')togglePause();else if(k==='menu'){if(S&&inGame()){K.pause=true;K.wasPlay=true;}menu();}});
+    $('copTop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b;if(k==='exit')askExit();else if(k==='pause')togglePause();else if(k==='menu'){if(K.dead){K.deadT=0;deadPanel();return;}if(S&&inGame()){K.pause=true;K.wasPlay=true;}menu();}});
     $('copRel').addEventListener('pointerdown',e=>{e.stopPropagation();reload();});pan.addEventListener('click',panClick);}
   const inGame=()=>['move','stop','branch','boss','bossdead'].includes(K.ph);
-  function togglePause(){if(!S||!inGame()||K.dead)return;K.pause=!K.pause;say(K.pause?'⏸ 暫停（P 繼續）':'',K.pause?99:0.1);hud(true);}
+  function togglePause(){if(!S||!inGame()||K.dead||(pan&&!pan.hidden))return;K.pause=!K.pause;say(K.pause?'⏸ 暫停（P 繼續）':'',K.pause?99:0.1);hud(true);}
   function hud(force){if(!hudEl||!S)return;const B=K.boss,k=[S.hp,S.score,S.combo,S.wpn,S.ammo,S.wAmmo,S.reloadT>0,K.pause,B&&bossHp(),B&&B.st==='enter',B&&B.label].join('|');if(k===hk&&!force)return;hk=k;
     hudEl.innerHTML=`<div>${'❤️'.repeat(Math.max(0,S.hp))||'💔'}</div><br><div>分數 <b>${S.score}</b>${S.combo>=3?`　🔥 ${S.combo} 連擊`:''}</div>`;
     const W0=WPN[S.wpn];$('copAmmo').innerHTML=S.wpn==='bubble'?(S.reloadT>0?'🔄 換水中…':`<span class="bb">${'🫧'.repeat(S.ammo)}${'<span style="opacity:.25">🫧</span>'.repeat(WPN.bubble.mag-S.ammo)}</span>`):`${W0.e} ${W0.n}　剩 <b>${S.wAmmo}</b> 發`;
@@ -19505,24 +19507,25 @@ var COP=(()=>{const K={on:false,ph:'off'};
   function onMove(e){K.cx=e.clientX;K.cy=e.clientY;moveCross();const s=K.sw;if(s&&s.id===e.pointerId&&e.pointerType!=='mouse'&&e.clientY-s.y>70&&performance.now()-s.t<400){K.sw=null;reload();}}   /* 手機：往下滑＝換彈 */
   function onUp(e){K.trig=false;if(K.sw&&K.sw.id===e.pointerId)K.sw=null;}
   function moveCross(){const c=$('copCross');if(c){c.style.left=K.cx+'px';c.style.top=K.cy+'px';}}
-  K.key=(e,down)=>{const c=e.code;if(down&&c==='Escape'){if(pan&&!pan.hidden&&K.pause&&inGame()&&!K.dead){pan.hidden=true;K.pause=false;say('',0.1);}else askExit();return true;}
+  K.key=(e,down)=>{const c=e.code;if(!down&&c==='Space')K.trig=false;   /* 有視窗開著時放開也要停（不然連發槍會自己一直射） */
+    if(down&&c==='Escape'){if(pan&&!pan.hidden&&K.pause&&inGame()&&!K.dead){pan.hidden=true;K.pause=false;say('',0.1);}else askExit();return true;}
     if(K.ph==='menu'||K.ph==='over'||(pan&&!pan.hidden))return true;
     if(down&&!e.repeat&&c==='KeyR')reload();if(down&&!e.repeat&&c==='KeyP')togglePause();
     if(c==='Space'){if(down&&!e.repeat){K.trig=true;if(S&&S.wpn!=='rapid')fireAt(K.cx,K.cy);}else if(!down)K.trig=false;if(e.preventDefault)e.preventDefault();}
     return !e.ctrlKey&&!e.metaKey&&!/^F\d+$/.test(c);};
 
   // ================= 選單、結果 =================
-  function menu(){if(inGame())K.menuFrom=K.ph;K.ph='menu';const B1=(k,v,lab)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}</button>`;const bs=k=>{const b=SAVE.best[k];return b?`最高 ${b.s} 分・評等 ${b.rk}`:'還沒過關';};
+  function menu(){K.trig=false;if(inGame())K.menuFrom=K.ph;K.ph='menu';const B1=(k,v,lab)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}</button>`;const bs=k=>{const b=SAVE.best[k];return b?`最高 ${b.s} 分・評等 ${b.rk}`:'還沒過關';};
     pan.innerHTML=`<h3>🚓 小鎮特警隊</h3><p>搗蛋機器人入侵小鎮了！鏡頭會自己往前走，機器人冒出來就打牠。</p>
       <ul><li>${isT?'點哪裡就打哪裡；右下「換彈」或往下滑＝換水':'滑鼠瞄準、左鍵（或空白鍵）開槍；R 或右鍵＝換水'}；泡泡槍一次 6 發</li><li>機器人頭上出現 <b style="color:#ff5a5a">❗</b> 和倒數條：條縮完牠就攻擊，要先打倒牠；打牠的<b>天線</b>會讓牠當機</li>
       <li>🛡️ 盾牌機要先打掉鍋蓋；🏃 衝衝機跑過來會撞你；💣 丟丟機丟的水球可以在空中打掉</li><li>❌ 不要打到路人和小狗！打到會扣一顆 ❤️</li><li>打木箱拿特別武器：💦 連發、🌈 散彈、⚡ 閃電（會穿過去）</li></ul>
       ${innerWidth<innerHeight?'<p style="color:#ffd23f">📱 建議把手機橫過來玩，看得比較寬</p>':''}<p style="margin:6px 0 0">難度（機器人攻擊前的警告時間）</p><div class="gd">${B1('dv',1,'簡單')}${B1('dv',2,'普通')}${B1('dv',3,'困難')}</div>
-      ${S&&K.wasPlay&&!K.dead?`<button class="go" data-b="resume">▶ 繼續這一局（第 ${S.si+1} 關）</button>`:''}
+      ${S&&K.wasPlay&&!K.dead&&S.hp>0?`<button class="go" data-b="resume">▶ 繼續這一局（第 ${S.si+1} 關）</button>`:''}
       <p style="margin:8px 0 0">選關</p>${STG.map((st,i)=>`<button data-st="${i}">▶ 第 ${i+1} 關：${esc(st.n)}<small>${bs(String(i+1))}</small></button>`).join('')}
       <button data-st="0" data-ch="1">🏆 三關連打（從第 1 關打到第 3 關，算總分）<small>${SAVE.best.all?`最高總分 ${SAVE.best.all.s}`:'還沒打完過'}</small></button>
       <button data-b="leave">🚪 離開</button>`;pan.hidden=false;}
-  function deadPanel(){pan.innerHTML=`<h3>💔 沒有 ❤️ 了</h3><p>分數 <b style="color:#ffe066">${S.score}</b></p><button class="go" data-b="cont">🔁 接關（從這裡繼續，分數減半）</button><button data-b="quit">結束這一局</button><button data-b="leave">🚪 離開</button>`;pan.hidden=false;}
-  function stageClear(){K.ph='over';const si=S.si,acc=S.shots?S.hits/S.shots:0,D=DV[S.dv];const pts=acc*50+S.hp/D.hp*25+(S.civHit===0?15:Math.max(0,10-S.civHit*5))+(S.cont?0:10)+Math.max(0,10-Math.max(0,S.t-240)/18);
+  function deadPanel(){K.trig=false;pan.innerHTML=`<h3>💔 沒有 ❤️ 了</h3><p>分數 <b style="color:#ffe066">${S.score}</b></p><button class="go" data-b="cont">🔁 接關（從這裡繼續，分數減半）</button><button data-b="quit">結束這一局</button><button data-b="leave">🚪 離開</button>`;pan.hidden=false;}
+  function stageClear(){K.ph='over';K.wasPlay=false;K.trig=false;K.clearT=0;const si=S.si,acc=S.shots?S.hits/S.shots:0,D=DV[S.dv];const pts=acc*50+S.hp/D.hp*25+(S.civHit===0?15:Math.max(0,10-S.civHit*5))+(S.cont?0:10)+Math.max(0,10-Math.max(0,S.t-240)/18);
     const rk=pts>=85?'S':pts>=72?'A':pts>=55?'B':'C';const key=String(si+1),old=SAVE.best[key],nb=!old||S.score>old.s;if(nb)SAVE.best[key]={s:S.score,rk};
     const R=K.run||(K.run={chain:false,total:0,list:[]});R.total+=S.score;R.list.push({si,s:S.score,rk});let allNew=false;
     if(R.chain&&si===2&&R.list.length===3){const o=SAVE.best.all;if(!o||R.total>o.s){SAVE.best.all={s:R.total};allNew=true;}}saveS();snd('trophy',0.5);   /* 三關連打：從第 1 關一路打完才記總分 */
@@ -19530,23 +19533,23 @@ var COP=(()=>{const K={on:false,ph:'off'};
     const tot=R.list.length>1?`<p style="font-size:14px;margin:4px 0">${R.chain?'三關連打':'連續過關'}總分 <b style="color:#ffe066">${R.total}</b>${allNew?'　🏆 新紀錄！':''}</p>`:'';
     pan.innerHTML=`<h3>🎉 第 ${si+1} 關過關！${si===STG.length-1?'小鎮安全了！':''}</h3><div class="rk">${rk}</div><div class="bx"><div><b>${S.score}</b>分數</div><div><b>${Math.round(acc*100)}%</b>命中率</div><div><b>${S.hp}</b>剩下 ❤️</div><div><b>${S.kills}</b>打倒</div><div><b>${S.civHit}</b>打到路人</div><div><b>${Math.floor(S.t/60)}:${String(Math.floor(S.t%60)).padStart(2,'0')}</b>時間</div></div>
       <p style="font-size:13px">走的路：${rt?esc(rt.n):''}　最多連擊 ${S.maxCombo}${S.cont?`　接關 ${S.cont} 次`:''}${nb?'　⭐ 這關新紀錄':''}</p>${tot}${next}<button${next?'':' class="go"'} data-b="again">🔁 再玩這一關</button><button data-b="menu">回選單</button><button data-b="leave">🚪 離開</button>`;pan.hidden=false;hud(true);}
-  function askExit(){if(!S||K.ph==='menu'||K.ph==='over'){K.stop();return;}K.pause=true;K.wasPlay=true;pan.innerHTML=`<h3>要離開嗎？</h3><p>這一局不會記錄。</p><button class="go" data-b="stay">繼續玩</button><button data-b="menu">回選單</button><button data-b="leave">🚪 離開</button>`;pan.hidden=false;}
+  function askExit(){if(!S||K.ph==='menu'||K.ph==='over'){K.stop();return;}if(K.dead){K.deadT=0;deadPanel();return;}K.trig=false;K.pause=true;K.wasPlay=true;pan.innerHTML=`<h3>要離開嗎？</h3><p>這一局不會記錄。</p><button class="go" data-b="stay">繼續玩</button><button data-b="menu">回選單</button><button data-b="leave">🚪 離開</button>`;pan.hidden=false;}
   function clearWorld(){if(!M)return;for(const e of K.ents||[])despawn(e);for(const p of K.projs||[])killProj(p);if(K.boss&&K.boss.g)killObj(K.boss.g);K.boss=null;
     if(K.signs)for(const s of K.signs)killObj(s.g);K.signs=null;K.ents=[];K.projs=[];for(const el of markEls)el.remove();markEls=[];for(const el of ov.querySelectorAll('.copFt'))el.remove();}
-  function startStage(si){pan.hidden=true;K.pause=false;K.dead=false;K.wasPlay=false;clearWorld();camInit=false;newGame(cl(si|0,0,STG.length-1));}
+  function startStage(si){K.trig=false;K.clearT=0;K.deadT=0;pan.hidden=true;K.pause=false;K.dead=false;K.wasPlay=false;clearWorld();camInit=false;newGame(cl(si|0,0,STG.length-1));}
   function panClick(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(d.dv){SAVE.dv=+d.dv;saveS();menu();return;}
     if(d.st!=null){K.run={chain:!!d.ch,total:0,list:[]};startStage(+d.st);}
     else if(d.b==='next'){startStage(K.si+1);}
     else if(d.b==='again'){K.run={chain:false,total:0,list:[]};startStage(K.si);}
-    else if(d.b==='resume'||d.b==='stay'){pan.hidden=true;K.pause=false;if(K.ph==='menu')K.ph=K.menuFrom||'move';say('',0.1);}
-    else if(d.b==='cont'){pan.hidden=true;K.dead=false;K.pause=false;S.cont++;S.score=Math.floor(S.score/2);S.hp=DV[S.dv].hp;for(const p of K.projs)killProj(p);for(const e of K.ents)if(!e.done&&(e.st==='warn'||e.st==='run')){e.st='idle';e.t=0;e.idleT=1.2;}if(K.boss){const bk=BOSS[K.boss.kind];if(bk.cont)bk.cont(K.boss);}say('🔁 接關！加油！',1.6);hud(true);}
-    else if(d.b==='quit'){K.dead=false;K.ph='over';K.run=null;clearWorld();menu();}
+    else if(d.b==='resume'||d.b==='stay'){if(K.dead){K.deadT=0;deadPanel();return;}if(!S||!K.wasPlay&&K.ph==='menu'){menu();return;}pan.hidden=true;K.pause=false;if(K.ph==='menu')K.ph=K.menuFrom||'move';say('',0.1);}
+    else if(d.b==='cont'){pan.hidden=true;K.dead=false;K.pause=false;S.cont++;S.score=Math.floor(S.score/2);S.hp=DV[S.dv].hp;for(const p of K.projs)killProj(p);for(const e of K.ents)if(!e.done&&(e.st==='warn'||e.st==='run')){if(e.k==='r'){const dx=e.x-camP.x,dz=e.z-camP.z,d=Math.hypot(dx,dz)||1;if(d<10){e.x=camP.x+dx/d*10;e.z=camP.z+dz/d*10;}continue;}e.st='idle';e.t=0;e.idleT=1.2;}if(K.ph==='menu')K.ph=K.menuFrom||'move';if(K.boss){const bk=BOSS[K.boss.kind];if(bk.cont)bk.cont(K.boss);}say('🔁 接關！加油！',1.6);hud(true);}
+    else if(d.b==='quit'){K.dead=false;K.wasPlay=false;K.ph='over';K.run=null;clearWorld();menu();}
     else if(d.b==='menu'){if(S&&inGame()&&!K.dead)K.wasPlay=true;menu();}else if(d.b==='leave')K.stop();}
 
   // ================= 進出、主程式接口 =================
   K.enter=()=>{if(K.on)return;if(typeof GAME!=='undefined'&&GAME.on){toast('小遊戲中不能玩');return;}if(DRONE.on)toggleAerial();if(EMOTE.on)EMOTE.stop(true);if(SKATE.on)SKATE.stop();if(RIDE.on)RIDE.stop(true);
-    ui();build();K.on=true;ov.hidden=false;document.body.classList.add('cop');K.camFov=camera.fov;K.camNear=camera.near;S=null;K.pause=false;K.wasPlay=false;K.dead=false;hk='';K.ents=[];K.projs=[];K.boss=null;K.run=null;K.ST=ST1;K.si=0;
+    ui();build();K.on=true;$('copBoss').hidden=true;say('',0.1);K.trig=false;K.clearT=0;K.deadT=0;ov.hidden=false;document.body.classList.add('cop');K.camFov=camera.fov;K.camNear=camera.near;S=null;K.pause=false;K.wasPlay=false;K.dead=false;hk='';K.ents=[];K.projs=[];K.boss=null;K.run=null;K.ST=ST1;K.si=0;
     K.segName='open';K.seg=ST1.open;K.path=mkPath(ST1.open.pts);K.s=0;K.stopI=0;camInit=false;K.lookWant=null;K.ph='menu';menu();$('copCross').hidden=!!isT;K.cx=innerWidth/2;K.cy=innerHeight/2;moveCross();hudEl.innerHTML='';$('copAmmo').innerHTML='';snd('door',0.3);};
   K.stop=quiet=>{if(!K.on)return;clearWorld();K.on=false;K.ph='off';S=null;K.path=null;if(ov)ov.hidden=true;document.body.classList.remove('cop');dispose();camera.fov=K.camFov||camera.fov;camera.near=K.camNear||camera.near;camera.updateProjectionMatrix();
     try{avatar.root.visible=true;}catch(_){}try{teleport(P.x,P.z-0.2,Math.PI);}catch(_){}if(!quiet)toast('🚓 下次再來當特警！');};
