@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-04.19"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-05.1"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12522,7 +12522,7 @@ const KF=(()=>{const K={on:false,ph:'idle'};
   const midi=n=>440*Math.pow(2,(n-69)/12);
   const PEN=[62,65,67,69,72,74,77,79],BCH=[50,48,46,45];   /* D F G A C D F G；和弦根音 Dm C B♭ A */
   const RIFF=[[0,-1,2,3,-1,2,0,-1,4,-1,3,2,0,-1,-1,-1],[1,-1,2,-1,3,-1,4,5,4,-1,3,-1,2,-1,-1,-1],[0,-1,2,3,-1,2,4,-1,5,-1,6,5,4,-1,3,-1],[4,-1,3,2,-1,0,1,-1,2,-1,-1,-1,3,-1,-1,-1]];
-  function bgmOn(){const AA=AUDIO.A;if(!SAVE.mu||BGM.on||!AA.ctx)return;BGM.on=true;BGM.s=0;BGM.next=AA.ctx.currentTime+0.15;
+  function bgmOn(){const AA=AUDIO.A;if(!SAVE.mu||BGM.on||!AA.ctx||(typeof GMUS!=='undefined'&&GMUS.owns('KF')))return;BGM.on=true;BGM.s=0;BGM.next=AA.ctx.currentTime+0.15;
     if(!BGM.g){BGM.g=AA.ctx.createGain();BGM.g.gain.value=0;BGM.g.connect(AA.sfx);}BGM.g.gain.cancelScheduledValues(AA.ctx.currentTime);BGM.g.gain.setTargetAtTime(0.3,AA.ctx.currentTime,0.4);clearInterval(BGM.tm);BGM.tm=setInterval(bgmSched,40);}
   function bgmOff(){if(!BGM.on)return;BGM.on=false;clearInterval(BGM.tm);const AA=AUDIO.A;if(AA.ctx&&BGM.g)BGM.g.gain.setTargetAtTime(0,AA.ctx.currentTime,0.25);}
   function bgmSched(){const AA=AUDIO.A,c=AA.ctx;if(!c||c.state!=='running'||!K.on){if(!K.on)bgmOff();return;}const spb=60/((K.round>=3?150:138))/4;if(BGM.next<c.currentTime)BGM.next=c.currentTime+0.02;
@@ -14515,7 +14515,7 @@ const PUSH=(()=>{const U={on:false,k:-1};
   let popN=0,popT=0;function pop(t){popN++;popT=0.8;}
   // ================= 聲音（自己合成：投幣、叮、彩票、輪盤） =================
   let sndT={};
-  function snd(k){const AA=AUDIO.A,Y=AUDIO.syn;if(!AA.ctx||(AA.ctx.state!=='running'&&!AA.test))return;const now=performance.now();if(k!=='jp'&&k!=='fan'&&now-(sndT[k]||0)<(k==='win'?45:k==='land'?60:30))return;sndT[k]=now;const t=AA.ctx.currentTime+0.005,o=AA.sfx;
+  function snd(k){if(typeof GMUS!=='undefined'&&GMUS.exK('PU',k))return;const AA=AUDIO.A,Y=AUDIO.syn;if(!AA.ctx||(AA.ctx.state!=='running'&&!AA.test))return;const now=performance.now();if(k!=='jp'&&k!=='fan'&&now-(sndT[k]||0)<(k==='win'?45:k==='land'?60:30))return;sndT[k]=now;const t=AA.ctx.currentTime+0.005,o=AA.sfx;
     switch(k){
       case 'ins':Y.tone('triangle',2600,2300,t,0.05,0.07,o);Y.tone('sine',3900,0,t+0.015,0.05,0.035,o);Y.noise(t+0.08,0.04,0.04,o,'bandpass',3200);break;
       case 'land':Y.noise(t,0.025,0.035,o,'bandpass',4800);Y.tone('sine',rnd(3200,4400),0,t,0.035,0.02,o);break;
@@ -14761,7 +14761,7 @@ const FISH=(()=>{const F={on:false,seat:-1};
     if(nets>=99){banner={t:0,d:1.6,txt:'網子夠多了',sub:'先撈一撈再投幣',col:'#ffe14a'};return false;}   /* 原本可以一直投，重新整理只剩 99 網 */
     W.tok--;W.ins++;nets+=3;saveF();PUSH.save();PUSH.snd('ins');hudDirty=true;if(!auto)banner={t:0,d:1.2,txt:'+3 網',sub:'',col:'#7dff9a'};return true;}
   // ================= 聲音 =================
-  let sndT={};function snd(k){const AA=AUDIO.A,Y=AUDIO.syn;if(!AA.ctx||(AA.ctx.state!=='running'&&!AA.test))return;const now=performance.now();if(now-(sndT[k]||0)<60)return;sndT[k]=now;const t=AA.ctx.currentTime+0.005,o=AA.sfx;
+  let sndT={};function snd(k){if(typeof GMUS!=='undefined'&&GMUS.exK('FI',k))return;const AA=AUDIO.A,Y=AUDIO.syn;if(!AA.ctx||(AA.ctx.state!=='running'&&!AA.test))return;const now=performance.now();if(now-(sndT[k]||0)<60)return;sndT[k]=now;const t=AA.ctx.currentTime+0.005,o=AA.sfx;
     switch(k){case 'splash':Y.noise(t,0.22,0.09,o,'lowpass',1400,500);Y.tone('sine',420,180,t,0.12,0.05,o);break;
       case 'catch':[880,1175,1568].forEach((f,i)=>Y.tone('triangle',f,0,t+i*0.06,0.14,0.06,o));Y.noise(t,0.1,0.04,o,'bandpass',2500);break;
       case 'catch2':Y.tone('triangle',1175,0,t,0.1,0.025,o);break;
@@ -17424,11 +17424,11 @@ var TD=(()=>{const K={on:false,ph:'off',scene:null};
   K.act=()=>K.enter();
   portalInit();
   // 測試用
-  K.mus=()=>{if(!K.on)return null;if(!S||K.ph!=='play'&&K.ph!=='end')return 'TD-M01';   /* 12-04.16 🎵 小遊戲音樂（GMUS 每 0.25 秒問一次）：選單、第 1 關前蓋塔＝M01 */
+  K.mus=()=>{if(!K.on)return null;if(!S||K.ph!=='play'&&K.ph!=='end')return 'MB-05';   /* 12-05 使用者：原本的背景音樂難聽 → 換成音樂盒包的〈誓約遠征〉（選單、蓋塔、打怪都放這首；魔王波、結果照舊） */   /* 12-04.16 🎵 小遊戲音樂（GMUS 每 0.25 秒問一次）：選單、第 1 關前蓋塔＝M01 */
     const ph=S.ph;if(K.musPh==='wave'&&ph==='build'&&typeof GMUS!=='undefined')GMUS.jingle('TD-M06',{duck:1});K.musPh=ph;   /* 一波打完：短短一聲（背景音樂先壓小聲）；朋友那邊也是看狀態變化 */
     if(ph==='over'||K.ph==='end')return S.win?'TD-M04':'TD-M05';
     if(ph==='elim'||ph==='wave'&&S.wave%10===0)return 'TD-M03';   /* 魔王波：第 10、20…60 關打的時候、淘汰賽（小丑王） */
-    return S.wave>0?'TD-M02':'TD-M01';};
+    return 'MB-05';};
   K.dbg=()=>({fxInfo:()=>({pt:PT.length,glw:GLW?GLW.count:-1,chk:CHK?CHK.count:-1,bm:BM?BM.count:-1}),impact,beamXY,HERO,SK,XPT,STRL,giveHero,heroXP,learn,autoLearn,heroStats,heroHit,heroAt,selHero,showHero,creepXP,S,TW,WV,C,KINDS,R,AB,UN,MR,UNM,killPct,spawnUnit,armOf,tMul,auraOf,rng,aspd,randCrys,startElim,fleshXP,refundOf,useCmd,meteor,pureFree,giveInt,hitAt,fire,hideCreep,newGame,placeTower,upgrade,sell,startWave,sim,spawn,kill,winfo,pathAt,canBuild,GX,GZ,COLS,ROWS,PATH,camReset,cellAt,
     build:(c,r,id)=>{if(!canBuild(c,r)||S.grid[r*COLS+c])return null;const d=TW[id];if(S.gold<d.c||!reqOK(d))return null;return placeTower(c,r,d);},apply,act,sendSnap,rxU,invite,startGame,lob:()=>K.lob,
     up:(t,id)=>{const d=TW[id];if(S.gold<d.c||!reqOK(d)||d.ph>PHASE||(d.pure&&!t.d.pure&&pureFree()<=0))return false;upgrade(t,d);return true;},
@@ -18504,7 +18504,7 @@ var BP=(()=>{const K={on:false,ph:'off'};
     ui();build();K.on=true;K.lob=null;K.gl=null;ov.hidden=false;document.body.classList.add('bp');for(const k in KB)KB[k]=false;G=null;B=rack('9');setTable(false);K.slow=false;K.lastShot=null;for(const m of W3.balls)m.visible=false;syncBalls(true);K.aim=Math.PI;K.pitch=0.5;K.dist=1.6;K.ph='menu';menu();K.snap=true;setTimeout(()=>fx('BP-S15','door',null,0.3),600);};   /* 走進撞球館：店門鈴（音效要先載一下） */
   K.stop=quiet=>{if(!K.on)return;const to=G&&G.net?G.net:K.gl?K.gl:K.lob;if(to&&NETok())NET.out(to.peer,{t:'bpQ',gid:to.gid});K.lob=null;K.gl=null;K.netR=null;
     K.on=false;K.ph='off';G=null;B=null;if(ov)ov.hidden=true;document.body.classList.remove('bp');dispose();if(!quiet)toast('🎱 下次再來撞球！');};
-  K.mus=()=>{if(!K.on)return null;if(K.ph==='lobby'||!G||K.ph==='menu'&&(G.over||!K.wasPlay))return 'BP-M01';if(G.over)return K.mj||null;return G.gm==='ch'?'BP-M02':'BP-M01';};   /* 12-04.16 🎵 小遊戲音樂：選單、打球 M01（同一首不重來）、挑戰關卡 M02、結果 M03／M04 */
+  K.mus=()=>{if(!K.on)return null;if(K.ph==='lobby'||!G||K.ph==='menu'&&(G.over||!K.wasPlay))return 'MB-01';if(G.over)return K.mj||null;return 'MB-01';};   /* 12-05 使用者：原本的背景音樂難聽 → 換成音樂盒包的〈晨霧海港〉（大廳、對打、挑戰關卡都放這首；贏輸短曲照舊） */   /* 12-04.16 🎵 小遊戲音樂：選單、打球 M01（同一首不重來）、挑戰關卡 M02、結果 M03／M04 */
   K.dbg=()=>({G,B,W3,K,LV,chEval,judge3c,replay,endReplay,newGame,judge,legal,plan,simShot,strike,stepB,shots,rack,menu,placeDone,shoot,start,invite,netApply,packB,SEG,POC,MOUTH,get lob(){return K.lob;},get gl(){return K.gl;}});
   return K;})();
 /* ==BP-END== */
@@ -19765,16 +19765,15 @@ var COP=(()=>{const K={on:false,ph:'off'};
 /* ==COP-END== */
 /* ==GMUS-BEGIN== */
 /**
- * GameAudio Engine — Web Audio API + FluidR3_GM (gm/) Sampler & Synth Engine
- * 專為全家 3D 卡通網頁遊戲合集設計（元素守護塔、撞球館、鑽地蟲大亂鬥、小鎮特警隊、我家打磚塊）
- * - 零外部相依，直接共用既有 gm/ 樂器 MP3 取樣（延遲載入＋快取）
- * - 內建手機友善壓縮器、共用輕量殘響、iOS AudioContext 自動解鎖
- * - Lookahead 節拍排程器，支援精準整數小節無縫循環與爵士 Swing
+ * GameAudio Engine v2 — Web Audio API + FluidR3_GM (gm/) Sampler & Synth Engine
+ * 完整支援前 5 款遊戲 + 新增 18 組其他遊戲（共 78 首音樂 / 323 個音效）
+ * - 完全相容 v1（可直接取代舊版 game-audio-engine.js）
+ * - 新增：rock_guitar、clap、scratch、sleigh_bell 合成音色，並升級電子合成音厚度與手機壓縮器
+ * - 新增 18 組新遊戲的 preloadGame() 與擴充 GM_NOTES 對照表（若尚未補齊新 gm/ 檔會自動無縫退回合成音）
  */
 (function (global) {
   'use strict';
 
-  // gm/ 資料夾各樂器實際可用的 MIDI 音高表（每 4 半音一檔）
   const GM_NOTES = {
     accordion: [52,56,60,64,68,72,76,80,84,88,92,96],
     acoustic_bass: [24,28,32,36,40,44,48,52,56,60,64],
@@ -19787,32 +19786,40 @@ var COP=(()=>{const K={on:false,ph:'off'};
     choir_aahs: [40,44,48,52,56,60,64,68,72,76,80,84,88],
     church_organ: [36,40,44,48,52,56,60,64,68,72,76,80,84,88,92],
     clarinet: [44,48,52,56,60,64,68,72,76,80,84,88,92],
+    dulcimer: [56,60,64,68,72,76,80,84,88,92,96,100,104],
+    electric_bass_finger: [28,32,36,40,44,48,52,56,60],
+    electric_guitar_muted: [56,60,64,68,72,76,80],
+    electric_piano_1: [56,60,64,68,72,76,80],
     flute: [60,64,68,72,76,80,84,88,92,96,100],
     french_horn: [40,44,48,52,56,60,64,68,72,76,80,84,88],
     glockenspiel: [68,72,76,80,84,88,92,96,100,104,108],
+    marimba: [60,64,68,72,76,80,84,88],
+    music_box: [68,72,76,80,84,88,92,96,100,104,108],
+    muted_trumpet: [56,60,64,68,72,76],
     oboe: [52,56,60,64,68,72,76,80,84,88,92,96],
     orchestral_harp: [32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100],
     pad_2_warm: [32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92],
+    pan_flute: [52,56,60,64,68,72,76,80,84,88,92,96],
     pizzicato_strings: [32,36,40,44,48,52,56,60,64,68,72,76,80,84,88],
+    sitar: [48,52,56,60,64,68,72,76,80,84,88,92],
     string_ensemble_1: [32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92],
     taiko_drum: [48],
+    tenor_sax: [56,60,64,68,72,76],
     timpani: [32,36,40,44,48,52,56],
     tremolo_strings: [32,36,40,44,48,52,56,60,64,68,72,76],
     trombone: [36,40,44,48,52,56,60,64,68,72,76],
     trumpet: [52,56,60,64,68,72,76,80,84,88,92,96,100],
+    tuba: [32,36,40,44,48,52,56],
     vibraphone: [56,60,64,68,72,76,80,84,88,92,96,100],
     violin: [52,56,60,64,68,72,76,80,84,88,92,96,100]
   };
 
-  function midiToHz(m) {
-    return 440 * Math.pow(2, (m - 69) / 12);
-  }
+  function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
   function nearestGmNote(inst, midi) {
     const list = GM_NOTES[inst];
     if (!list || !list.length) return null;
-    let best = list[0];
-    let bestDiff = Math.abs(best - midi);
+    let best = list[0], bestDiff = Math.abs(best - midi);
     for (let i = 1; i < list.length; i++) {
       const d = Math.abs(list[i] - midi);
       if (d < bestDiff) { bestDiff = d; best = list[i]; }
@@ -19829,10 +19836,10 @@ var COP=(()=>{const K={on:false,ph:'off'};
     reverbSend: null,
     convolver: null,
     noiseBuf: null,
-    sampleCache: Object.create(null),   // key: "inst/midi" -> AudioBuffer
-    loadingCache: Object.create(null),  // key: "inst/midi" -> Promise
-    musicTracks: Object.create(null),   // registered by game-music-data.js
-    sfxRecipes: Object.create(null),    // registered by game-sfx-data.js
+    sampleCache: Object.create(null),
+    loadingCache: Object.create(null),
+    musicTracks: Object.create(null),
+    sfxRecipes: Object.create(null),
     vol: { master: 0.9, bgm: 0.65, sfx: 0.85 },
     muted: false,
     _bgmState: null,
@@ -19846,20 +19853,15 @@ var COP=(()=>{const K={on:false,ph:'off'};
         this.ctx = opts.audioContext || new AC();
         this._setupGraph();
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this;
     },
 
     _setupGraph() {
       const ctx = this.ctx;
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -10;
-      comp.knee.value = 18;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.005;
-      comp.release.value = 0.12;
+      comp.threshold.value = -10; comp.knee.value = 18; comp.ratio.value = 4;
+      comp.attack.value = 0.005; comp.release.value = 0.12;
       comp.connect(ctx.destination);
 
       this.masterGain = ctx.createGain();
@@ -19874,7 +19876,6 @@ var COP=(()=>{const K={on:false,ph:'off'};
       this.sfxGain.gain.value = this.vol.sfx;
       this.sfxGain.connect(this.masterGain);
 
-      // 輕量立體聲殘響（程序化產生 1.1s 脈衝響應，零額外音檔）
       this.convolver = ctx.createConvolver();
       this.convolver.buffer = this._makeReverbIR(1.1, 2.8);
       this.reverbSend = ctx.createGain();
@@ -19882,7 +19883,6 @@ var COP=(()=>{const K={on:false,ph:'off'};
       this.reverbSend.connect(this.convolver);
       this.convolver.connect(this.bgmGain);
 
-      // 共用 2 秒白噪音緩衝（供鼓組與各類音效重複使用，省記憶體）
       const nLen = ctx.sampleRate * 2;
       this.noiseBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
       const ch = this.noiseBuf.getChannelData(0);
@@ -19890,15 +19890,11 @@ var COP=(()=>{const K={on:false,ph:'off'};
     },
 
     _makeReverbIR(sec, decay) {
-      const ctx = this.ctx;
-      const len = Math.floor(ctx.sampleRate * sec);
+      const ctx = this.ctx, len = Math.floor(ctx.sampleRate * sec);
       const buf = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) {
         const d = buf.getChannelData(c);
-        for (let i = 0; i < len; i++) {
-          const t = i / len;
-          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * 0.35;
-        }
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay) * 0.35;
       }
       return buf;
     },
@@ -19918,12 +19914,9 @@ var COP=(()=>{const K={on:false,ph:'off'};
 
     setMuted(m) {
       this.muted = !!m;
-      if (this.ctx) {
-        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.vol.master, this.ctx.currentTime, 0.02);
-      }
+      if (this.ctx) this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.vol.master, this.ctx.currentTime, 0.02);
     },
 
-    // ---------- GM 取樣延遲載入與播放 ----------
     loadGmSample(inst, midi) {
       const nearest = nearestGmNote(inst, midi);
       if (nearest === null) return Promise.resolve(null);
@@ -19942,26 +19935,41 @@ var COP=(()=>{const K={on:false,ph:'off'};
     },
 
     preloadInstruments(instMap) {
-      // instMap: { celesta: [72, 80], orchestral_harp: [48, 60, 72] }
       this.init();
       const tasks = [];
       for (const inst in instMap) {
-        const notes = instMap[inst];
-        for (let i = 0; i < notes.length; i++) {
-          tasks.push(this.loadGmSample(inst, notes[i]));
-        }
+        for (const n of instMap[inst]) tasks.push(this.loadGmSample(inst, n));
       }
       return Promise.all(tasks);
     },
 
     preloadGame(prefix) {
-      // prefix: 'TD' | 'BP' | 'WM' | 'COP' | 'BK'
       const map = {
+        // 前 5 款
         TD: { orchestral_harp:[48,60,72], celesta:[72,80], string_ensemble_1:[56,64], cello:[44,52], french_horn:[60,68], trumpet:[68,76], brass_section:[60,68], pizzicato_strings:[56,64], choir_aahs:[60,68], timpani:[40,48], taiko_drum:[48], glockenspiel:[80,88], violin:[72,80], flute:[68,76], tremolo_strings:[52,60] },
         BP: { acoustic_bass:[36,48], acoustic_grand_piano:[60,72], clarinet:[64,72], vibraphone:[72,80], glockenspiel:[84] },
         WM: { pizzicato_strings:[56,64], trumpet:[68,76], brass_section:[60,68], clarinet:[60,68], glockenspiel:[84,92] },
         COP: { trumpet:[68,76], brass_section:[60,68], flute:[72,80], acoustic_grand_piano:[60,68], church_organ:[72,80], accordion:[60,68], glockenspiel:[84,92], french_horn:[60,68], taiko_drum:[48], timpani:[40,48] },
-        BK: { pad_2_warm:[60,68], acoustic_grand_piano:[60,68], vibraphone:[64,72], celesta:[76,84], glockenspiel:[84,92], brass_section:[56,64], trumpet:[68,76], taiko_drum:[48] }
+        BK: { pad_2_warm:[60,68], acoustic_grand_piano:[60,68], vibraphone:[64,72], celesta:[76,84], glockenspiel:[84,92], brass_section:[56,64], trumpet:[68,76], taiko_drum:[48] },
+        // 新增 18 組
+        ZB: { brass_section:[60,68], trumpet:[68,76], french_horn:[60,68], taiko_drum:[48] },
+        FT: { brass_section:[60,68], acoustic_grand_piano:[60,72] },
+        NM: { dulcimer:[64,76], flute:[68,80], brass_section:[60,68], trumpet:[68,76], taiko_drum:[48] },
+        RB: { brass_section:[60,68], trumpet:[68,76], taiko_drum:[48] },
+        SB: { brass_section:[60,68], acoustic_grand_piano:[60,72] },
+        CU: { flute:[68,80], dulcimer:[64,76], orchestral_harp:[60,72], string_ensemble_1:[60,68], taiko_drum:[48], trumpet:[68,76] },
+        KF: { brass_section:[60,68], trumpet:[68,76], taiko_drum:[48] },
+        PU: { church_organ:[64,76], glockenspiel:[80,92], celesta:[76,88] },
+        FI: { glockenspiel:[80,92], celesta:[76,88], pad_2_warm:[60,68], vibraphone:[68,76] },
+        RS: { pizzicato_strings:[56,64], accordion:[60,72], acoustic_guitar_nylon:[56,68], acoustic_grand_piano:[60,72], vibraphone:[68,76] },
+        RC: { brass_section:[60,68], trumpet:[68,76], pad_2_warm:[60,68] },
+        TN: { acoustic_guitar_steel:[56,68], acoustic_grand_piano:[60,72], glockenspiel:[80,88] },
+        PT: { brass_section:[60,68], trumpet:[68,76], glockenspiel:[80,88] },
+        SN: { glockenspiel:[80,92], celesta:[76,88], pad_2_warm:[60,68], flute:[72,80] },
+        DS: { sitar:[60,72], acoustic_guitar_nylon:[56,68], orchestral_harp:[60,72], trumpet:[68,76] },
+        PK: { church_organ:[64,76], accordion:[60,72], glockenspiel:[80,92], celesta:[76,88], orchestral_harp:[60,72], music_box:[76,84] },
+        RL: { brass_section:[60,68] },
+        MI: {}
       };
       return this.preloadInstruments(map[prefix] || {});
     },
@@ -19982,7 +19990,6 @@ var COP=(()=>{const K={on:false,ph:'off'};
       const out = this._makePan(dest || this.bgmGain, pan || 0);
 
       if (!buf) {
-        // 觸發背景載入，同時先用乾淨的合成替代音避免漏音
         if (nearest !== null) this.loadGmSample(inst, midi);
         this.synthFallback(midi, time, dur, (vel || 0.7) * 0.55, out);
         return;
@@ -19991,7 +19998,6 @@ var COP=(()=>{const K={on:false,ph:'off'};
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = Math.pow(2, (midi - nearest) / 12);
-
       const g = ctx.createGain();
       const v = Math.max(0.001, (vel || 0.7) * 0.65);
       const rel = Math.min(0.28, Math.max(0.06, dur * 0.25));
@@ -19999,27 +20005,18 @@ var COP=(()=>{const K={on:false,ph:'off'};
       g.gain.linearRampToValueAtTime(v, time + 0.008);
       g.gain.setValueAtTime(v, time + Math.max(0.02, dur));
       g.gain.exponentialRampToValueAtTime(0.0001, time + dur + rel);
-
-      src.connect(g);
-      g.connect(out);
+      src.connect(g); g.connect(out);
       if (reverbAmt && this.reverbSend) {
-        const rs = ctx.createGain();
-        rs.gain.value = reverbAmt;
-        g.connect(rs);
-        rs.connect(this.reverbSend);
+        const rs = ctx.createGain(); rs.gain.value = reverbAmt;
+        g.connect(rs); rs.connect(this.reverbSend);
       }
-      // 跳過 MP3 編碼器開頭約 25ms 靜音，讓拍點更準
       src.start(time, Math.min(0.025, buf.duration * 0.1));
       src.stop(time + dur + rel + 0.05);
     },
 
-    // ---------- 內建合成器音色（鼓組、貝斯、木琴、合成音、弱音銅管） ----------
     synthFallback(midi, t, dur, vel, dest) {
-      const ctx = this.ctx;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(midiToHz(midi), t);
+      const ctx = this.ctx, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(midiToHz(midi), t);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(vel * 0.45, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
@@ -20027,26 +20024,21 @@ var COP=(()=>{const K={on:false,ph:'off'};
       osc.start(t); osc.stop(t + dur + 0.1);
     },
 
-    playNoise(t, dur, fLo, fHi, vel, dest, decayRate) {
-      const ctx = this.ctx;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuf;
-      src.loop = true;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
+    playNoise(t, dur, fLo, fHi, vel, dest) {
+      const ctx = this.ctx, src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf; src.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
       bp.frequency.setValueAtTime(Math.sqrt(fLo * fHi), t);
       bp.Q.setValueAtTime(Math.max(0.5, Math.sqrt(fLo * fHi) / Math.max(80, fHi - fLo)), t);
       const g = ctx.createGain();
       g.gain.setValueAtTime(Math.max(0.0001, vel), t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(bp); bp.connect(g); g.connect(dest);
-      src.start(t, Math.random() * 1.2);
-      src.stop(t + dur + 0.02);
+      src.start(t, Math.random() * 1.2); src.stop(t + dur + 0.02);
     },
 
     playSweep(t, dur, f0, f1, vel, dest, type) {
-      const ctx = this.ctx;
-      const osc = ctx.createOscillator();
+      const ctx = this.ctx, osc = ctx.createOscillator();
       osc.type = type || 'sine';
       osc.frequency.setValueAtTime(Math.max(20, f0), t);
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -20064,12 +20056,19 @@ var COP=(()=>{const K={on:false,ph:'off'};
       const v = vel || 0.7;
 
       if (kind === 'kick') {
-        this.playSweep(t, 0.22, 145, 46, v * 0.75, out, 'sine');
-        // 手機喇叭中頻補體（250-450Hz）
-        this.playSweep(t, 0.06, 360, 120, v * 0.25, out, 'triangle');
+        this.playSweep(t, 0.22, 145, 46, v * 0.78, out, 'sine');
+        this.playSweep(t, 0.06, 360, 120, v * 0.28, out, 'triangle');
       } else if (kind === 'snare') {
-        this.playSweep(t, 0.10, 220, 120, v * 0.40, out, 'triangle');
-        this.playNoise(t, 0.16, 1200, 7500, v * 0.45, out);
+        this.playSweep(t, 0.10, 220, 120, v * 0.42, out, 'triangle');
+        this.playNoise(t, 0.16, 1200, 7500, v * 0.46, out);
+      } else if (kind === 'clap') {
+        [0, 0.012, 0.024].forEach(o => this.playNoise(t + o, 0.08, 1200, 4800, v * 0.36, out));
+      } else if (kind === 'scratch') {
+        this.playSweep(t, 0.09, 320, 1280, v * 0.32, out, 'sawtooth');
+        this.playSweep(t + 0.09, 0.09, 1280, 420, v * 0.28, out, 'sawtooth');
+      } else if (kind === 'sleigh_bell') {
+        this.playNoise(t, 0.12, 5500, 14000, v * 0.32, out);
+        this.playSweep(t, 0.09, 4200, 4150, v * 0.16, out, 'sine');
       } else if (kind === 'brush') {
         this.playNoise(t, 0.14, 2400, 9500, v * 0.30, out);
       } else if (kind === 'hihat' || kind === 'ohat') {
@@ -20082,59 +20081,66 @@ var COP=(()=>{const K={on:false,ph:'off'};
       } else if (kind === 'shaker') {
         this.playNoise(t, 0.06, 5000, 11500, v * 0.22, out);
       } else if (kind === 'woodblock') {
-        this.playSweep(t, 0.07, midi ? midiToHz(midi) : 880, (midi ? midiToHz(midi) : 880) * 0.96, v * 0.42, out, 'sine');
+        const f = midi ? midiToHz(midi) : 880;
+        this.playSweep(t, 0.07, f, f * 0.96, v * 0.42, out, 'sine');
       } else if (kind === 'snap') {
         this.playNoise(t, 0.055, 1900, 5200, v * 0.42, out);
         this.playSweep(t, 0.035, 2400, 1600, v * 0.22, out, 'sine');
       } else if (kind === 'hand_drum') {
-        this.playSweep(t, 0.14, (midi || 165) * 1.25, midi || 165, v * 0.45, out, 'sine');
+        this.playSweep(t, 0.14, (midi || 165) * 1.25, midi || 165, v * 0.48, out, 'sine');
       } else if (kind === 'marimba' || kind === 'xylophone') {
         const f = midiToHz(midi);
-        this.playSweep(t, Math.min(0.32, dur + 0.1), f, f, v * 0.48, out, 'sine');
+        this.playSweep(t, Math.min(0.32, dur + 0.1), f, f, v * 0.50, out, 'sine');
         this.playSweep(t, 0.07, f * (kind === 'xylophone' ? 3 : 4), f * (kind === 'xylophone' ? 3 : 4), v * 0.18, out, 'sine');
       } else if (kind === 'tuba' || kind === 'funk_bass') {
-        const f = midiToHz(midi);
-        const osc = ctx.createOscillator();
-        const lp = ctx.createBiquadFilter();
-        const g = ctx.createGain();
+        const f = midiToHz(midi), osc = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
         osc.type = kind === 'tuba' ? 'sawtooth' : 'triangle';
         osc.frequency.setValueAtTime(f, t);
         lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(kind === 'tuba' ? 520 : 1200, t);
-        lp.frequency.exponentialRampToValueAtTime(kind === 'tuba' ? 280 : 420, t + Math.max(0.08, dur));
+        lp.frequency.setValueAtTime(kind === 'tuba' ? 520 : 1400, t);
+        lp.frequency.exponentialRampToValueAtTime(kind === 'tuba' ? 280 : 480, t + Math.max(0.08, dur));
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(v * 0.55, t + 0.012);
-        g.gain.setValueAtTime(v * 0.48, t + Math.max(0.02, dur * 0.85));
+        g.gain.linearRampToValueAtTime(v * 0.58, t + 0.01);
+        g.gain.setValueAtTime(v * 0.50, t + Math.max(0.02, dur * 0.85));
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
         osc.connect(lp); lp.connect(g); g.connect(out);
         osc.start(t); osc.stop(t + dur + 0.08);
+      } else if (kind === 'rock_guitar') {
+        const notes = Array.isArray(midi) ? midi : [midi];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(midiToHz(n), t);
+          bp.type = 'lowpass'; bp.frequency.setValueAtTime(2600, t); bp.Q.value = 1.6;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(v * 0.24, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+          osc.connect(bp); bp.connect(g); g.connect(out);
+          osc.start(t); osc.stop(t + dur + 0.09);
+        });
       } else if (kind === 'pluck' || kind === 'arcade_lead' || kind === 'arcade_thick') {
         const f = midiToHz(midi);
-        const osc = ctx.createOscillator();
-        const lp = ctx.createBiquadFilter();
-        const g = ctx.createGain();
-        osc.type = kind === 'arcade_thick' ? 'sawtooth' : (kind === 'arcade_lead' ? 'square' : 'triangle');
-        osc.frequency.setValueAtTime(f, t);
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(kind === 'pluck' ? 3600 : 4200, t);
-        lp.frequency.exponentialRampToValueAtTime(kind === 'pluck' ? 650 : 1400, t + Math.max(0.06, dur));
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(v * (kind === 'arcade_thick' ? 0.30 : 0.36), t + 0.006);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
-        osc.connect(lp); lp.connect(g); g.connect(out);
-        osc.start(t); osc.stop(t + dur + 0.09);
+        const detunes = kind === 'arcade_thick' ? [-6, 6] : (kind === 'arcade_lead' ? [-3, 3] : [0]);
+        detunes.forEach(dt => {
+          const osc = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+          osc.type = kind === 'arcade_thick' ? 'sawtooth' : (kind === 'arcade_lead' ? 'square' : 'triangle');
+          osc.frequency.setValueAtTime(f, t); osc.detune.setValueAtTime(dt, t);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(kind === 'pluck' ? 3800 : 4600, t);
+          lp.frequency.exponentialRampToValueAtTime(kind === 'pluck' ? 700 : 1500, t + Math.max(0.06, dur));
+          const amp = v * (kind === 'arcade_thick' ? 0.20 : (kind === 'arcade_lead' ? 0.22 : 0.38));
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(amp, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+          osc.connect(lp); lp.connect(g); g.connect(out);
+          osc.start(t); osc.stop(t + dur + 0.09);
+        });
       } else if (kind === 'wah_guitar') {
         const notes = Array.isArray(midi) ? midi : [midi];
         notes.forEach(n => {
-          const osc = ctx.createOscillator();
-          const bp = ctx.createBiquadFilter();
-          const g = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(midiToHz(n), t);
-          bp.type = 'bandpass';
-          bp.frequency.setValueAtTime(900, t);
-          bp.frequency.exponentialRampToValueAtTime(2200, t + dur * 0.5);
-          bp.Q.value = 3.0;
+          const osc = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(midiToHz(n), t);
+          bp.type = 'bandpass'; bp.frequency.setValueAtTime(900, t);
+          bp.frequency.exponentialRampToValueAtTime(2200, t + dur * 0.5); bp.Q.value = 3.0;
           g.gain.setValueAtTime(0.0001, t);
           g.gain.linearRampToValueAtTime(v * 0.18, t + 0.008);
           g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.03);
@@ -20142,43 +20148,29 @@ var COP=(()=>{const K={on:false,ph:'off'};
           osc.start(t); osc.stop(t + dur + 0.05);
         });
       } else if (kind === 'wah_horn' || kind === 'retro_wah') {
-        // midi 可為 [m0, m1] 做音高滑降
-        const m0 = Array.isArray(midi) ? midi[0] : midi;
-        const m1 = Array.isArray(midi) ? midi[1] : midi - 0.5;
-        const osc = ctx.createOscillator();
-        const flt = ctx.createBiquadFilter();
-        const g = ctx.createGain();
+        const m0 = Array.isArray(midi) ? midi[0] : midi, m1 = Array.isArray(midi) ? midi[1] : midi - 0.5;
+        const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
         osc.type = kind === 'retro_wah' ? 'triangle' : 'sawtooth';
         osc.frequency.setValueAtTime(midiToHz(m0), t);
         osc.frequency.exponentialRampToValueAtTime(midiToHz(m1), t + dur);
         flt.type = kind === 'wah_horn' ? 'bandpass' : 'lowpass';
         flt.frequency.setValueAtTime(kind === 'wah_horn' ? 1200 : 1800, t);
         flt.Q.value = kind === 'wah_horn' ? 2.2 : 1.0;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(v * 0.45, t + 0.02);
-        g.gain.setValueAtTime(v * 0.40, t + dur * 0.85);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.45, t + 0.02);
+        g.gain.setValueAtTime(v * 0.40, t + dur * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
         osc.connect(flt); flt.connect(g); g.connect(out);
         osc.start(t); osc.stop(t + dur + 0.1);
       }
     },
 
-    // ---------- 音樂註冊與 Lookahead 無縫循環排程 ----------
-    registerMusic(id, def) {
-      this.musicTracks[id] = def;
-    },
-
-    registerSFX(id, fn) {
-      this.sfxRecipes[id] = fn;
-    },
-
+    registerMusic(id, def) { this.musicTracks[id] = def; },
+    registerSFX(id, fn) { this.sfxRecipes[id] = fn; },
     listBGM() { return Object.keys(this.musicTracks); },
     listSFX() { return Object.keys(this.sfxRecipes); },
 
     _swingBeat(beat, swing) {
       if (!swing || Math.abs(swing - 0.5) < 1e-4) return beat;
-      const whole = Math.floor(beat);
-      const frac = beat - whole;
+      const whole = Math.floor(beat), frac = beat - whole;
       if (frac <= 0 || frac >= 1) return beat;
       return whole + (frac < 0.5 ? (frac / 0.5) * swing : swing + ((frac - 0.5) / 0.5) * (1 - swing));
     },
@@ -20190,21 +20182,13 @@ var COP=(()=>{const K={on:false,ph:'off'};
       if (!def) { console.warn('[GameAudio] Unknown BGM:', id); return false; }
       this.stopBGM(0.05);
 
-      const ctx = this.ctx;
-      const beatSec = 60 / def.bpm;
+      const ctx = this.ctx, beatSec = 60 / def.bpm;
       const totalBeats = def.bars ? def.bars * 4 : (def.durationSec / beatSec);
       const loop = opts.loop !== undefined ? opts.loop : !!def.loop;
-      const events = def.build(); // Array of { b, d, t:'gm'|'sy', i, n, v, p, r }
+      const events = def.build();
       events.sort((a, b) => a.b - b.b);
 
-      const state = {
-        id, def, events, beatSec, totalBeats, loop,
-        startTime: ctx.currentTime + 0.05,
-        loopIndex: 0,
-        nextIdx: 0,
-        timer: null,
-        stopped: false
-      };
+      const state = { id, def, events, beatSec, totalBeats, loop, startTime: ctx.currentTime + 0.05, loopIndex: 0, nextIdx: 0, timer: null, stopped: false };
       this._bgmState = state;
 
       const schedule = () => {
@@ -20212,33 +20196,22 @@ var COP=(()=>{const K={on:false,ph:'off'};
         const horizon = ctx.currentTime + 0.14;
         while (true) {
           if (state.nextIdx >= state.events.length) {
-            if (state.loop) {
-              state.loopIndex++;
-              state.nextIdx = 0;
-            } else {
-              clearInterval(state.timer);
-              state.timer = null;
-              break;
-            }
+            if (state.loop) { state.loopIndex++; state.nextIdx = 0; }
+            else { clearInterval(state.timer); state.timer = null; break; }
           }
           const ev = state.events[state.nextIdx];
           const absBeat = state.loopIndex * state.totalBeats + this._swingBeat(ev.b, def.swing || 0.5);
           const evTime = state.startTime + absBeat * state.beatSec;
           if (evTime > horizon) break;
-
           if (evTime >= ctx.currentTime - 0.03) {
             const durSec = Math.max(0.04, (ev.d || 0.5) * state.beatSec);
             const vol = (ev.v || 0.7) * (opts.volume || 1.0);
-            if (ev.t === 'gm') {
-              this.playGm(ev.i, ev.n, evTime, durSec, vol, this.bgmGain, ev.p || 0, ev.r || (def.reverb || 0.18));
-            } else {
-              this.playSynth(ev.i, ev.n, evTime, durSec, vol, this.bgmGain, ev.p || 0);
-            }
+            if (ev.t === 'gm') this.playGm(ev.i, ev.n, evTime, durSec, vol, this.bgmGain, ev.p || 0, ev.r || (def.reverb || 0.18));
+            else this.playSynth(ev.i, ev.n, evTime, durSec, vol, this.bgmGain, ev.p || 0);
           }
           state.nextIdx++;
         }
       };
-
       schedule();
       state.timer = setInterval(schedule, 30);
       return true;
@@ -20246,38 +20219,25 @@ var COP=(()=>{const K={on:false,ph:'off'};
 
     stopBGM(fadeSec) {
       const st = this._bgmState;
-      if (st) {
-        st.stopped = true;
-        if (st.timer) clearInterval(st.timer);
-        this._bgmState = null;
-      }
+      if (st) { st.stopped = true; if (st.timer) clearInterval(st.timer); this._bgmState = null; }
       if (this.ctx && this.bgmGain && fadeSec > 0) {
         const now = this.ctx.currentTime;
         this.bgmGain.gain.cancelScheduledValues(now);
         this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, now);
         this.bgmGain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
-        setTimeout(() => {
-          if (this.ctx && !this._bgmState) {
-            this.bgmGain.gain.setValueAtTime(this.vol.bgm, this.ctx.currentTime);
-          } else if (this.ctx) {
-            this.bgmGain.gain.setValueAtTime(this.vol.bgm, this.ctx.currentTime);
-          }
-        }, Math.ceil(fadeSec * 1000) + 20);
+        setTimeout(() => { if (this.ctx) this.bgmGain.gain.setValueAtTime(this.vol.bgm, this.ctx.currentTime); }, Math.ceil(fadeSec * 1000) + 20);
       }
     },
 
-    // ---------- 音效播放（支援單次、自動多版本、與可循環音效） ----------
     playSFX(id, opts) {
       this.init();
       opts = opts || {};
       let fn = this.sfxRecipes[id];
-      // 若呼叫基底 ID（例如 'BK-S03' 或 'TD-S13'），自動隨機挑選 a/b/c 版本
       if (!fn) {
         const vars = ['a', 'b', 'c'].map(s => id + s).filter(k => this.sfxRecipes[k]);
         if (vars.length) fn = this.sfxRecipes[vars[Math.floor(Math.random() * vars.length)]];
       }
       if (!fn) { console.warn('[GameAudio] Unknown SFX:', id); return null; }
-
       const g = this.ctx.createGain();
       g.gain.value = opts.volume !== undefined ? opts.volume : 1.0;
       g.connect(this.sfxGain);
@@ -20288,9 +20248,7 @@ var COP=(()=>{const K={on:false,ph:'off'};
     startLoopSFX(id, opts) {
       this.stopLoopSFX(id);
       const handle = this.playSFX(id, opts);
-      if (handle && typeof handle.stop === 'function') {
-        this._loopSfx[id] = handle;
-      }
+      if (handle && typeof handle.stop === 'function') this._loopSfx[id] = handle;
       return handle;
     },
 
@@ -20962,6 +20920,284 @@ var COP=(()=>{const K={on:false,ph:'off'};
   });
 })(typeof window !== 'undefined' ? window : globalThis);
 /**
+ * GameMusic Data Extra — 18 組其他遊戲共 50 首原創音樂樂譜（27 首循環＋23 首短曲）
+ * 依附於 GameAudio 引擎（game-audio-engine.js），可與前 5 款遊戲的 game-music-data.js 並存。
+ */
+(function (global) {
+  'use strict';
+  const A = global.GameAudio;
+  if (!A) throw new Error('Please load game-audio-engine.js before game-music-data-extra.js');
+
+  const gm = (ev, i, n, b, d, v, p, r) => ev.push({ t:'gm', i, n, b, d, v, p:p||0, r:r||0 });
+  const sy = (ev, i, n, b, d, v, p) => ev.push({ t:'sy', i, n, b, d, v, p:p||0 });
+  const chord = (ev, i, ns, b, d, v, p, strum) => ns.forEach((n, k) => gm(ev, i, n, b + k * (strum || 0), d - k * (strum || 0), v, p));
+
+  // 通用樂句建構器：用明確的曲式（A-B-A'-C）、原創主旋律與風格鼓組／伴奏產生完整無縫循環
+  function makeLoop(cfg) {
+    return {
+      name: cfg.name, bpm: cfg.bpm, bars: cfg.bars, loop: true,
+      swing: cfg.swing || 0.5, reverb: cfg.reverb || 0.16,
+      build() {
+        const ev = [];
+        const prog = cfg.prog; // array of [root, chordArr] (repeated/cycled over bars)
+        const mA = cfg.melA || [];
+        const mB = cfg.melB || cfg.melA || [];
+        for (let bar = 0; bar < cfg.bars; bar++) {
+          const b0 = bar * 4;
+          const [r, ch] = prog[bar % prog.length];
+          const sec = Math.floor(bar / 8);
+
+          // 1. Bass
+          if (cfg.bass === 'octave') {
+            for (let i = 0; i < 8; i++) sy(ev, 'funk_bass', i % 2 ? r + 12 : r, b0 + i * 0.5, 0.35, i % 2 ? 0.62 : 0.78, -0.1);
+          } else if (cfg.bass === 'funk') {
+            [[0,r,.45],[.75,r,.25],[1.5,r+12,.35],[2,r+7,.45],[3.25,r+7,.4]].forEach(([o, n, d]) => sy(ev, 'funk_bass', n, b0 + o, d, 0.80, -0.1));
+          } else if (cfg.bass === 'hiphop') {
+            [[0,r,.8],[1.5,r,.4],[2.5,r+7,.7],[3.5,r+5,.4]].forEach(([o, n, d]) => sy(ev, 'funk_bass', n, b0 + o, d, 0.84, -0.05));
+          } else if (cfg.bass === 'oompah') {
+            sy(ev, 'tuba', r, b0, 0.75, 0.72, -0.12); sy(ev, 'tuba', r + 7, b0 + 2, 0.75, 0.68, -0.12);
+          } else if (cfg.bass === 'soft') {
+            gm(ev, 'acoustic_bass', r, b0, 1.8, 0.65, -0.15); gm(ev, 'acoustic_bass', r + 7, b0 + 2, 1.8, 0.58, -0.15);
+          } else if (cfg.bass === 'rock') {
+            for (let i = 0; i < 8; i++) sy(ev, 'funk_bass', r, b0 + i * 0.5, 0.4, i % 2 ? 0.66 : 0.82, -0.1);
+          }
+
+          // 2. Accompaniment
+          if (cfg.comp === 'rock') {
+            [0, 1.5, 2.5].forEach(o => sy(ev, 'rock_guitar', [r + 12, r + 19, r + 24], b0 + o, 0.65, 0.58, 0.25));
+          } else if (cfg.comp === 'wah') {
+            [0.5, 1.5, 2.5, 3.5].forEach(o => sy(ev, 'wah_guitar', ch.map(n => n + 12), b0 + o, 0.22, 0.48, 0.30));
+          } else if (cfg.comp === 'harp') {
+            const arp = [ch[0], ch[1], ch[2], ch[1], ch[0]+12, ch[2], ch[1], ch[2]];
+            arp.forEach((n, i) => gm(ev, 'orchestral_harp', n, b0 + i * 0.5, 0.75, 0.45, -0.25 + (i % 4) * 0.16));
+          } else if (cfg.comp === 'dulcimer') {
+            const arp = [ch[0], ch[1], ch[2], ch[0]+12, ch[2], ch[1], ch[2], ch[1]];
+            arp.forEach((n, i) => gm(ev, 'dulcimer', n, b0 + i * 0.5, 0.45, 0.52, -0.25 + (i % 4) * 0.16));
+          } else if (cfg.comp === 'pluck') {
+            const arp = [ch[0], ch[1], ch[2], ch[1], ch[0]+12, ch[2], ch[1], ch[2]];
+            arp.forEach((n, i) => sy(ev, 'pluck', n, b0 + i * 0.5, 0.28, 0.40, i % 2 ? -0.25 : 0.28));
+          } else if (cfg.comp === 'accordion') {
+            chord(ev, 'accordion', ch, b0 + 1, 0.65, 0.44, -0.28); chord(ev, 'accordion', ch, b0 + 3, 0.65, 0.44, -0.28);
+          } else if (cfg.comp === 'pizz') {
+            [0.5, 1.5, 2.5, 3.5].forEach(o => chord(ev, 'pizzicato_strings', ch, b0 + o, 0.3, 0.48, -0.28));
+          } else if (cfg.comp === 'guitar') {
+            [0, 1, 2, 3].forEach(o => chord(ev, 'acoustic_guitar_steel', ch, b0 + o, 0.55, 0.44, 0.22, 0.02));
+          } else if (cfg.comp === 'cafe') {
+            chord(ev, 'acoustic_guitar_nylon', ch, b0, 1.8, 0.44, -0.22, 0.03);
+            chord(ev, 'acoustic_grand_piano', ch, b0 + 2, 1.8, 0.40, 0.22, 0.02);
+          } else if (cfg.comp === 'pad') {
+            chord(ev, 'pad_2_warm', ch, b0, 3.8, 0.34, 0);
+          } else if (cfg.comp === 'strings') {
+            chord(ev, 'string_ensemble_1', ch, b0, 3.8, 0.36, 0.22);
+          } else if (cfg.comp === 'piano') {
+            [0, 1.5, 2.5].forEach(o => chord(ev, 'acoustic_grand_piano', ch, b0 + o, 0.6, 0.42, 0.22));
+          }
+
+          // 3. Drums
+          if (cfg.drums === 'rock' || cfg.drums === 'electro') {
+            sy(ev, 'kick', 0, b0, 0.25, 0.84); sy(ev, 'kick', 0, b0 + (cfg.drums === 'electro' ? 1 : 1.5), 0.25, 0.72);
+            sy(ev, 'kick', 0, b0 + 2, 0.25, 0.80); if (cfg.drums === 'electro') sy(ev, 'kick', 0, b0 + 3, 0.25, 0.76);
+            sy(ev, 'snare', 0, b0 + 1, 0.2, 0.76, 0.05); sy(ev, 'snare', 0, b0 + 3, 0.2, 0.78, 0.05);
+            for (let i = 0; i < 8; i++) sy(ev, i === 7 && bar % 2 ? 'ohat' : 'hihat', 0, b0 + i * 0.5, 0.1, i % 2 ? 0.22 : 0.32, 0.3);
+            if (bar % 8 === 0) sy(ev, 'crash', 0, b0, 1.1, 0.50, -0.2);
+          } else if (cfg.drums === 'hiphop') {
+            sy(ev, 'kick', 0, b0, 0.28, 0.88); sy(ev, 'kick', 0, b0 + 1.5, 0.25, 0.68); sy(ev, 'kick', 0, b0 + 2.5, 0.28, 0.82);
+            sy(ev, 'snare', 0, b0 + 1, 0.2, 0.78, 0.06); sy(ev, 'snare', 0, b0 + 3, 0.2, 0.80, 0.06);
+            for (let i = 0; i < 8; i++) sy(ev, 'hihat', 0, b0 + i * 0.5, 0.08, i % 2 ? 0.18 : 0.30, 0.28);
+            if (bar % 2 === 1) sy(ev, 'scratch', 0, b0 + 3.5, 0.18, 0.55, -0.3);
+          } else if (cfg.drums === 'funkclap') {
+            sy(ev, 'kick', 0, b0, 0.25, 0.80); sy(ev, 'kick', 0, b0 + 2.5, 0.25, 0.74);
+            sy(ev, 'clap', 0, b0 + 1, 0.12, 0.72, -0.2); sy(ev, 'clap', 0, b0 + 3, 0.12, 0.75, 0.2);
+            for (let i = 0; i < 8; i++) sy(ev, 'hihat', 0, b0 + i * 0.5, 0.08, i % 2 ? 0.28 : 0.16, 0.28);
+          } else if (cfg.drums === 'march') {
+            sy(ev, 'kick', 0, b0, 0.25, 0.78); sy(ev, 'kick', 0, b0 + 2, 0.25, 0.76);
+            [0.5, 1, 1.5, 2.5, 3, 3.5].forEach(o => sy(ev, 'snare', 0, b0 + o, 0.14, o % 1 === 0 ? 0.70 : 0.42, 0.08));
+          } else if (cfg.drums === 'taiko') {
+            gm(ev, 'taiko_drum', 48, b0, 0.7, 0.82, -0.1); gm(ev, 'taiko_drum', 48, b0 + 1.5, 0.6, 0.65, 0.1); gm(ev, 'taiko_drum', 48, b0 + 2.5, 0.7, 0.75, -0.1);
+            sy(ev, 'woodblock', 81, b0 + 1, 0.08, 0.52, 0.3); sy(ev, 'woodblock', 76, b0 + 3, 0.08, 0.52, -0.3);
+          } else if (cfg.drums === 'winter') {
+            sy(ev, 'kick', 0, b0, 0.25, 0.74); sy(ev, 'kick', 0, b0 + 2, 0.25, 0.70);
+            sy(ev, 'snare', 0, b0 + 1, 0.18, 0.62, 0.08); sy(ev, 'snare', 0, b0 + 3, 0.18, 0.64, 0.08);
+            for (let i = 0; i < 4; i++) sy(ev, 'sleigh_bell', 0, b0 + i + 0.5, 0.14, 0.55, i % 2 ? 0.3 : -0.3);
+          } else if (cfg.drums === 'hand') {
+            sy(ev, 'hand_drum', 150, b0, 0.2, 0.62, -0.15); sy(ev, 'hand_drum', 210, b0 + 1.5, 0.18, 0.48, 0.15);
+            sy(ev, 'hand_drum', 175, b0 + 2.5, 0.2, 0.56, -0.1); sy(ev, 'shaker', 0, b0 + 0.5, 0.08, 0.28, 0.3);
+            sy(ev, 'shaker', 0, b0 + 2, 0.08, 0.28, 0.3); sy(ev, 'shaker', 0, b0 + 3.5, 0.08, 0.24, 0.3);
+          } else if (cfg.drums === 'brush') {
+            sy(ev, 'kick', 0, b0, 0.22, 0.48); sy(ev, 'kick', 0, b0 + 2, 0.22, 0.44);
+            sy(ev, 'brush', 0, b0 + 1, 0.15, 0.45, -0.2); sy(ev, 'brush', 0, b0 + 3, 0.15, 0.45, -0.2);
+            [0,1,2,3].forEach(o => sy(ev, 'shaker', 0, b0 + o + 0.5, 0.08, 0.20, 0.28));
+          } else if (cfg.drums === 'light') {
+            sy(ev, 'kick', 0, b0, 0.22, 0.56); sy(ev, 'kick', 0, b0 + 2, 0.22, 0.50);
+            sy(ev, 'snare', 0, b0 + 1, 0.16, 0.46, 0.1); sy(ev, 'snare', 0, b0 + 3, 0.16, 0.48, 0.1);
+            sy(ev, 'clap', 0, b0 + 1, 0.1, 0.35, -0.2); sy(ev, 'clap', 0, b0 + 3, 0.1, 0.35, 0.2);
+          }
+
+          // Optional brass stabs
+          if (cfg.brassStab) {
+            chord(ev, 'brass_section', ch.map(n => n - 12), b0, 0.45, 0.48, -0.22);
+            if (bar % 2 === 1) chord(ev, 'brass_section', ch.map(n => n - 12), b0 + 2.5, 0.45, 0.44, 0.22);
+          }
+        }
+
+        // 4. Melodies (8-bar phrases tiled across bars)
+        const numSec = Math.ceil(cfg.bars / 8);
+        for (let s = 0; s < numSec; s++) {
+          const mel = (s % 2 === 1) ? mB : mA;
+          const base = s * 32;
+          mel.forEach(([o, m, d]) => {
+            if (base + o >= cfg.bars * 4) return;
+            if (cfg.leadType === 'gm') {
+              gm(ev, cfg.lead, m, base + o, d * 0.9, 0.72, 0.10);
+            } else {
+              sy(ev, cfg.lead, m, base + o, d * 0.9, 0.72, 0.10);
+            }
+            if (cfg.lead2 && s >= 1) {
+              if (cfg.lead2Type === 'gm') gm(ev, cfg.lead2, m + (cfg.lead2Off || 0), base + o, d * 0.85, 0.46, -0.20);
+              else sy(ev, cfg.lead2, m + (cfg.lead2Off || 0), base + o, d * 0.85, 0.46, -0.20);
+            }
+          });
+        }
+        return ev;
+      }
+    };
+  }
+
+  function makeWin(name, bpm, keyRoot, style) {
+    return {
+      name, bpm: bpm || 132, durationSec: 3.0, loop: false, reverb: 0.22,
+      build() {
+        const ev = [];
+        const r = keyRoot || 72;
+        const notes = [[0, r, 0.4], [0.4, r+4, 0.4], [0.8, r+7, 0.5], [1.35, r+4, 0.35], [1.75, r+12, 2.8]];
+        notes.forEach(([b, m, d]) => {
+          if (style === 'synth') sy(ev, 'arcade_lead', m, b, d, 0.78, 0.1);
+          else if (style === 'warm') gm(ev, 'acoustic_grand_piano', m, b, d, 0.75, 0.1);
+          else gm(ev, 'trumpet', m, b, d, 0.78, 0.14);
+          if (style === 'bells' || style === 'festive') gm(ev, 'glockenspiel', m <= 84 ? m + 12 : m, b, d, 0.58, -0.2);
+          else gm(ev, 'brass_section', m - 12, b, d, 0.56, -0.16);
+        });
+        if (style === 'festive') gm(ev, 'taiko_drum', 48, 1.75, 1.2, 0.85, 0);
+        sy(ev, 'kick', 0, 1.75, 0.3, 0.85); sy(ev, 'snare', 0, 1.35, 0.15, 0.65); sy(ev, 'crash', 0, 1.75, 1.8, 0.65, 0.2);
+        return ev;
+      }
+    };
+  }
+
+  function makeLose(name, bpm, startMidi, style) {
+    return {
+      name, bpm: bpm || 110, durationSec: style === 'long' ? 3.0 : 2.5, loop: false, reverb: 0.18,
+      build() {
+        const ev = [];
+        const m = startMidi || 64;
+        const inst = style === 'robot' ? 'retro_wah' : 'wah_horn';
+        sy(ev, inst, [m, m - 0.5], 0.0, 0.6, 0.80, 0);
+        sy(ev, inst, [m - 1, m - 1.5], 0.72, 0.6, 0.78, 0);
+        sy(ev, inst, [m - 2, m - 2.5], 1.44, 0.6, 0.76, 0);
+        sy(ev, inst, [m - 3, m - 6.0], 2.16, 1.9, 0.82, 0);
+        sy(ev, 'tuba', m - 24, 2.18, 0.8, 0.62, -0.15);
+        if (style === 'long') sy(ev, 'snare', 0, 2.16, 0.2, 0.45, 0.18);
+        return ev;
+      }
+    };
+  }
+
+  // 共用原創 8 小節旋律庫（透過移調與不同調性／節奏／配器呈現 18 組截然不同的風格）
+  const M_ACTION_A = [[0,72,.75],[.75,75,.25],[1,79,.75],[1.75,77,.25],[2,79,1.5],[4,75,.5],[4.5,74,.5],[5,72,1],[8,74,.75],[8.75,77,.25],[9,82,1.5],[12,79,1],[13,77,1],[14,74,1.5],[16,72,.5],[16.5,75,.5],[17,79,.5],[17.5,84,1.5],[20,82,1],[21,79,1],[22,75,1.5],[24,77,1],[25,79,1],[26,82,1.5],[28,79,1],[29,77,1],[30,74,1.5]];
+  const M_ACTION_B = [[0,79,1.5],[1.5,82,.5],[2,84,1.5],[4,82,1],[5,79,1],[6,75,1.5],[8,77,1.5],[9.5,79,.5],[10,82,1.5],[12,79,1],[13,75,1],[14,72,1.5],[16,80,1.5],[17.5,79,.5],[18,77,1.5],[20,82,1.5],[21.5,80,.5],[22,79,1.5],[24,79,1],[25,83,1],[26,86,1.5],[28,83,.5],[28.5,79,.5],[29,74,.5],[29.5,79,.5],[30,83,1.5]];
+  const M_HAPPY_A = [[0,72,.5],[.5,76,.5],[1,79,.75],[1.75,76,.25],[2,84,1],[4,81,.5],[4.5,79,.5],[5,76,1],[8,77,.5],[8.5,81,.5],[9,84,1],[12,79,.5],[12.5,77,.5],[13,74,1.5],[16,76,.5],[16.5,79,.5],[17,84,1],[20,81,.5],[20.5,84,.5],[21,86,1],[24,84,1],[25,81,1],[26,79,1.5],[28,79,.5],[28.5,81,.5],[29,83,.5],[29.5,84,.5],[30,86,1.5]];
+  const M_HAPPY_B = [[0,81,1],[1,84,.5],[1.5,88,1.5],[4,83,1],[5,79,.5],[5.5,74,1.5],[8,79,.5],[8.5,83,.5],[9,86,1],[12,81,.5],[12.5,84,.5],[13,88,1],[16,86,.5],[16.5,84,.5],[17,81,1],[20,84,.5],[20.5,81,.5],[21,77,1],[24,83,1],[25,86,1],[26,91,1.5],[28,86,.5],[28.5,83,.5],[29,79,.5],[29.5,74,.5],[30,79,1.5]];
+  const M_PENTA_A = [[0,74,.5],[.5,76,.5],[1,79,.75],[1.75,81,.25],[2,86,1],[4,81,.5],[4.5,79,.5],[5,76,1.5],[8,79,.5],[8.5,81,.5],[9,86,.75],[9.75,88,.25],[10,86,1.5],[12,81,.5],[12.5,79,.5],[13,74,1.5],[16,76,.5],[16.5,79,.5],[17,81,.5],[17.5,86,1.5],[20,88,1],[21,86,1],[22,81,1.5],[24,79,.5],[24.5,81,.5],[25,86,1],[28,81,.5],[28.5,79,.5],[29,76,.5],[29.5,74,.5],[30,76,1.5]];
+  const M_PENTA_B = [[0,86,1],[1,88,.5],[1.5,91,1.5],[4,88,1],[5,86,.5],[5.5,81,1.5],[8,79,.5],[8.5,81,.5],[9,86,1],[12,81,.5],[12.5,79,.5],[13,76,1.5],[16,74,.5],[16.5,76,.5],[17,79,1],[20,81,.5],[20.5,86,.5],[21,88,1],[24,91,1.5],[25.5,88,.5],[26,86,1.5],[28,81,1],[29,79,1],[30,76,1.5]];
+  const M_CALM_A = [[0,72,1.5],[1.5,76,.5],[2,79,2],[4,77,1.5],[5.5,76,.5],[6,72,2],[8,74,1.5],[9.5,77,.5],[10,81,2],[12,79,2],[14,76,2],[16,77,1.5],[17.5,81,.5],[18,84,2],[20,79,1.5],[21.5,76,.5],[22,72,2],[24,74,1.5],[25.5,77,.5],[26,79,2],[28,76,2.5],[30.5,74,1.5]];
+  const M_CALM_B = [[0,81,2],[2,79,2],[4,77,1.5],[5.5,74,.5],[6,72,2],[8,74,1.5],[9.5,76,.5],[10,79,2],[12,76,2],[14,72,2],[16,77,2],[18,81,2],[20,79,2],[22,76,2],[24,74,2],[26,77,2],[28,79,2.5],[30.5,76,1.5]];
+  const shift = (mel, semi) => mel.map(([o, m, d]) => [o, m + semi, d]);
+
+  // 1. 殭屍來襲 (ZB: 3)
+  A.registerMusic('ZB-M01', makeLoop({ name:'殭屍來襲－打殭屍', bpm:140, bars:28, bass:'rock', comp:'rock', drums:'rock', brassStab:true, lead:'trumpet', leadType:'gm', lead2:'arcade_thick', lead2Type:'sy', prog:[[40,[52,55,59]],[40,[52,55,59]],[43,[55,59,62]],[45,[57,60,64]],[48,[60,64,67]],[47,[59,62,66]],[45,[57,60,64]],[47,[59,63,66]]], melA:shift(M_ACTION_A, 4), melB:shift(M_ACTION_B, 4) }));
+  A.registerMusic('ZB-M02', makeLoop({ name:'殭屍來襲－自由破壞', bpm:120, bars:24, bass:'funk', comp:'wah', drums:'funkclap', lead:'arcade_lead', leadType:'sy', lead2:'pluck', lead2Type:'sy', prog:[[43,[55,59,62]],[43,[55,59,62]],[48,[60,64,67]],[50,[62,66,69]],[43,[55,59,62]],[41,[53,57,60]],[48,[60,64,67]],[50,[62,66,69]]], melA:shift(M_HAPPY_A, -5), melB:shift(M_HAPPY_B, -5) }));
+  A.registerMusic('ZB-M03', makeLose('殭屍來襲－遊戲結束', 110, 62, 'long'));
+
+  // 2. 罰球大賽 (FT: 2)
+  A.registerMusic('FT-M01', makeLoop({ name:'罰球大賽－比賽中', bpm:95, bars:20, swing:0.56, bass:'hiphop', comp:'piano', drums:'hiphop', lead:'arcade_lead', leadType:'sy', lead2:'brass_section', lead2Type:'gm', lead2Off:-12, prog:[[41,[53,57,60]],[43,[55,58,62]],[45,[57,60,64]],[48,[60,64,67]],[41,[53,57,60]],[46,[58,62,65]],[43,[55,58,62]],[48,[60,64,67]]], melA:shift(M_HAPPY_A, -7), melB:shift(M_HAPPY_B, -7) }));
+  A.registerMusic('FT-M02', makeWin('罰球大賽－比賽結束', 124, 72, 'brass'));
+
+  // 3. 夜市 (NM: 4)
+  A.registerMusic('NM-M01', makeLoop({ name:'夜市－套圈大進擊', bpm:128, bars:24, bass:'oompah', comp:'dulcimer', drums:'light', lead:'flute', leadType:'gm', lead2:'dulcimer', lead2Type:'gm', prog:[[38,[62,66,69]],[45,[57,61,64]],[43,[55,59,62]],[45,[57,61,64]],[38,[62,66,69]],[43,[55,59,62]],[40,[52,55,59]],[45,[57,61,64]]], melA:M_PENTA_A, melB:M_PENTA_B }));
+  A.registerMusic('NM-M02', makeLoop({ name:'夜市－大軍團／倍數箭雨', bpm:136, bars:28, bass:'octave', comp:'pluck', drums:'march', brassStab:true, lead:'trumpet', leadType:'gm', lead2:'arcade_lead', lead2Type:'sy', prog:[[46,[58,62,65]],[41,[53,57,60]],[43,[55,58,62]],[39,[51,55,58]],[46,[58,62,65]],[39,[51,55,58]],[48,[60,63,67]],[41,[53,57,60]]], melA:shift(M_HAPPY_A, -2), melB:shift(M_HAPPY_B, -2) }));
+  A.registerMusic('NM-M03', makeWin('夜市－過關', 132, 74, 'festive'));
+  A.registerMusic('NM-M04', makeLose('夜市－失敗', 112, 65, 'short'));
+
+  // 4. 機器人擂台 (RB: 3)
+  A.registerMusic('RB-M01', makeLoop({ name:'機器人擂台－比賽中', bpm:132, bars:24, bass:'rock', comp:'rock', drums:'electro', brassStab:true, lead:'arcade_thick', leadType:'sy', lead2:'trumpet', lead2Type:'gm', lead2Off:-12, prog:[[36,[48,55,60]],[36,[48,55,60]],[44,[56,60,63]],[46,[58,62,65]],[36,[48,55,60]],[41,[53,56,60]],[44,[56,60,63]],[43,[55,59,62]]], melA:M_ACTION_A, melB:M_ACTION_B }));
+  A.registerMusic('RB-M02', makeWin('機器人擂台－贏了', 136, 72, 'synth'));
+  A.registerMusic('RB-M03', makeLose('機器人擂台－輸了', 108, 66, 'robot'));
+
+  // 5. 街頭鬥牛 (SB: 3)
+  A.registerMusic('SB-M01', makeLoop({ name:'街頭鬥牛－比賽中', bpm:92, bars:16, swing:0.58, bass:'hiphop', comp:'wah', drums:'hiphop', lead:'brass_section', leadType:'gm', lead2:'arcade_lead', lead2Type:'sy', prog:[[38,[62,65,69]],[38,[62,65,69]],[43,[55,58,62]],[45,[57,60,64]],[46,[58,62,65]],[45,[57,60,64]],[43,[55,58,62]],[45,[57,61,64]]], melA:shift(M_ACTION_A, 2), melB:shift(M_ACTION_B, 2) }));
+  A.registerMusic('SB-M02', makeWin('街頭鬥牛－贏了', 120, 74, 'brass'));
+  A.registerMusic('SB-M03', makeLose('街頭鬥牛－輸了', 104, 62, 'short'));
+
+  // 6. 校園大逃亡 (CU: 5)
+  A.registerMusic('CU-M01', makeLoop({ name:'校園大逃亡－一般闖關', bpm:150, bars:32, bass:'octave', comp:'rock', drums:'rock', lead:'arcade_lead', leadType:'sy', lead2:'trumpet', lead2Type:'gm', lead2Off:-12, prog:[[43,[55,59,62]],[50,[62,66,69]],[40,[52,55,59]],[48,[60,64,67]],[43,[55,59,62]],[48,[60,64,67]],[45,[57,60,64]],[50,[62,66,69]]], melA:shift(M_HAPPY_A, -5), melB:shift(M_HAPPY_B, -5) }));
+  A.registerMusic('CU-M02', makeLoop({ name:'校園大逃亡－武俠模式', bpm:140, bars:28, bass:'rock', comp:'dulcimer', drums:'taiko', lead:'flute', leadType:'gm', lead2:'string_ensemble_1', lead2Type:'gm', lead2Off:-12, prog:[[38,[62,65,69]],[38,[62,65,69]],[48,[60,64,67]],[46,[58,62,65]],[38,[62,65,69]],[43,[55,58,62]],[48,[60,64,67]],[45,[57,60,64]]], melA:M_PENTA_A, melB:M_PENTA_B }));
+  A.registerMusic('CU-M03', makeLoop({ name:'校園大逃亡－無盡／最後一關', bpm:160, bars:24, bass:'octave', comp:'pluck', drums:'electro', lead:'arcade_thick', leadType:'sy', lead2:'trumpet', lead2Type:'gm', prog:[[45,[57,60,64]],[45,[57,60,64]],[48,[60,64,67]],[43,[55,59,62]],[41,[53,57,60]],[43,[55,59,62]],[40,[52,56,59]],[40,[52,56,59]]], melA:shift(M_ACTION_A, -3), melB:shift(M_ACTION_B, -3) }));
+  A.registerMusic('CU-M04', makeWin('校園大逃亡－過關', 136, 74, 'bells'));
+  A.registerMusic('CU-M05', makeLose('校園大逃亡－倒下', 110, 64, 'short'));
+
+  // 7. 武道快打 (KF: 4)
+  A.registerMusic('KF-M01', makeLoop({ name:'武道快打－對打中', bpm:145, bars:28, bass:'rock', comp:'rock', drums:'rock', brassStab:true, lead:'arcade_thick', leadType:'sy', lead2:'trumpet', lead2Type:'gm', prog:[[45,[57,60,64]],[45,[57,60,64]],[41,[53,57,60]],[43,[55,59,62]],[45,[57,60,64]],[48,[60,64,67]],[41,[53,57,60]],[40,[52,56,59]]], melA:shift(M_ACTION_A, -3), melB:shift(M_ACTION_B, -3) }));
+  A.registerMusic('KF-M02', makeLoop({ name:'武道快打－選角待機', bpm:110, bars:16, bass:'funk', comp:'wah', drums:'hiphop', lead:'arcade_lead', leadType:'sy', prog:[[40,[52,55,59]],[40,[52,55,59]],[45,[57,60,64]],[47,[59,63,66]],[40,[52,55,59]],[43,[55,59,62]],[45,[57,60,64]],[47,[59,63,66]]], melA:shift(M_ACTION_A, 4), melB:shift(M_ACTION_B, 4) }));
+  A.registerMusic('KF-M03', makeWin('武道快打－贏了', 138, 76, 'synth'));
+  A.registerMusic('KF-M04', makeLose('武道快打－輸了', 108, 63, 'robot'));
+
+  // 8. 推幣樂園 (PU: 1)
+  A.registerMusic('PU-M01', makeLoop({ name:'推幣樂園－遊樂場音樂', bpm:120, bars:24, bass:'oompah', comp:'pluck', drums:'light', lead:'church_organ', leadType:'gm', lead2:'glockenspiel', lead2Type:'gm', lead2Off:12, prog:[[36,[60,64,67]],[43,[59,62,67]],[45,[60,64,69]],[41,[60,65,69]],[36,[60,64,67]],[41,[60,65,69]],[38,[62,65,69]],[43,[59,62,67]]], melA:M_HAPPY_A, melB:M_HAPPY_B }));
+
+  // 9. 快樂撈魚機 (FI: 1)
+  A.registerMusic('FI-M01', makeLoop({ name:'快樂撈魚機－輕鬆水中感', bpm:100, bars:20, reverb:0.28, bass:'soft', comp:'pad', drums:'brush', lead:'marimba', leadType:'sy', lead2:'glockenspiel', lead2Type:'gm', prog:[[41,[60,65,69]],[45,[60,64,69]],[46,[62,65,70]],[48,[60,64,67]],[38,[62,65,69]],[43,[58,62,67]],[46,[62,65,70]],[48,[60,64,67]]], melA:shift(M_CALM_A, 5), melB:shift(M_CALM_B, 5) }));
+
+  // 10. 好好吃小餐館 (RS: 3)
+  A.registerMusic('RS-M01', makeLoop({ name:'好好吃小餐館－營業中', bpm:116, bars:24, swing:0.58, bass:'soft', comp:'pizz', drums:'brush', lead:'xylophone', leadType:'sy', lead2:'accordion', lead2Type:'gm', lead2Off:-12, prog:[[36,[60,64,67]],[45,[57,60,64]],[38,[62,65,69]],[43,[59,62,67]],[40,[59,64,67]],[45,[57,61,64]],[38,[62,65,69]],[43,[59,62,67]]], melA:M_HAPPY_A, melB:M_HAPPY_B }));
+  A.registerMusic('RS-M02', makeLoop({ name:'好好吃小餐館－自由煮／準備', bpm:90, bars:18, reverb:0.24, bass:'soft', comp:'cafe', drums:'brush', lead:'vibraphone', leadType:'gm', prog:[[41,[60,65,69]],[38,[62,65,69]],[43,[58,62,67]],[48,[60,64,67]],[45,[60,64,69]],[38,[62,65,69]],[46,[62,65,70]],[48,[60,64,67]]], melA:shift(M_CALM_A, 5), melB:shift(M_CALM_B, 5) }));
+  A.registerMusic('RS-M03', makeWin('好好吃小餐館－打烊結算', 116, 72, 'warm'));
+
+  // 11. 賽車場 (RC: 3)
+  A.registerMusic('RC-M01', makeLoop({ name:'賽車場－高速電子舞曲', bpm:150, bars:32, bass:'octave', comp:'pluck', drums:'electro', lead:'arcade_thick', leadType:'sy', lead2:'arcade_lead', lead2Type:'sy', lead2Off:12, prog:[[45,[57,60,64]],[41,[53,57,60]],[48,[60,64,67]],[43,[55,59,62]],[45,[57,60,64]],[41,[53,57,60]],[38,[62,65,69]],[40,[52,56,59]]], melA:shift(M_ACTION_A, -3), melB:shift(M_ACTION_B, -3) }));
+  A.registerMusic('RC-M02', makeWin('賽車場－前三名勝利', 142, 74, 'brass'));
+  A.registerMusic('RC-M03', makeLose('賽車場－第五名以後', 110, 64, 'short'));
+
+  // 12. 網球場 (TN: 3)
+  A.registerMusic('TN-M01', makeLoop({ name:'網球場－清爽運動流行', bpm:120, bars:24, bass:'funk', comp:'guitar', drums:'light', lead:'acoustic_grand_piano', leadType:'gm', lead2:'glockenspiel', lead2Type:'gm', prog:[[43,[55,59,62]],[50,[62,66,69]],[40,[52,55,59]],[48,[60,64,67]],[43,[55,59,62]],[48,[60,64,67]],[45,[57,60,64]],[50,[62,66,69]]], melA:shift(M_HAPPY_A, -5), melB:shift(M_HAPPY_B, -5) }));
+  A.registerMusic('TN-M02', makeWin('網球場－贏了', 128, 79, 'bells'));
+  A.registerMusic('TN-M03', makeLose('網球場－輸了', 106, 65, 'short'));
+
+  // 13. 潑漆大作戰 (PT: 4)
+  A.registerMusic('PT-M01', makeLoop({ name:'潑漆大作戰－比賽中', bpm:128, bars:24, bass:'funk', comp:'pluck', drums:'funkclap', lead:'arcade_lead', leadType:'sy', lead2:'trumpet', lead2Type:'gm', lead2Off:-12, prog:[[46,[58,62,65]],[41,[53,57,60]],[43,[55,58,62]],[39,[51,55,58]],[46,[58,62,65]],[39,[51,55,58]],[48,[60,63,67]],[41,[53,57,60]]], melA:shift(M_HAPPY_A, -2), melB:shift(M_HAPPY_B, -2) }));
+  A.registerMusic('PT-M02', makeLoop({ name:'潑漆大作戰－最後30秒', bpm:150, bars:20, bass:'octave', comp:'pluck', drums:'electro', lead:'arcade_thick', leadType:'sy', lead2:'glockenspiel', lead2Type:'gm', prog:[[46,[58,62,65]],[48,[60,64,67]],[38,[62,65,69]],[43,[55,58,62]],[39,[51,55,58]],[41,[53,57,60]],[46,[58,62,65]],[41,[53,57,60]]], melA:shift(M_HAPPY_A, -2), melB:shift(M_HAPPY_B, -2) }));
+  A.registerMusic('PT-M03', makeWin('潑漆大作戰－贏了', 136, 70, 'synth'));
+  A.registerMusic('PT-M04', makeLose('潑漆大作戰－輸了', 112, 64, 'short'));
+
+  // 14. 富士山雪地 (SN: 4)
+  A.registerMusic('SN-M01', makeLoop({ name:'富士山雪地－滑雪', bpm:132, bars:24, reverb:0.22, bass:'octave', comp:'pad', drums:'winter', lead:'glockenspiel', leadType:'gm', lead2:'arcade_lead', lead2Type:'sy', prog:[[38,[62,66,69]],[45,[57,61,64]],[47,[59,62,66]],[43,[55,59,62]],[38,[62,66,69]],[43,[55,59,62]],[40,[52,55,59]],[45,[57,61,64]]], melA:shift(M_HAPPY_A, 2), melB:shift(M_HAPPY_B, 2) }));
+  A.registerMusic('SN-M02', makeLoop({ name:'富士山雪地－雪球大戰', bpm:124, bars:24, bass:'oompah', comp:'pizz', drums:'winter', lead:'celesta', leadType:'gm', lead2:'flute', lead2Type:'gm', prog:[[41,[60,65,69]],[48,[60,64,67]],[38,[62,65,69]],[46,[62,65,70]],[41,[60,65,69]],[46,[62,65,70]],[43,[58,62,67]],[48,[60,64,67]]], melA:shift(M_HAPPY_A, 5), melB:shift(M_HAPPY_B, 5) }));
+  A.registerMusic('SN-M03', makeWin('富士山雪地－頒獎贏了', 132, 74, 'bells'));
+  A.registerMusic('SN-M04', makeLose('富士山雪地－輸了', 108, 65, 'short'));
+
+  // 15. 沙漠 (DS: 2)
+  A.registerMusic('DS-M01', makeLoop({ name:'沙漠－吉普車比賽', bpm:128, bars:24, bass:'octave', comp:'harp', drums:'hand', lead:'sitar', leadType:'gm', lead2:'arcade_lead', lead2Type:'sy', prog:[[38,[62,65,69]],[38,[62,65,69]],[39,[63,67,70]],[38,[62,65,69]],[43,[55,58,62]],[39,[63,67,70]],[45,[57,61,64]],[38,[62,65,69]]], melA:shift(M_ACTION_A, 2), melB:shift(M_ACTION_B, 2) }));
+  A.registerMusic('DS-M02', makeWin('沙漠－比賽結束', 132, 74, 'brass'));
+
+  // 16. 彩虹樂園 (PK: 4)
+  A.registerMusic('PK-M01', makeLoop({ name:'彩虹樂園－樂園散步', bpm:116, bars:32, bass:'oompah', comp:'accordion', drums:'light', lead:'church_organ', leadType:'gm', lead2:'glockenspiel', lead2Type:'gm', lead2Off:12, prog:[[36,[60,64,67]],[43,[59,62,67]],[45,[60,64,69]],[41,[60,65,69]],[36,[60,64,67]],[41,[60,65,69]],[38,[62,66,69]],[43,[59,62,67]]], melA:M_HAPPY_A, melB:M_HAPPY_B }));
+  A.registerMusic('PK-M02', makeLoop({ name:'彩虹樂園－摩天輪／漂漂河', bpm:84, bars:16, reverb:0.30, bass:'soft', comp:'harp', drums:'brush', lead:'celesta', leadType:'gm', lead2:'music_box', lead2Type:'gm', prog:[[41,[60,65,69]],[45,[60,64,69]],[46,[62,65,70]],[48,[60,64,67]],[38,[62,65,69]],[43,[58,62,67]],[46,[62,65,70]],[48,[60,64,67]]], melA:shift(M_CALM_A, 5), melB:shift(M_CALM_B, 5) }));
+  A.registerMusic('PK-M03', makeLoop({ name:'彩虹樂園－碰碰車／咖啡杯', bpm:132, bars:24, bass:'oompah', comp:'pluck', drums:'funkclap', lead:'xylophone', leadType:'sy', lead2:'accordion', lead2Type:'gm', lead2Off:-12, prog:[[43,[55,59,62]],[50,[62,66,69]],[40,[52,55,59]],[48,[60,64,67]],[43,[55,59,62]],[48,[60,64,67]],[45,[57,61,64]],[50,[62,66,69]]], melA:shift(M_HAPPY_A, -5), melB:shift(M_HAPPY_B, -5) }));
+  A.registerMusic('PK-M04', makeWin('彩虹樂園－成績卡短曲', 128, 72, 'bells'));
+
+  // 17. 直排輪與跳台公園 (RL: 1)
+  A.registerMusic('RL-M01', makeLoop({ name:'直排輪公園－街頭龐克流行', bpm:140, bars:28, bass:'rock', comp:'rock', drums:'rock', lead:'arcade_lead', leadType:'sy', lead2:'rock_guitar', lead2Type:'sy', lead2Off:-12, prog:[[40,[52,56,59]],[47,[59,63,66]],[49,[61,64,68]],[45,[57,61,64]],[40,[52,56,59]],[45,[57,61,64]],[47,[59,63,66]],[47,[59,63,66]]], melA:shift(M_HAPPY_A, 4), melB:shift(M_HAPPY_B, 4) }));
+})(typeof window !== 'undefined' ? window : globalThis);
+/**
  * GameSFX Data — 5 個遊戲＋共用介面共 149 個音效（依附於 GameAudio 引擎）
  * - 元素守護塔：TD-S01 ~ TD-S20（含 TD-S13a/b/c，共 22 個）
  * - 撞球館：BP-S01 ~ BP-S15（含 BP-S04a/b/c、BP-S06a/b，共 18 個）
@@ -21229,6 +21465,578 @@ var COP=(()=>{const K={on:false,ph:'off'};
   A.registerSFX('BK-S21', (e, t, g, p) => { whoosh(e, t, g, 0.30, 350, 2600, 0.60); e.playSweep(t + 0.18, 0.11, 580 * p, 780 * p, 0.65, g); e.playSweep(t + 0.31, 0.14, 680 * p, 960 * p, 0.70, g); });
   A.registerSFX('BK-S22', (e, t, g, p) => modal(e, t, g, [1200,2650], [0.58,0.28], 0.08, p));
 })(typeof window !== 'undefined' ? window : globalThis);
+/**
+ * GameSFX Data Extra — 18 組其他遊戲共 174 個音效（含多版本與 16 個可循環音效）
+ * 依附於 GameAudio 引擎（game-audio-engine.js），可與前 5 款遊戲的 game-sfx-data.js 並存。
+ */
+(function (global) {
+  'use strict';
+  const A = global.GameAudio;
+  if (!A) throw new Error('Please load game-audio-engine.js before game-sfx-data-extra.js');
+
+  function modal(e, t, g, freqs, amps, dur, p) { freqs.forEach((f, i) => e.playSweep(t, dur, f * p, f * p, (amps[i] || 0.3) * 0.6, g, 'sine')); }
+  function bubble(e, t, g, f0, f1, dur, v, p) { e.playSweep(t, dur, f0 * p, f1 * p, v || 0.55, g, 'sine'); }
+  function poof(e, t, g, p, v) { const vol = v || 0.7; e.playSweep(t, 0.11, 340 * p, 110 * p, vol * 0.65, g, 'sine'); e.playNoise(t + 0.01, 0.20, 400 * p, 3400 * p, vol * 0.55, g); }
+  function boom(e, t, g, big, p) {
+    e.playSweep(t, big ? 0.42 : 0.24, (big ? 145 : 190) * p, 38, 0.85, g, 'sine');
+    e.playSweep(t, 0.12, 340 * p, 95, 0.35, g, 'triangle');
+    e.playNoise(t + 0.005, big ? 1.1 : 0.55, 120, big ? 2400 : 1800, 0.65, g);
+    for (let i = 0; i < (big ? 5 : 3); i++) bubble(e, t + 0.06 + i * 0.08, g, 260 + i * 55, 720 + i * 90, 0.06, 0.22, p);
+  }
+  function whoosh(e, t, g, dur, fLo, fHi, v) { e.playNoise(t, dur, fLo, fHi, v || 0.55, g); e.playSweep(t, dur * 0.85, fLo * 0.9, fHi * 0.35, (v || 0.55) * 0.32, g, 'sine'); }
+  function sparkle(e, t, g, midis, step, inst) { midis.forEach((m, i) => e.playGm(inst || 'celesta', m, t + i * step, 0.32, 0.72, g, 0, 0.15)); }
+  function cheer(e, t, g, dur) { e.playNoise(t, dur, 700, 3800, 0.45, g); for (let i = 0; i < 6; i++) e.playNoise(t + i * 0.14, 0.08, 1200, 4800, 0.35, g); }
+  function buzzer(e, t, g, dur) { [180, 270, 360].forEach(f => e.playSweep(t, dur || 0.9, f, f * 0.98, 0.35, g, 'sawtooth')); }
+  function countdown(e, t, g) { [0,0.9,1.8].forEach(d => e.playSweep(t + d, 0.22, 660, 660, 0.65, g, 'triangle')); e.playSweep(t + 2.7, 0.55, 1320, 1320, 0.78, g, 'triangle'); e.playGm('glockenspiel', 88, t + 2.7, 0.55, 0.7, g); }
+  function loopNoise(e, t, g, fLo, fHi, vol, lfoHz, toneHz) {
+    const ctx = e.ctx, src = ctx.createBufferSource();
+    src.buffer = e.noiseBuf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = Math.sqrt(fLo * fHi); bp.Q.value = Math.max(0.5, Math.sqrt(fLo * fHi) / Math.max(80, fHi - fLo));
+    const gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(vol, t + 0.05);
+    src.connect(bp); bp.connect(gain); gain.connect(g); src.start(t);
+    let lfo = null, osc = null;
+    if (lfoHz) { lfo = ctx.createOscillator(); const lg = ctx.createGain(); lfo.frequency.value = lfoHz; lg.gain.value = vol * 0.32; lfo.connect(lg); lg.connect(gain.gain); lfo.start(t); }
+    if (toneHz) { osc = ctx.createOscillator(); const og = ctx.createGain(), lp = ctx.createBiquadFilter(); osc.type = 'sawtooth'; osc.frequency.value = toneHz; lp.type = 'lowpass'; lp.frequency.value = toneHz * 4; og.gain.value = vol * 0.45; osc.connect(lp); lp.connect(og); og.connect(g); osc.start(t); }
+    return {
+      setPitch(mult) { if (osc) osc.frequency.setTargetAtTime(toneHz * mult, ctx.currentTime, 0.04); bp.frequency.setTargetAtTime(Math.sqrt(fLo * fHi) * mult, ctx.currentTime, 0.04); },
+      stop() { const now = ctx.currentTime; gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.linearRampToValueAtTime(0.0001, now + 0.06); try { src.stop(now + 0.08); } catch (_) {} if (lfo) try { lfo.stop(now + 0.08); } catch (_) {} if (osc) try { osc.stop(now + 0.08); } catch (_) {} }
+    };
+  }
+  function loopPulse(e, g, intervalSec, tickFn) {
+    let alive = true;
+    const run = () => { if (!alive) return; tickFn(e, e.ctx.currentTime, g); };
+    run(); const id = setInterval(run, Math.round(intervalSec * 1000));
+    return { stop() { alive = false; clearInterval(id); } };
+  }
+
+  // 1. 殭屍來襲 (ZB: 17)
+  A.registerSFX('ZB-S01', (e, t, g, p) => { e.playNoise(t, 0.6, 120, 950, 0.58, g); e.playSweep(t + 0.15, 0.72, 160 * p, 290 * p, 0.52, g, 'triangle'); e.playSweep(t + 0.55, 0.38, 290 * p, 140 * p, 0.48, g, 'triangle'); });
+  [['a', 0.90], ['b', 1.04], ['c', 1.18]].forEach(([s, m]) => { A.registerSFX('ZB-S02' + s, (e, t, g, p) => { e.playSweep(t, 0.35, 190 * m * p, 280 * m * p, 0.55, g, 'sawtooth'); e.playSweep(t + 0.30, 0.42, 280 * m * p, 145 * m * p, 0.52, g, 'sawtooth'); }); });
+  [['a', 0.94], ['b', 1.03], ['c', 1.14]].forEach(([s, m]) => { A.registerSFX('ZB-S03' + s, (e, t, g, p) => { e.playSweep(t, 0.14, 340 * m * p, 85, 0.85, g, 'triangle'); e.playNoise(t, 0.09, 600, 3800, 0.52, g); }); });
+  A.registerSFX('ZB-S04', (e, t, g, p) => { whoosh(e, t, g, 0.46, 350, 2800, 0.65); e.playSweep(t, 0.42, 260 * p, 1280 * p, 0.52, g); });
+  A.registerSFX('ZB-S05', (e, t, g, p) => { e.playSweep(t, 0.18, 155 * p, 48, 0.78, g); e.playNoise(t, 0.14, 150, 900, 0.42, g); });
+  A.registerSFX('ZB-S06', (e, t, g, p) => { e.playSweep(t, 0.22, 420 * p, 1480 * p, 0.68, g, 'triangle'); boom(e, t + 0.12, g, false, 1.2 * p); });
+  A.registerSFX('ZB-S07', (e, t, g, p) => { e.playSweep(t, 1.35, 320 * p, 920 * p, 0.68, g, 'sawtooth'); e.playNoise(t, 1.4, 220, 3800, 0.65, g); e.playSweep(t, 0.6, 140, 48, 0.75, g); });
+  A.registerSFX('ZB-S08', (e, t, g) => loopNoise(e, t, g, 300, 2400, 0.32, 9.0, 220));
+  A.registerSFX('ZB-S09', (e, t, g, p) => boom(e, t, g, false, p));
+  A.registerSFX('ZB-S10', (e, t, g, p) => { e.playSweep(t, 0.16, 360 * p, 130 * p, 0.75, g, 'triangle'); e.playSweep(t + 0.04, 0.16, 680 * p, 420 * p, 0.42, g); });
+  A.registerSFX('ZB-S11', (e, t, g) => { e.playGm('french_horn', 62, t, 0.22, 0.82, g); e.playGm('french_horn', 69, t + 0.24, 0.75, 0.90, g); e.playGm('taiko_drum', 48, t + 0.24, 0.6, 0.78, g); });
+  A.registerSFX('ZB-S12', (e, t, g, p) => { boom(e, t, g, false, p); [0.06,0.18,0.34,0.52].forEach((d, i) => modal(e, t + d, g, [820 + i * 240, 1750 + i * 310], [0.55, 0.3], 0.22, p)); });
+  A.registerSFX('ZB-S13', (e, t, g, p) => modal(e, t, g, [1976, 3951], [0.65, 0.32], 0.18, p));
+
+  // 2. 罰球大賽 (FT: 8)
+  [['a', 0.96], ['b', 1.05]].forEach(([s, m]) => { A.registerSFX('FT-S01' + s, (e, t, g, p) => { e.playSweep(t, 0.14, 210 * m * p, 72, 0.82, g); e.playNoise(t, 0.05, 350, 1400, 0.35, g); }); });
+  A.registerSFX('FT-S02', (e, t, g) => whoosh(e, t, g, 0.26, 480, 2600, 0.52));
+  A.registerSFX('FT-S03', (e, t, g) => e.playNoise(t, 0.34, 1400, 6800, 0.62, g));
+  A.registerSFX('FT-S04', (e, t, g, p) => modal(e, t, g, [620, 1340, 2480], [0.85, 0.55, 0.3], 0.28, p));
+  A.registerSFX('FT-S05', (e, t, g, p) => { e.playSweep(t, 0.16, 175 * p, 62, 0.82, g); e.playNoise(t, 0.10, 140, 850, 0.45, g); });
+  A.registerSFX('FT-S06', (e, t, g) => buzzer(e, t, g, 0.95));
+  A.registerSFX('FT-S07', (e, t, g) => cheer(e, t, g, 1.4));
+
+  // 3. 夜市 (NM: 12)
+  A.registerSFX('NM-S01', (e, t, g) => whoosh(e, t, g, 0.26, 520, 2800, 0.52));
+  A.registerSFX('NM-S02', (e, t, g, p) => { modal(e, t, g, [2240, 4480], [0.75, 0.4], 0.24, p); sparkle(e, t + 0.08, g, [76, 81, 88], 0.07, 'glockenspiel'); });
+  A.registerSFX('NM-S03', (e, t, g, p) => { [0, 0.11, 0.21].forEach((d, i) => modal(e, t + d, g, [920 - i * 80, 1950], [0.55 - i * 0.12, 0.28], 0.10, p)); });
+  A.registerSFX('NM-S04', (e, t, g, p) => poof(e, t, g, 0.85 * p, 0.65));
+  A.registerSFX('NM-S05', (e, t, g, p) => { sparkle(e, t, g, [72, 76, 79, 84, 88], 0.055, 'glockenspiel'); e.playSweep(t, 0.35, 420 * p, 1480 * p, 0.42, g); });
+  A.registerSFX('NM-S06', (e, t, g, p) => e.playSweep(t, 0.44, 680 * p, 220 * p, 0.68, g, 'triangle'));
+  A.registerSFX('NM-S07', (e, t, g, p) => e.playSweep(t, 0.08, 1650 * p, 680 * p, 0.38, g));
+  [['a', 0.93], ['b', 1.04], ['c', 1.16]].forEach(([s, m]) => { A.registerSFX('NM-S08' + s, (e, t, g, p) => bubble(e, t, g, 420 * m, 1180 * m, 0.08, 0.62, p)); });
+  A.registerSFX('NM-S09', (e, t, g, p) => poof(e, t, g, 1.1 * p, 0.52));
+  A.registerSFX('NM-S10', (e, t, g, p) => { e.playGm('taiko_drum', 48, t, 0.6, 0.85, g); e.playGm('taiko_drum', 48, t + 0.26, 0.7, 0.88, g); modal(e, t + 0.42, g, [160, 260, 410, 680], [0.8, 0.55, 0.35, 0.2], 1.1, p); });
+
+  // 4. 機器人擂台 (RB: 11)
+  A.registerSFX('RB-S01', (e, t, g, p) => { whoosh(e, t, g, 0.18, 420, 2800, 0.55); e.playSweep(t, 0.16, 380 * p, 920 * p, 0.42, g, 'triangle'); });
+  [['a', 0.94], ['b', 1.03], ['c', 1.14]].forEach(([s, m]) => { A.registerSFX('RB-S02' + s, (e, t, g, p) => modal(e, t, g, [920 * m, 1880 * m, 3420 * m], [0.85, 0.55, 0.32], 0.20, p)); });
+  A.registerSFX('RB-S03', (e, t, g, p) => { e.playSweep(t, 0.22, 220 * p, 52, 0.88, g); modal(e, t, g, [680, 1420, 2650, 4200], [0.9, 0.65, 0.4, 0.25], 0.36, p); });
+  A.registerSFX('RB-S04', (e, t, g, p) => { e.playSweep(t, 0.14, 180 * p, 72, 0.78, g); modal(e, t, g, [480, 960], [0.6, 0.3], 0.16, p); });
+  A.registerSFX('RB-S05', (e, t, g, p) => e.playSweep(t, 0.26, 480 * p, 1480 * p, 0.62, g, 'triangle'));
+  A.registerSFX('RB-S06', (e, t, g, p) => { e.playSweep(t, 0.45, 260 * p, 1380 * p, 0.6, g, 'sawtooth'); boom(e, t + 0.42, g, false, p); modal(e, t + 0.42, g, [740, 1520, 2850], [0.85, 0.55, 0.3], 0.45, p); });
+  A.registerSFX('RB-S07', (e, t, g, p) => { e.playSweep(t, 0.32, 190 * p, 44, 0.88, g); [0.12,0.28,0.44,0.62].forEach((d, i) => modal(e, t + d, g, [1120 + i * 240, 2250], [0.55, 0.28], 0.20, p)); });
+  A.registerSFX('RB-S08', (e, t, g, p) => { [0, 0.28].forEach(d => modal(e, t + d, g, [1180, 2360, 3540, 4920], [0.85, 0.55, 0.35, 0.2], 0.65, p)); });
+  A.registerSFX('RB-S09', (e, t, g) => cheer(e, t, g, 1.4));
+
+  // 5. 街頭鬥牛 (SB: 11)
+  [['a', 0.95], ['b', 1.05]].forEach(([s, m]) => { A.registerSFX('SB-S01' + s, (e, t, g, p) => { e.playSweep(t, 0.14, 220 * m * p, 74, 0.82, g); e.playNoise(t, 0.05, 450, 1800, 0.38, g); }); });
+  [['a', 0.96], ['b', 1.08]].forEach(([s, m]) => { A.registerSFX('SB-S02' + s, (e, t, g, p) => e.playSweep(t, 0.16, 2600 * m * p, 3400 * m * p, 0.48, g)); });
+  A.registerSFX('SB-S03', (e, t, g, p) => { e.playNoise(t, 0.42, 2200, 9500, 0.58, g); [0.02,0.09,0.17,0.26].forEach((d, i) => modal(e, t + d, g, [3400 + i * 420, 5800], [0.45, 0.22], 0.12, p)); });
+  A.registerSFX('SB-S04', (e, t, g, p) => modal(e, t, g, [620, 1340, 2480], [0.85, 0.55, 0.3], 0.28, p));
+  A.registerSFX('SB-S05', (e, t, g, p) => { e.playSweep(t, 0.28, 190 * p, 46, 0.90, g); modal(e, t, g, [540, 1180, 2240], [0.85, 0.55, 0.35], 0.55, p); e.playNoise(t + 0.08, 0.45, 2000, 9000, 0.48, g); });
+  A.registerSFX('SB-S06', (e, t, g) => e.playNoise(t, 0.12, 800, 4800, 0.72, g));
+  A.registerSFX('SB-S07', (e, t, g) => whoosh(e, t, g, 0.18, 520, 2600, 0.48));
+  A.registerSFX('SB-S08', (e, t, g) => buzzer(e, t, g, 0.95));
+  A.registerSFX('SB-S09', (e, t, g) => cheer(e, t, g, 1.4));
+
+  // 6. 校園大逃亡 (CU: 13)
+  A.registerSFX('CU-S01', (e, t, g) => sparkle(e, t, g, [76, 81, 84, 88], 0.055, 'glockenspiel'));
+  [['a', 0.94], ['b', 1.04], ['c', 1.15]].forEach(([s, m]) => { A.registerSFX('CU-S02' + s, (e, t, g, p) => { whoosh(e, t, g, 0.26, 420 * m, 2800 * m, 0.62); e.playSweep(t, 0.18, 520 * m * p, 240 * m * p, 0.42, g); }); });
+  A.registerSFX('CU-S03', (e, t, g) => e.playNoise(t, 0.24, 1600, 7800, 0.68, g));
+  A.registerSFX('CU-S04', (e, t, g, p) => { poof(e, t, g, p, 0.68); e.playNoise(t + 0.03, 0.40, 1800, 8800, 0.58, g); });
+  A.registerSFX('CU-S05', (e, t, g, p) => { e.playSweep(t, 0.16, 360 * p, 140 * p, 0.75, g); e.playSweep(t + 0.04, 0.14, 720 * p, 440 * p, 0.42, g); });
+  A.registerSFX('CU-S06', (e, t, g, p) => { whoosh(e, t, g, 0.36, 220, 1800, 0.78); e.playSweep(t, 0.22, 220 * p, 68, 0.65, g); });
+  A.registerSFX('CU-S07', (e, t, g, p) => { whoosh(e, t, g, 0.30, 1200, 6200, 0.68); modal(e, t + 0.04, g, [2400, 4200, 6400], [0.7, 0.45, 0.25], 0.28, p); });
+  A.registerSFX('CU-S08', (e, t, g, p) => { whoosh(e, t, g, 0.36, 650, 3800, 0.65); e.playSweep(t, 0.32, 1380 * p, 420 * p, 0.58, g); });
+  A.registerSFX('CU-S09', (e, t, g, p) => { e.playSweep(t, 0.45, 280 * p, 1280 * p, 0.58, g, 'triangle'); boom(e, t + 0.42, g, true, p); modal(e, t + 0.44, g, [155, 245, 380, 620], [0.85, 0.6, 0.4, 0.22], 1.1, p); });
+  A.registerSFX('CU-S10', (e, t, g, p) => e.playSweep(t, 0.18, 280 * p, 840 * p, 0.62, g));
+  A.registerSFX('CU-S11', (e, t, g) => { [[0,76],[0.28,72],[0.56,74],[0.84,67]].forEach(([d, m]) => e.playGm('celesta', m, t + d, 0.38, 0.85, g)); });
+
+  // 7. 武道快打 (KF: 12)
+  [['a', 0.95], ['b', 1.10]].forEach(([s, m]) => { A.registerSFX('KF-S01' + s, (e, t, g) => whoosh(e, t, g, 0.18, 520 * m, 3200 * m, 0.62)); });
+  [['a', 0.94], ['b', 1.04], ['c', 1.16]].forEach(([s, m]) => { A.registerSFX('KF-S02' + s, (e, t, g, p) => { e.playSweep(t, 0.10, 360 * m * p, 110, 0.78, g, 'triangle'); e.playNoise(t, 0.08, 900, 4800, 0.55, g); }); });
+  A.registerSFX('KF-S03', (e, t, g, p) => { e.playSweep(t, 0.24, 240 * p, 48, 0.92, g); e.playNoise(t, 0.18, 300, 2800, 0.68, g); });
+  A.registerSFX('KF-S04', (e, t, g, p) => e.playSweep(t, 0.12, 190 * p, 75, 0.78, g));
+  A.registerSFX('KF-S05', (e, t, g) => whoosh(e, t, g, 0.26, 750, 3800, 0.62));
+  A.registerSFX('KF-S06', (e, t, g, p) => { e.playSweep(t, 0.40, 280 * p, 1480 * p, 0.62, g, 'sawtooth'); boom(e, t + 0.38, g, false, p); });
+  A.registerSFX('KF-S07', (e, t, g, p) => { e.playSweep(t, 0.28, 165 * p, 42, 0.88, g); e.playNoise(t, 0.22, 120, 950, 0.55, g); });
+  A.registerSFX('KF-S08', (e, t, g) => { e.playGm('trumpet', 72, t, 0.22, 0.78, g); e.playGm('trumpet', 79, t + 0.42, 0.65, 0.88, g); e.playGm('taiko_drum', 48, t + 0.42, 0.5, 0.78, g); });
+  A.registerSFX('KF-S09', (e, t, g, p) => { boom(e, t, g, true, p); [0.22, 0.48, 0.76].forEach((d, i) => e.playSweep(t + d, 0.22, 160, 46, 0.55 - i * 0.15, g)); });
+
+  // 8. 推幣樂園 (PU: 8)
+  A.registerSFX('PU-S01', (e, t, g, p) => { modal(e, t, g, [2200, 4400], [0.7, 0.35], 0.16, p); [0.14,0.26,0.38,0.48].forEach((d, i) => modal(e, t + d, g, [2400 + i * 180], [0.45 - i * 0.08], 0.10, p)); });
+  [['a', 0.94], ['b', 1.03], ['c', 1.14]].forEach(([s, m]) => { A.registerSFX('PU-S02' + s, (e, t, g, p) => modal(e, t, g, [2350 * m, 4700 * m], [0.72, 0.35], 0.18, p)); });
+  A.registerSFX('PU-S03', (e, t, g) => loopNoise(e, t, g, 120, 680, 0.26, 2.0, 72));
+  A.registerSFX('PU-S04', (e, t, g, p) => { for (let i = 0; i < 10; i++) modal(e, t + i * 0.08, g, [(2100 + (i % 4) * 320), 4600], [0.58, 0.28], 0.16, p); });
+  A.registerSFX('PU-S05', (e, t, g, p) => { sparkle(e, t, g, [72,76,79,84,88,91,96,91,96], 0.11, 'glockenspiel'); for (let i = 0; i < 14; i++) modal(e, t + 0.15 + i * 0.11, g, [2200 + (i % 5) * 280], [0.55], 0.18, p); });
+  A.registerSFX('PU-S06', (e, t, g) => { e.playGm('celesta', 79, t, 0.30, 0.85, g); e.playGm('celesta', 84, t + 0.20, 0.50, 0.88, g); });
+
+  // 9. 快樂撈魚機 (FI: 6)
+  A.registerSFX('FI-S01', (e, t, g, p) => { e.playNoise(t, 0.32, 550, 4200, 0.62, g); bubble(e, t + 0.02, g, 240, 720, 0.12, 0.62, p); });
+  A.registerSFX('FI-S02', (e, t, g, p) => { e.playNoise(t, 0.28, 700, 4800, 0.55, g); sparkle(e, t + 0.06, g, [79, 84, 88], 0.075, 'glockenspiel'); });
+  A.registerSFX('FI-S03', (e, t, g, p) => { e.playNoise(t, 0.24, 1800, 7800, 0.65, g); e.playSweep(t + 0.12, 0.34, 580 * p, 240 * p, 0.55, g, 'triangle'); });
+  [['a', 0.94], ['b', 1.12]].forEach(([s, m]) => { A.registerSFX('FI-S04' + s, (e, t, g, p) => { [0, 0.14, 0.28].forEach((d, i) => bubble(e, t + d, g, (380 + i * 90) * m, (1150 + i * 180) * m, 0.08, 0.55, p)); }); });
+  A.registerSFX('FI-S05', (e, t, g) => sparkle(e, t, g, [76, 81, 84, 88, 91, 96], 0.08, 'celesta'));
+
+  // 10. 好好吃小餐館 (RS: 11)
+  [['a', 0.96], ['b', 1.08]].forEach(([s, m]) => { A.registerSFX('RS-S01' + s, (e, t, g, p) => { modal(e, t, g, [420 * m, 980 * m], [0.78, 0.42], 0.07, p); modal(e, t + 0.09, g, [440 * m, 1020 * m], [0.72, 0.38], 0.07, p); }); });
+  A.registerSFX('RS-S02', (e, t, g) => loopNoise(e, t, g, 2400, 11500, 0.32, 4.0));
+  A.registerSFX('RS-S03', (e, t, g) => loopPulse(e, g, 0.14, (en, tm, gn) => { const f = 220 + Math.random() * 220; bubble(en, tm, gn, f, f * 2.1, 0.09, 0.45, 1); }));
+  A.registerSFX('RS-S04', (e, t, g, p) => modal(e, t, g, [1976, 3951, 5926], [0.85, 0.45, 0.22], 0.55, p));
+  A.registerSFX('RS-S05', (e, t, g, p) => modal(e, t, g, [1450, 2950], [0.72, 0.35], 0.14, p));
+  A.registerSFX('RS-S06', (e, t, g, p) => { modal(e, t, g, [2093, 4186], [0.85, 0.45], 0.35, p); modal(e, t + 0.12, g, [2637, 5274], [0.75, 0.38], 0.38, p); });
+  A.registerSFX('RS-S07', (e, t, g) => sparkle(e, t, g, [72, 76, 79, 84], 0.08, 'vibraphone'));
+  A.registerSFX('RS-S08', (e, t, g, p) => e.playSweep(t, 0.52, 580 * p, 260 * p, 0.65, g, 'triangle'));
+  A.registerSFX('RS-S09', (e, t, g, p) => { poof(e, t, g, 0.8 * p, 0.72); e.playSweep(t + 0.18, 0.28, 520, 380, 0.55, g, 'triangle'); });
+  A.registerSFX('RS-S10', (e, t, g, p) => { [0, 0.10, 0.22].forEach((d, i) => modal(e, t + d, g, [2349 + i * 320, 4700], [0.68, 0.32], 0.38, p)); });
+
+  // 11. 賽車場 (RC: 7)
+  A.registerSFX('RC-S01', (e, t, g) => loopNoise(e, t, g, 220, 1800, 0.30, 6.0, 140));
+  A.registerSFX('RC-S02', (e, t, g) => countdown(e, t, g));
+  A.registerSFX('RC-S03', (e, t, g, p) => { whoosh(e, t, g, 0.90, 280, 4200, 0.75); e.playSweep(t, 0.85, 220 * p, 1480 * p, 0.58, g, 'sawtooth'); });
+  A.registerSFX('RC-S04', (e, t, g) => loopNoise(e, t, g, 1600, 5200, 0.32, 8.0));
+  A.registerSFX('RC-S05', (e, t, g, p) => { boom(e, t, g, false, p); modal(e, t, g, [620, 1280], [0.65, 0.35], 0.26, p); });
+  A.registerSFX('RC-S06', (e, t, g) => { e.playGm('glockenspiel', 84, t, 0.28, 0.82, g); e.playGm('glockenspiel', 88, t + 0.18, 0.45, 0.88, g); });
+  A.registerSFX('RC-S07', (e, t, g) => { sparkle(e, t, g, [72, 76, 79, 84, 88], 0.07, 'glockenspiel'); cheer(e, t + 0.15, g, 1.3); });
+
+  // 12. 網球場 (TN: 9)
+  [['a', 0.94], ['b', 1.03], ['c', 1.13]].forEach(([s, m]) => { A.registerSFX('TN-S01' + s, (e, t, g, p) => { e.playSweep(t, 0.14, 340 * m * p, 120, 0.80, g, 'triangle'); e.playNoise(t, 0.08, 600, 3400, 0.48, g); }); });
+  A.registerSFX('TN-S02', (e, t, g, p) => e.playSweep(t, 0.10, 260 * p, 95, 0.65, g));
+  A.registerSFX('TN-S03', (e, t, g, p) => { e.playNoise(t, 0.24, 350, 2200, 0.62, g); e.playSweep(t, 0.16, 180 * p, 70, 0.52, g); });
+  A.registerSFX('TN-S04', (e, t, g) => e.playGm('glockenspiel', 86, t, 0.45, 0.82, g));
+  A.registerSFX('TN-S05', (e, t, g) => { for (let i = 0; i < 12; i++) e.playNoise(t + i * 0.10 + Math.random() * 0.03, 0.07, 1100, 4600, 0.35, g); });
+  A.registerSFX('TN-S06', (e, t, g) => sparkle(e, t, g, [79, 84, 88, 91, 96], 0.06, 'celesta'));
+  A.registerSFX('TN-S07', (e, t, g, p) => { whoosh(e, t, g, 0.65, 450, 4200, 0.68); sparkle(e, t + 0.06, g, [72,76,79,84,88,91,96], 0.065, 'glockenspiel'); });
+
+  // 13. 潑漆大作戰 (PT: 12)
+  [['a', 0.95], ['b', 1.08]].forEach(([s, m]) => { A.registerSFX('PT-S01' + s, (e, t, g, p) => { bubble(e, t, g, 340 * m, 1120 * m, 0.09, 0.62, p); e.playNoise(t, 0.08, 600, 2800, 0.38, g); }); });
+  [['a', 0.92], ['b', 1.03], ['c', 1.15]].forEach(([s, m]) => { A.registerSFX('PT-S02' + s, (e, t, g, p) => { e.playNoise(t, 0.20, 240, 1800, 0.62, g); bubble(e, t + 0.02, g, 240 * m, 580 * m, 0.08, 0.55, p); }); });
+  A.registerSFX('PT-S03', (e, t, g, p) => { e.playSweep(t, 0.26, 360 * p, 1420 * p, 0.65, g); e.playNoise(t + 0.24, 0.24, 400, 2600, 0.68, g); });
+  A.registerSFX('PT-S04', (e, t, g, p) => { e.playNoise(t, 0.34, 380, 3200, 0.72, g); [0.02,0.09,0.16].forEach((d, i) => bubble(e, t + d, g, 280 + i * 90, 740 + i * 140, 0.07, 0.45, p)); });
+  A.registerSFX('PT-S05', (e, t, g) => loopNoise(e, t, g, 300, 1800, 0.32, 5.0));
+  A.registerSFX('PT-S06', (e, t, g, p) => { e.playNoise(t, 0.52, 220, 2400, 0.75, g); bubble(e, t + 0.04, g, 180, 520, 0.14, 0.55, p); bubble(e, t + 0.18, g, 260, 680, 0.12, 0.48, p); });
+  A.registerSFX('PT-S07', (e, t, g, p) => { boom(e, t, g, false, p); e.playNoise(t + 0.05, 0.35, 320, 2200, 0.55, g); });
+  A.registerSFX('PT-S08', (e, t, g, p) => { poof(e, t, g, p, 0.72); e.playSweep(t + 0.08, 0.38, 620 * p, 180 * p, 0.58, g); });
+  A.registerSFX('PT-S09', (e, t, g) => sparkle(e, t, g, [72, 76, 79, 84, 88], 0.065, 'glockenspiel'));
+
+  // 14. 富士山雪地 (SN: 10)
+  A.registerSFX('SN-S01', (e, t, g) => loopNoise(e, t, g, 900, 5200, 0.30, 3.0));
+  A.registerSFX('SN-S02', (e, t, g) => e.playGm('glockenspiel', 88, t, 0.28, 0.85, g));
+  A.registerSFX('SN-S03', (e, t, g, p) => { e.playSweep(t, 0.14, 340 * p, 280 * p, 0.58, g, 'triangle'); e.playSweep(t + 0.15, 0.18, 250 * p, 190 * p, 0.60, g, 'triangle'); });
+  A.registerSFX('SN-S04', (e, t, g, p) => { whoosh(e, t, g, 0.44, 420, 3200, 0.62); e.playSweep(t, 0.38, 320 * p, 1180 * p, 0.45, g); });
+  A.registerSFX('SN-S05', (e, t, g, p) => { e.playSweep(t, 0.14, 140 * p, 52, 0.70, g); e.playNoise(t, 0.22, 600, 3800, 0.52, g); });
+  A.registerSFX('SN-S06', (e, t, g) => whoosh(e, t, g, 0.18, 650, 3200, 0.55));
+  [['a', 0.94], ['b', 1.08]].forEach(([s, m]) => { A.registerSFX('SN-S07' + s, (e, t, g, p) => { poof(e, t, g, m * p, 0.65); e.playNoise(t, 0.22, 1200, 6200, 0.55, g); }); });
+  A.registerSFX('SN-S08', (e, t, g) => { [0, 0.14].forEach(d => e.playNoise(t + d, 0.16, 1400, 5800, 0.55, g)); });
+  A.registerSFX('SN-S09', (e, t, g) => countdown(e, t, g));
+
+  // 15. 沙漠 (DS: 3)
+  A.registerSFX('DS-S01', (e, t, g) => loopNoise(e, t, g, 60, 420, 0.34, 14.0, 58));
+  A.registerSFX('DS-S02', (e, t, g) => loopNoise(e, t, g, 800, 4600, 0.28, 4.0));
+  A.registerSFX('DS-S03', (e, t, g, p) => { e.playSweep(t, 0.35, 195 * p, 135 * p, 0.65, g, 'sawtooth'); e.playSweep(t + 0.38, 0.14, 140 * p, 65, 0.55, g); e.playSweep(t + 0.56, 0.14, 135 * p, 62, 0.55, g); });
+
+  // 16. 彩虹樂園 (PK: 13)
+  A.registerSFX('PK-S01', (e, t, g) => loopPulse(e, g, 0.22, (en, tm, gn) => modal(en, tm, gn, [1120, 2340], [0.62, 0.32], 0.06, 1)));
+  A.registerSFX('PK-S02', (e, t, g) => loopNoise(e, t, g, 180, 2600, 0.38, 6.0, 95));
+  A.registerSFX('PK-S03', (e, t, g, p) => { e.playNoise(t, 1.1, 350, 5200, 0.78, g); e.playSweep(t, 0.28, 180 * p, 52, 0.75, g); for (let i = 0; i < 4; i++) bubble(e, t + 0.1 + i * 0.15, g, 320 + i * 70, 960 + i * 120, 0.09, 0.42, p); });
+  A.registerSFX('PK-S04', (e, t, g, p) => { e.playNoise(t, 1.35, 60, 1200, 0.75, g); boom(e, t + 0.25, g, true, p); });
+  A.registerSFX('PK-S05', (e, t, g, p) => { modal(e, t, g, [540, 1180], [0.75, 0.42], 0.22, p); e.playSweep(t + 0.25, 0.95, 420 * p, 780 * p, 0.48, g, 'sawtooth'); });
+  A.registerSFX('PK-S06', (e, t, g) => loopNoise(e, t, g, 650, 4200, 0.30, 3.0));
+  A.registerSFX('PK-S07', (e, t, g, p) => { e.playSweep(t, 0.45, 220 * p, 340 * p, 0.55, g, 'sawtooth'); e.playSweep(t + 0.45, 0.48, 340 * p, 190 * p, 0.55, g, 'sawtooth'); });
+  [['a', 0.95], ['b', 1.08]].forEach(([s, m]) => { A.registerSFX('PK-S08' + s, (e, t, g, p) => { e.playSweep(t, 0.20, 240 * m * p, 62, 0.85, g); bubble(e, t + 0.02, g, 190 * m, 440 * m, 0.08, 0.42, p); }); });
+  A.registerSFX('PK-S09', (e, t, g) => loopNoise(e, t, g, 320, 1900, 0.32, 4.5));
+  A.registerSFX('PK-S10', (e, t, g) => e.playNoise(t, 0.36, 1400, 6800, 0.58, g));
+  A.registerSFX('PK-S11', (e, t, g, p) => { e.playSweep(t, 0.65, 380 * p, 1850 * p, 0.52, g); boom(e, t + 0.65, g, false, p); sparkle(e, t + 0.72, g, [84, 88, 91, 96], 0.07, 'glockenspiel'); });
+  A.registerSFX('PK-S12', (e, t, g, p) => { modal(e, t, g, [2200, 4800], [0.75, 0.4], 0.06, p); e.playNoise(t + 0.04, 0.09, 2400, 9500, 0.48, g); });
+
+  // 17. 直排輪與跳台公園 (RL: 5)
+  A.registerSFX('RL-S01', (e, t, g) => loopNoise(e, t, g, 140, 1200, 0.28, 7.0));
+  A.registerSFX('RL-S02', (e, t, g) => e.playNoise(t, 0.44, 1600, 6200, 0.62, g));
+  A.registerSFX('RL-S03', (e, t, g, p) => { whoosh(e, t, g, 0.26, 480, 2800, 0.55); e.playSweep(t, 0.22, 320 * p, 920 * p, 0.48, g); });
+  A.registerSFX('RL-S04', (e, t, g, p) => { e.playSweep(t, 0.14, 210 * p, 68, 0.80, g); modal(e, t, g, [920, 1950], [0.55, 0.28], 0.10, p); });
+  A.registerSFX('RL-S05', (e, t, g) => sparkle(e, t, g, [76, 81, 84, 88, 91], 0.055, 'glockenspiel'));
+
+  // 18. 其他小地方 (MI: 6)
+  [['a', 0.95], ['b', 1.08]].forEach(([s, m]) => { A.registerSFX('MI-S01' + s, (e, t, g, p) => e.playSweep(t, 0.34, 160 * m * p, 620 * m * p, 0.78, g)); });
+  A.registerSFX('MI-S02', (e, t, g) => { e.playNoise(t, 1.1, 160, 1800, 0.72, g); e.playSweep(t, 0.9, 120, 165, 0.35, g); });
+  A.registerSFX('MI-S03', (e, t, g, p) => { modal(e, t, g, [420, 880, 1640], [0.78, 0.48, 0.28], 0.28, p); modal(e, t + 0.26, g, [340, 740], [0.72, 0.4], 0.36, p); });
+  A.registerSFX('MI-S04', (e, t, g) => loopNoise(e, t, g, 420, 2600, 0.28, 12.0, 210));
+  A.registerSFX('MI-S05', (e, t, g, p) => { e.playSweep(t, 0.16, 220 * p, 58, 0.85, g); modal(e, t, g, [780, 1620], [0.5, 0.25], 0.12, p); });
+})(typeof window !== 'undefined' ? window : globalThis);
+/**
+ * MusicBox Data — 10 首《天堂》奇幻管弦樂 ＆《仙劍》東方仙俠原創音樂盒曲目
+ * 全部採用專案既有 home-explorer/gm/ 真實樂器音色，100% 原創旋律，無縫循環。
+ */
+(function (global) {
+  'use strict';
+  const A = global.GameAudio;
+  if (!A) throw new Error('Please load game-audio-engine.js before musicbox-data.js');
+
+  const gm = (ev, i, n, b, d, v, p, r) => ev.push({ t:'gm', i, n, b, d, v, p:p||0, r:r });
+  const perc = (ev, i, b, v, p) => ev.push({ t:'perc', i, b, v, p:p||0 });
+  const chord = (ev, i, ns, b, d, v, p, strum) => ns.forEach((n, k) => gm(ev, i, n, b + k * (strum || 0), d - k * (strum || 0), v, p));
+
+  // =========================================================================
+  // 一、《天堂》中世紀奇幻懷舊系（MB-01 ~ MB-05）
+  // =========================================================================
+
+  // MB-01: 晨霧海港 — G major, 4/4, 78 BPM, 24 bars (約 74 秒)
+  A.registerMusic('MB-01', {
+    name: '晨霧海港', series: '天堂奇幻系', mood: '海風、晨曦、寧靜懷舊',
+    timeSig: '4/4', bpm: 78, bars: 24, beatsPerBar: 4, loop: true, reverb: 0.38,
+    build() {
+      const ev = [];
+      const pA = [
+        [43,[55,59,62],[43,50,55,59,62,67,62,59]], [40,[52,55,59],[40,47,52,55,59,64,59,55]],
+        [48,[60,64,67],[48,55,60,64,67,72,67,64]], [50,[57,62,66],[50,57,62,66,69,74,69,66]],
+        [47,[59,62,66],[47,54,59,62,66,71,66,62]], [40,[52,55,59],[40,47,52,55,59,64,59,55]],
+        [45,[57,60,64],[45,52,57,60,64,69,64,60]], [50,[57,62,66],[50,57,62,66,69,74,69,62]]
+      ];
+      const pB = [
+        [48,[60,64,67],[48,55,60,64,67,72,67,64]], [50,[57,62,66],[50,57,62,66,69,74,69,66]],
+        [47,[59,62,66],[47,54,59,62,66,71,66,62]], [40,[52,55,59],[40,47,52,55,59,64,59,55]],
+        [48,[60,64,67],[48,55,60,64,67,72,67,64]], [43,[55,59,62],[43,50,55,59,62,67,62,59]],
+        [45,[57,60,64],[45,52,57,60,64,69,64,60]], [50,[57,62,66],[50,57,62,66,69,74,69,66]]
+      ];
+      const prog = pA.concat(pB, pA);
+      const mA = [[0,71,1.5],[1.5,74,.5],[2,79,1.5],[3.5,78,.5],[4,76,1.5],[5.5,74,.5],[6,71,2],[8,72,1.5],[9.5,76,.5],[10,79,1.5],[11.5,76,.5],[12,74,3.5],[16,74,1.5],[17.5,78,.5],[18,79,1.5],[19.5,76,.5],[20,71,1.5],[21.5,74,.5],[22,76,2],[24,72,1.5],[25.5,74,.5],[26,76,1.5],[27.5,72,.5],[28,74,3.5]];
+      const mB = [[0,76,1.5],[1.5,79,.5],[2,84,2],[4,83,1.5],[5.5,81,.5],[6,78,2],[8,79,1.5],[9.5,78,.5],[10,74,2],[12,76,1.5],[13.5,74,.5],[14,71,2],[16,72,1.5],[17.5,76,.5],[18,79,2],[20,78,1.5],[21.5,74,.5],[22,71,2],[24,72,1],[25,74,1],[26,76,1],[27,79,1],[28,78,2.5],[30.5,74,1.5]];
+      prog.forEach(([bass, ch, arp], bar) => {
+        const b0 = bar * 4, sec = Math.floor(bar / 8);
+        gm(ev, 'cello', bass, b0, 3.8, 0.54, -0.25);
+        arp.forEach((n, i) => gm(ev, 'orchestral_harp', n, b0 + i * 0.5, 1.1, 0.46, -0.3 + (i % 4) * 0.2));
+        if (sec >= 1) chord(ev, 'string_ensemble_1', ch, b0, 3.85, sec === 1 ? 0.36 : 0.32, 0.25);
+      });
+      [[0, mA, 'flute'], [32, mB, 'oboe'], [64, mA, 'flute']].forEach(([base, mel, inst], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, inst, m, base + o, d, 0.72, idx === 1 ? -0.15 : 0.15);
+        if (idx === 2) gm(ev, 'violin', m, base + o, d, 0.45, -0.22);
+      }));
+      return ev;
+    }
+  });
+
+  // MB-02: 古堡微光 — D minor, 4/4, 74 BPM, 24 bars (約 78 秒)
+  A.registerMusic('MB-02', {
+    name: '古堡微光', series: '天堂奇幻系', mood: '莊嚴王城、史詩、微帶懷舊哀愁',
+    timeSig: '4/4', bpm: 74, bars: 24, beatsPerBar: 4, loop: true, reverb: 0.44,
+    build() {
+      const ev = [];
+      const pA = [
+        [38,[50,57,62,65]], [46,[53,58,62,65]], [48,[55,60,64,67]], [45,[52,57,60,64]],
+        [43,[55,58,62,67]], [38,[50,57,62,65]], [46,[53,58,62,65]], [45,[52,57,61,64]]
+      ];
+      const pB = [
+        [46,[58,62,65,69]], [48,[60,64,67,72]], [41,[57,60,65,69]], [38,[57,62,65,69]],
+        [43,[55,58,62,67]], [45,[57,61,64,69]], [38,[57,62,65,69]], [45,[57,61,64,69]]
+      ];
+      const prog = pA.concat(pB, pA);
+      const mA = [[0,62,1.5],[1.5,65,.5],[2,69,2],[4,70,1.5],[5.5,69,.5],[6,65,2],[8,67,1.5],[9.5,64,.5],[10,60,2],[12,64,2.5],[14.5,62,1.5],[16,67,1.5],[17.5,69,.5],[18,70,2],[20,69,1.5],[21.5,65,.5],[22,62,2],[24,65,1.5],[25.5,62,.5],[26,64,2],[28,61,2.5],[30.5,64,1.5]];
+      const mB = [[0,74,1.5],[1.5,77,.5],[2,81,2],[4,79,1.5],[5.5,76,.5],[6,72,2],[8,77,1.5],[9.5,76,.5],[10,72,2],[12,74,3.5],[16,74,1.5],[17.5,77,.5],[18,79,2],[20,76,1.5],[21.5,73,.5],[22,69,2],[24,74,2],[26,77,2],[28,76,2.5],[30.5,73,1.5]];
+      prog.forEach(([bass, ch], bar) => {
+        const b0 = bar * 4, sec = Math.floor(bar / 8);
+        gm(ev, 'cello', bass, b0, 3.85, 0.58, -0.22);
+        // 鋼琴緩慢琶音分解和弦
+        [ch[0], ch[1], ch[2], ch[3], ch[2], ch[1], ch[2], ch[3]].forEach((n, i) => gm(ev, 'acoustic_grand_piano', n, b0 + i * 0.5, 1.2, 0.44, -0.18 + (i % 4) * 0.1));
+        chord(ev, 'string_ensemble_1', ch, b0, 3.9, sec === 1 ? 0.42 : 0.30, 0.22);
+        if (sec >= 1) chord(ev, 'choir_aahs', ch.slice(1), b0, 3.9, sec === 1 ? 0.34 : 0.26, 0);
+      });
+      mA.forEach(([o, m, d]) => gm(ev, 'cello', m, o, d, 0.78, -0.1));
+      mB.forEach(([o, m, d]) => { gm(ev, 'violin', m, 32 + o, d, 0.76, 0.15); gm(ev, 'french_horn', m - 12, 32 + o, d, 0.46, -0.18); });
+      mA.forEach(([o, m, d]) => { gm(ev, 'violin', m + 12, 64 + o, d, 0.68, 0.15); gm(ev, 'oboe', m, 64 + o, d, 0.48, -0.15); });
+      return ev;
+    }
+  });
+
+  // MB-03: 石板市集 — C major, 3/4 圓舞曲, 108 BPM, 32 bars (約 53 秒)
+  A.registerMusic('MB-03', {
+    name: '石板市集', series: '天堂奇幻系', mood: '中世紀城鎮、優雅圓舞曲、繁華熱鬧',
+    timeSig: '3/4', bpm: 108, bars: 32, beatsPerBar: 3, loop: true, reverb: 0.26,
+    build() {
+      const ev = [];
+      const pA = [
+        [48,[60,64,67]], [43,[59,62,67]], [45,[60,64,69]], [40,[59,64,67]],
+        [41,[60,65,69]], [48,[60,64,67]], [38,[62,65,69]], [43,[59,62,67]]
+      ];
+      const pB = [
+        [41,[60,65,69]], [43,[59,62,67]], [48,[60,64,67]], [45,[60,64,69]],
+        [38,[62,65,69]], [43,[59,62,67]], [48,[60,64,67]], [43,[59,62,67]]
+      ];
+      const prog = pA.concat(pA, pB, pA);
+      // 8-bar 3/4 waltz phrases (24 beats each)
+      const wA = [[0,72,1],[1,76,1],[2,79,1],[3,74,2],[5,71,1],[6,72,1],[7,76,1],[8,81,1],[9,79,2],[11,76,1],[12,77,1],[13,81,1],[14,77,1],[15,76,2],[17,72,1],[18,74,1],[19,77,1],[20,74,1],[21,71,2],[23,74,1]];
+      const wB = [[0,81,1.5],[1.5,84,.5],[2,81,1],[3,79,2],[5,74,1],[6,76,1],[7,79,1],[8,84,1],[9,81,2],[11,76,1],[12,74,1],[13,77,1],[14,81,1],[15,79,2],[17,74,1],[18,76,1.5],[19.5,79,.5],[20,84,1],[21,79,2],[23,74,1]];
+      prog.forEach(([bass, ch], bar) => {
+        const b0 = bar * 3;
+        gm(ev, 'pizzicato_strings', bass, b0, 0.85, 0.68, -0.2);
+        chord(ev, 'harpsichord', ch, b0 + 1, 0.75, 0.44, 0.24);
+        chord(ev, 'harpsichord', ch, b0 + 2, 0.75, 0.40, 0.24);
+        chord(ev, 'acoustic_guitar_nylon', ch, b0, 0.9, 0.42, -0.25, 0.03);
+        perc(ev, 'tambourine', b0 + 1, 0.36, 0.3); perc(ev, 'tambourine', b0 + 2, 0.32, 0.3);
+      });
+      [[0, wA, 'recorder'], [24, wA, 'flute'], [48, wB, 'flute'], [72, wA, 'recorder']].forEach(([base, mel, inst], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, inst, m, base + o, d * 0.92, 0.72, -0.1);
+        if (idx >= 2) gm(ev, 'violin', m, base + o, d * 0.9, 0.42, 0.22);
+      }));
+      return ev;
+    }
+  });
+
+  // MB-04: 月光精靈林 — E minor / G major, 6/8 船歌, 164 (8分音符BPM), 24 bars (約 53 秒)
+  A.registerMusic('MB-04', {
+    name: '月光精靈林', series: '天堂奇幻系', mood: '精靈森林、水晶空靈、夜色夢幻',
+    timeSig: '6/8', bpm: 164, bars: 24, beatsPerBar: 6, loop: true, reverb: 0.46,
+    build() {
+      const ev = [];
+      const pA = [
+        [40,[52,55,59],[52,59,64,67,64,59]], [48,[60,64,67],[48,55,60,64,60,55]],
+        [43,[55,59,62],[43,50,55,59,55,50]], [50,[57,62,66],[50,57,62,66,62,57]],
+        [40,[52,55,59],[52,59,64,67,64,59]], [45,[57,60,64],[45,52,57,60,57,52]],
+        [48,[60,64,67],[48,55,60,64,60,55]], [47,[59,63,66],[47,54,59,63,59,54]]
+      ];
+      const pB = [
+        [48,[60,64,67],[48,55,60,64,67,64]], [50,[57,62,66],[50,57,62,66,69,66]],
+        [43,[55,59,62],[43,50,55,59,62,59]], [40,[52,55,59],[40,47,52,55,59,55]],
+        [45,[57,60,64],[45,52,57,60,64,60]], [48,[60,64,67],[48,55,60,64,67,64]],
+        [47,[59,62,66],[47,54,59,62,66,62]], [47,[59,63,66],[47,54,59,63,66,63]]
+      ];
+      const prog = pA.concat(pB, pA);
+      // 8 bars * 6 beats = 48 beats per phrase
+      const eA = [[0,71,3],[3,74,2],[5,76,1],[6,79,3],[9,76,3],[12,74,3],[15,71,2],[17,74,1],[18,78,5],[24,76,3],[27,79,2],[29,83,1],[30,81,3],[33,76,3],[36,79,3],[39,76,2],[41,72,1],[42,75,5]];
+      const eB = [[0,79,3],[3,81,2],[5,83,1],[6,81,3],[9,78,3],[12,79,3],[15,74,2],[17,71,1],[18,76,5],[24,76,2],[26,79,1],[27,81,3],[30,79,2],[32,76,1],[33,72,3],[36,74,3],[39,78,3],[42,75,5]];
+      prog.forEach(([bass, ch, arp], bar) => {
+        const b0 = bar * 6, sec = Math.floor(bar / 8);
+        gm(ev, 'cello', bass, b0, 5.6, 0.46, -0.25);
+        arp.forEach((n, i) => gm(ev, 'orchestral_harp', n, b0 + i, 1.8, 0.46, -0.3 + (i % 3) * 0.28));
+        if (bar % 2 === 0) gm(ev, 'celesta', ch[2] + 12, b0, 2.5, 0.44, 0.35);
+        if (sec >= 1) chord(ev, 'string_ensemble_1', ch, b0, 5.7, 0.28, 0.2);
+      });
+      [[0, eA, 'pan_flute'], [48, eB, 'flute'], [96, eA, 'pan_flute']].forEach(([base, mel, inst], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, inst, m, base + o, d, 0.72, -0.12);
+        if (idx === 2) gm(ev, 'music_box', m + 12, base + o, d, 0.36, 0.28);
+      }));
+      return ev;
+    }
+  });
+
+  // MB-05: 誓約遠征 — C minor, 4/4, 118 BPM, 24 bars (約 49 秒)
+  A.registerMusic('MB-05', {
+    name: '誓約遠征', series: '天堂奇幻系', mood: '攻城騎士團、壯闊榮耀、熱血典雅',
+    timeSig: '4/4', bpm: 118, bars: 24, beatsPerBar: 4, loop: true, reverb: 0.34,
+    build() {
+      const ev = [];
+      const pA = [[36,[48,55,60]],[36,[48,55,60]],[44,[56,60,63]],[46,[58,62,65]],[36,[48,55,60]],[41,[53,56,60]],[44,[56,60,63]],[43,[55,59,62]]];
+      const pB = [[44,[56,60,63]],[46,[58,62,65]],[48,[60,63,67]],[43,[55,58,62]],[41,[53,56,60]],[44,[56,60,63]],[43,[55,59,62]],[43,[55,59,62]]];
+      const prog = pA.concat(pB, pA);
+      const hA = [[0,60,1.5],[1.5,63,.5],[2,67,1.5],[3.5,65,.5],[4,63,1],[5,62,1],[6,60,2],[8,63,1.5],[9.5,67,.5],[10,68,2],[12,65,1.5],[13.5,68,.5],[14,70,2],[16,72,1.5],[17.5,70,.5],[18,67,2],[20,68,1.5],[21.5,67,.5],[22,65,2],[24,68,1.5],[25.5,67,.5],[26,65,1.5],[27.5,63,.5],[28,62,2.5],[30.5,67,1.5]];
+      const hB = [[0,68,2],[2,70,2],[4,72,2],[6,70,2],[8,67,1.5],[9.5,65,.5],[10,63,2],[12,62,2],[14,67,2],[16,68,1.5],[17.5,70,.5],[18,72,2],[20,75,2],[22,72,2],[24,71,2],[26,67,2],[28,71,2],[30,67,2]];
+      prog.forEach(([bass, ch], bar) => {
+        const b0 = bar * 4, sec = Math.floor(bar / 8);
+        for (let i = 0; i < 8; i++) gm(ev, 'pizzicato_strings', i % 2 ? ch[1] : ch[0], b0 + i * 0.5, 0.3, i % 2 ? 0.42 : 0.58, -0.3);
+        gm(ev, 'cello', bass, b0, 3.8, 0.65, -0.18);
+        gm(ev, 'timpani', bass, b0, 0.8, 0.72, -0.2);
+        if (bar % 2 === 1) gm(ev, 'timpani', bass, b0 + 2.5, 0.7, 0.60, 0.2);
+        chord(ev, 'string_ensemble_1', ch.map(n => n + 12), b0, 3.85, 0.34, 0.25);
+        if (sec >= 1) chord(ev, 'choir_aahs', ch.map(n => n + 12), b0, 3.85, 0.36, 0);
+      });
+      [[0, hA], [32, hB], [64, hA]].forEach(([base, mel], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, 'french_horn', m, base + o, d * 0.92, 0.74, -0.12);
+        if (idx >= 1) gm(ev, 'trumpet', m + 12, base + o, d * 0.88, 0.50, 0.18);
+      }));
+      return ev;
+    }
+  });
+
+  // =========================================================================
+  // 二、《仙劍》東方仙俠唯美系（MB-06 ~ MB-10）
+  // =========================================================================
+
+  // MB-06: 雲夢仙島 — D 五聲宮調, 4/4, 72 BPM, 24 bars (約 80 秒)
+  A.registerMusic('MB-06', {
+    name: '雲夢仙島', series: '仙劍仙俠系', mood: '仙靈島桃花、雲霧空靈、清透脫俗',
+    timeSig: '4/4', bpm: 72, bars: 24, beatsPerBar: 4, loop: true, reverb: 0.46,
+    build() {
+      const ev = [];
+      // D major pentatonic: D(62), E(64), F#(66), A(69), B(71)
+      const pA = [
+        [38,[62,66,69],[50,57,62,64,66,69,66,64]], [47,[59,62,66],[47,54,59,62,66,71,66,62]],
+        [43,[55,59,62],[43,50,55,59,62,66,62,59]], [45,[57,62,64],[45,52,57,62,64,69,64,62]],
+        [38,[62,66,69],[50,57,62,66,69,74,69,66]], [40,[52,59,64],[40,47,52,59,64,66,64,59]],
+        [43,[55,59,62],[43,50,55,59,62,69,62,59]], [45,[57,62,64],[45,52,57,62,64,69,64,57]]
+      ];
+      const pB = [
+        [43,[55,59,62],[43,50,55,59,62,69,62,59]], [45,[57,62,64],[45,52,57,62,64,69,64,62]],
+        [47,[59,62,66],[47,54,59,62,66,71,66,62]], [38,[62,66,69],[50,57,62,66,69,74,69,66]],
+        [40,[52,59,64],[40,47,52,59,64,71,64,59]], [43,[55,59,62],[43,50,55,59,62,69,62,59]],
+        [45,[57,62,64],[45,52,57,62,64,69,64,62]], [45,[57,62,64],[45,52,57,62,64,69,66,64]]
+      ];
+      const prog = pA.concat(pB, pA);
+      const mA = [[0,69,1.5],[1.5,71,.5],[2,74,2],[4,78,1.5],[5.5,76,.5],[6,74,2],[8,71,1.5],[9.5,69,.5],[10,66,2],[12,69,3.5],[16,74,1.5],[17.5,76,.5],[18,78,2],[20,76,1.5],[21.5,74,.5],[22,71,2],[24,69,1.5],[25.5,71,.5],[26,74,2],[28,76,3.5]];
+      const mB = [[0,78,1.5],[1.5,81,.5],[2,83,2],[4,81,1.5],[5.5,78,.5],[6,76,2],[8,74,1.5],[9.5,76,.5],[10,78,2],[12,81,3.5],[16,76,1.5],[17.5,78,.5],[18,81,2],[20,78,1.5],[21.5,74,.5],[22,71,2],[24,74,1.5],[25.5,76,.5],[26,78,2],[28,76,2.5],[30.5,74,1.5]];
+      prog.forEach(([bass, ch, arp], bar) => {
+        const b0 = bar * 4, sec = Math.floor(bar / 8);
+        gm(ev, 'cello', bass, b0, 3.85, 0.48, -0.25);
+        arp.forEach((n, i) => gm(ev, 'orchestral_harp', n, b0 + i * 0.5, 1.3, 0.48, -0.3 + (i % 4) * 0.2));
+        if (bar % 2 === 0) gm(ev, 'celesta', ch[2] + 12, b0, 2.2, 0.40, 0.32);
+        if (sec >= 1) chord(ev, 'string_ensemble_1', ch, b0, 3.85, 0.32, 0.22);
+      });
+      [[0, mA, 'flute'], [32, mB, 'shakuhachi'], [64, mA, 'flute']].forEach(([base, mel, inst], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, inst, m, base + o, d, 0.72, idx === 1 ? -0.14 : 0.14);
+        if (idx === 2) gm(ev, 'dulcimer', m, base + o, d * 0.8, 0.38, -0.25);
+      }));
+      return ev;
+    }
+  });
+
+  // MB-07: 落花成箋 — A 小調五聲, 4/4, 68 BPM, 24 bars (約 85 秒，最催淚深情抒情曲)
+  A.registerMusic('MB-07', {
+    name: '落花成箋', series: '仙劍仙俠系', mood: '古典抒情、深情繾綣、落花思念',
+    timeSig: '4/4', bpm: 68, bars: 24, beatsPerBar: 4, loop: true, reverb: 0.46,
+    build() {
+      const ev = [];
+      // A minor pentatonic: A(69), C(72), D(74), E(76), G(79)
+      const pA = [
+        [45,[57,60,64],[45,52,57,60,64,69,64,60]], [41,[53,57,60],[41,48,53,57,60,65,60,57]],
+        [48,[60,64,67],[48,55,60,64,67,72,67,64]], [43,[55,59,62],[43,50,55,59,62,67,62,59]],
+        [38,[57,62,65],[38,45,50,57,62,65,62,57]], [45,[57,60,64],[45,52,57,60,64,69,64,60]],
+        [41,[53,57,60],[41,48,53,57,60,65,60,57]], [40,[52,59,64],[40,47,52,59,64,67,64,59]]
+      ];
+      const pB = [
+        [41,[53,57,60],[41,48,53,57,60,69,60,57]], [43,[55,59,62],[43,50,55,59,62,71,62,59]],
+        [40,[52,55,59],[40,47,52,55,59,67,59,55]], [45,[57,60,64],[45,52,57,60,64,72,64,60]],
+        [38,[57,62,65],[38,45,50,57,62,69,62,57]], [43,[55,59,62],[43,50,55,59,62,67,62,59]],
+        [45,[57,60,64],[45,52,57,60,64,69,64,60]], [40,[52,59,64],[40,47,52,59,64,67,64,59]]
+      ];
+      const prog = pA.concat(pB, pA);
+      const mA = [[0,69,1.5],[1.5,72,.5],[2,76,2],[4,74,1.5],[5.5,72,.5],[6,69,2],[8,72,1.5],[9.5,76,.5],[10,79,2],[12,74,3.5],[16,74,1.5],[17.5,76,.5],[18,79,2],[20,76,1.5],[21.5,72,.5],[22,69,2],[24,72,1.5],[25.5,69,.5],[26,67,2],[28,64,3.5]];
+      const mB = [[0,76,1.5],[1.5,79,.5],[2,81,2],[4,79,1.5],[5.5,76,.5],[6,74,2],[8,76,1.5],[9.5,74,.5],[10,71,2],[12,72,3.5],[16,74,1.5],[17.5,76,.5],[18,81,2],[20,79,1.5],[21.5,76,.5],[22,74,2],[24,72,1.5],[25.5,74,.5],[26,76,2],[28,76,2.5],[30.5,74,1.5]];
+      prog.forEach(([bass, ch, arp], bar) => {
+        const b0 = bar * 4, sec = Math.floor(bar / 8);
+        gm(ev, 'cello', bass, b0, 3.85, 0.54, -0.22);
+        arp.forEach((n, i) => gm(ev, 'acoustic_grand_piano', n, b0 + i * 0.5, 1.4, 0.44, -0.2 + (i % 4) * 0.12));
+        if (sec >= 1) chord(ev, 'string_ensemble_1', ch, b0, 3.9, sec === 1 ? 0.42 : 0.36, 0.22);
+        if (bar % 2 === 0) gm(ev, 'dulcimer', ch[2] + 12, b0 + 1.5, 1.5, 0.38, 0.3);
+      });
+      mA.forEach(([o, m, d]) => gm(ev, 'violin', m, o, d, 0.76, 0.14));
+      mB.forEach(([o, m, d]) => { gm(ev, 'violin', m, 32 + o, d, 0.78, 0.16); gm(ev, 'cello', m - 12, 32 + o, d, 0.56, -0.18); });
+      mA.forEach(([o, m, d]) => { gm(ev, 'violin', m, 64 + o, d, 0.74, 0.14); gm(ev, 'flute', m + 12, 64 + o, d, 0.44, -0.2); });
+      return ev;
+    }
+  });
+
+  // MB-08: 青石客棧 — G 五聲, 4/4, 104 BPM, 24 bars (約 55 秒)
+  A.registerMusic('MB-08', {
+    name: '青石客棧', series: '仙劍仙俠系', mood: '江南小鎮、悠閒俏皮、市井煙火',
+    timeSig: '4/4', bpm: 104, bars: 24, beatsPerBar: 4, loop: true, reverb: 0.24,
+    build() {
+      const ev = [];
+      const pA = [[43,[55,59,62]],[40,[52,55,59]],[48,[60,64,67]],[50,[57,62,67]],[43,[55,59,62]],[45,[57,60,64]],[48,[60,64,67]],[50,[57,62,67]]];
+      const pB = [[48,[60,64,67]],[43,[55,59,62]],[45,[57,60,64]],[50,[57,62,67]],[40,[52,55,59]],[48,[60,64,67]],[45,[57,60,64]],[50,[57,62,67]]];
+      const prog = pA.concat(pB, pA);
+      // G major pentatonic: G(67), A(69), B(71), D(74), E(76)
+      const mA = [[0,74,.5],[.5,76,.5],[1,79,.75],[1.75,76,.25],[2,74,1],[3,71,1],[4,71,.5],[4.5,74,.5],[5,76,1.5],[6.5,74,1.5],[8,76,.5],[8.5,79,.5],[9,81,1],[10,79,1],[11,76,1],[12,74,2.5],[14.5,71,1.5],[16,74,.5],[16.5,76,.5],[17,79,.5],[17.5,81,.5],[18,83,1.5],[19.5,81,.5],[20,79,1],[21,76,1],[22,74,2],[24,76,.5],[24.5,79,.5],[25,76,1],[26,74,1],[27,71,1],[28,74,3]];
+      const mB = [[0,79,1],[1,81,.5],[1.5,83,1.5],[3,79,1],[4,76,1],[5,79,1],[6,74,2],[8,76,.5],[8.5,79,.5],[9,81,1.5],[10.5,79,.5],[11,76,1],[12,74,3],[16,71,.5],[16.5,74,.5],[17,76,1.5],[18.5,79,.5],[19,76,1],[20,79,1],[21,81,1],[22,83,2],[24,81,1],[25,79,1],[26,76,1],[27,74,1],[28,76,2.5],[30.5,74,1.5]];
+      prog.forEach(([bass, ch], bar) => {
+        const b0 = bar * 4;
+        gm(ev, 'pizzicato_strings', bass, b0, 0.8, 0.65, -0.2); gm(ev, 'pizzicato_strings', bass + 7, b0 + 2, 0.8, 0.58, -0.2);
+        [0.5, 1.5, 2.5, 3.5].forEach((o, i) => gm(ev, 'dulcimer', ch[i % 3] + 12, b0 + o, 0.45, 0.48, 0.26));
+        perc(ev, 'woodblock', b0 + 1, 0.44, 0.3); perc(ev, 'woodblock', b0 + 3, 0.40, -0.3);
+      });
+      [[0, mA, 'flute'], [32, mB, 'recorder'], [64, mA, 'flute']].forEach(([base, mel, inst], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, inst, m, base + o, d * 0.9, 0.72, -0.1);
+        if (idx === 2) gm(ev, 'dulcimer', m, base + o, d * 0.75, 0.46, 0.22);
+      }));
+      return ev;
+    }
+  });
+
+  // MB-09: 御風問劍 — D 小調五聲, 4/4, 124 BPM, 24 bars (約 46 秒)
+  A.registerMusic('MB-09', {
+    name: '御風問劍', series: '仙劍仙俠系', mood: '御劍江湖、瀟灑豪情、行雲流水',
+    timeSig: '4/4', bpm: 124, bars: 24, beatsPerBar: 4, loop: true, reverb: 0.30,
+    build() {
+      const ev = [];
+      const pA = [[38,[50,57,62]],[38,[50,57,62]],[48,[60,64,67]],[46,[58,62,65]],[38,[50,57,62]],[43,[55,58,62]],[48,[60,64,67]],[45,[57,62,64]]];
+      const pB = [[46,[58,62,65]],[48,[60,64,67]],[41,[57,60,65]],[38,[50,57,62]],[43,[55,58,62]],[48,[60,64,67]],[45,[57,62,64]],[45,[57,62,64]]];
+      const prog = pA.concat(pB, pA);
+      // D minor pentatonic: D(74), F(77), G(79), A(81), C(84)
+      const mA = [[0,74,.75],[.75,77,.25],[1,79,.75],[1.75,81,.25],[2,86,1.5],[4,81,.5],[4.5,79,.5],[5,77,1],[6,74,2],[8,79,.75],[8.75,81,.25],[9,84,1.5],[10.5,81,1.5],[12,79,1],[13,77,1],[14,74,2],[16,74,.5],[16.5,77,.5],[17,79,.5],[17.5,81,.5],[18,86,2],[20,84,1],[21,81,1],[22,79,2],[24,79,.5],[24.5,81,.5],[25,84,1.5],[26.5,81,1.5],[28,81,2.5],[30.5,79,1.5]];
+      const mB = [[0,86,1.5],[1.5,84,.5],[2,81,2],[4,84,1.5],[5.5,81,.5],[6,79,2],[8,77,1],[9,79,1],[10,81,2],[12,74,3.5],[16,79,1],[17,81,1],[18,84,2],[20,86,1.5],[21.5,84,.5],[22,81,2],[24,81,1.5],[25.5,79,.5],[26,77,2],[28,81,3]];
+      prog.forEach(([bass, ch], bar) => {
+        const b0 = bar * 4, sec = Math.floor(bar / 8);
+        gm(ev, 'cello', bass, b0, 3.8, 0.65, -0.2);
+        for (let i = 0; i < 8; i++) gm(ev, 'dulcimer', ch[i % 3] + 12, b0 + i * 0.5, 0.35, i % 2 ? 0.38 : 0.52, -0.25 + (i % 4) * 0.16);
+        gm(ev, 'taiko_drum', 48, b0, 0.7, 0.80, -0.1); gm(ev, 'taiko_drum', 48, b0 + 2.5, 0.7, 0.70, 0.1);
+        if (sec >= 1) chord(ev, 'string_ensemble_1', ch.map(n => n + 12), b0, 3.85, 0.36, 0.25);
+      });
+      [[0, mA], [32, mB], [64, mA]].forEach(([base, mel], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, 'flute', m, base + o, d * 0.9, 0.74, 0.12);
+        if (idx >= 1) gm(ev, 'violin', m, base + o, d * 0.9, 0.54, -0.18);
+      }));
+      return ev;
+    }
+  });
+
+  // MB-10: 星河夜話 — F major, 3/4 八音盒晚安曲, 76 BPM, 32 bars (約 76 秒)
+  A.registerMusic('MB-10', {
+    name: '星河夜話', series: '音樂盒專屬晚安曲', mood: '靜謐星河、溫柔治癒、純粹八音盒',
+    timeSig: '3/4', bpm: 76, bars: 32, beatsPerBar: 3, loop: true, reverb: 0.48,
+    build() {
+      const ev = [];
+      const pA = [
+        [41,[53,57,60]], [45,[52,57,60]], [46,[53,58,62]], [48,[55,60,64]],
+        [38,[53,57,62]], [43,[55,58,62]], [46,[53,58,62]], [48,[55,60,64]]
+      ];
+      const pB = [
+        [46,[53,58,62]], [48,[55,60,64]], [45,[52,57,60]], [38,[53,57,62]],
+        [43,[55,58,62]], [48,[55,60,64]], [41,[53,57,60]], [48,[55,60,64]]
+      ];
+      const prog = pA.concat(pA, pB, pA);
+      const lA = [[0,77,1.5],[1.5,81,.5],[2,84,1],[3,81,2],[5,79,1],[6,77,1.5],[7.5,74,.5],[8,77,1],[9,79,2.5],[12,74,1.5],[13.5,77,.5],[14,81,1],[15,79,2],[17,77,1],[18,74,1],[19,77,1],[20,81,1],[21,79,2.5]];
+      const lB = [[0,86,1.5],[1.5,84,.5],[2,81,1],[3,79,2],[5,76,1],[6,81,1.5],[7.5,79,.5],[8,76,1],[9,74,2.5],[12,79,1.5],[13.5,77,.5],[14,74,1],[15,76,2],[17,79,1],[18,77,2],[20,81,1],[21,79,2.5]];
+      prog.forEach(([bass, ch], bar) => {
+        const b0 = bar * 3, sec = Math.floor(bar / 8);
+        gm(ev, 'cello', bass, b0, 2.8, 0.44, -0.22);
+        // 輕柔 3/4 豎琴＋鋼琴搖籃曲分解
+        [ch[0], ch[1], ch[2]].forEach((n, i) => gm(ev, 'orchestral_harp', n + 12, b0 + i, 1.5, 0.42, -0.2 + i * 0.2));
+        if (sec >= 1) chord(ev, 'acoustic_grand_piano', ch, b0, 2.7, 0.34, 0.18, 0.04);
+      });
+      [[0, lA, 'music_box'], [24, lA, 'celesta'], [48, lB, 'music_box'], [72, lA, 'music_box']].forEach(([base, mel, inst], idx) => mel.forEach(([o, m, d]) => {
+        gm(ev, inst, m, base + o, d, 0.72, 0.08);
+        if (idx >= 2) gm(ev, 'celesta', m, base + o, d, 0.42, -0.22);
+      }));
+      return ev;
+    }
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
 /* 🎵 小遊戲音樂音效 GMUS（守塔、撞球、鑽地蟲、特警、打磚塊）
    2026-12-04.18 使用者：「這是另一個 ai 做的 "JS音樂音效包"，你讀取一下，我要把剛剛那 5 個遊戲……音樂都從 mp3 取消，變成我們目前的這種 js 音樂音效」
    → 不用 music/、sfx/ 的 MP3 了。音樂＝樂譜（GameAudio 的 game-music-data.js，28 首）用 gm/ 樂器取樣＋合成鼓即時演奏；音效＝程式合成（game-sfx-data.js，149 個）。
@@ -21246,12 +22054,13 @@ var COP=(()=>{const K={on:false,ph:'off'};
 var GMUS=(()=>{
   const SFXG=['WM','BP','BK','COP'],SFXV=[0,0.3,0.85],PANS={WM:'wmPan',BP:'bpPan',BK:'bkPan',COP:'copPan'};
   const VOL=0.5,SV=1;
-  const GT={TD:0.92,BP:1.3,WM:1.23,COP:1.14,BK:0.65};   /* 各遊戲音樂微調：量選單曲拉到約 -26 dB（12-04.18 補了 7 種樂器後重量） */   /* VOL：音樂整體（比音效小，當背景）；SV：音效 */
+  const GT={TD:0.92,BP:1.3,WM:1.23,COP:1.14,BK:0.65,MB:0.8};   /* MB：守塔、撞球換成的音樂盒曲（守塔選單量過 0.65 時 -28.6 dB → 0.8 約 -26.8） */   /* 各遊戲音樂微調：量選單曲拉到約 -26 dB（12-04.18 補了 7 種樂器後重量） */   /* VOL：音樂整體（比音效小，當背景）；SV：音效 */
   const M={fx:2,fxOn:false,on:true,game:'',st:undefined,cur:null,trk:null,jEnd:0,tok:0,out:null,duck:null,hush:false,ready:false,err:0,n:0,pre:''};
   try{M.on=localStorage.getItem('home-gmus')!=='0';const f=localStorage.getItem('home-gsfx');if(f!==null&&/^[012]$/.test(f))M.fx=+f;}catch(_){}
   const GA=()=>window.GameAudio||null;
   /* gm/ 每個樂器有哪些音（每 4 個半音一個檔，跟 gm/ 資料夾一樣） */
   const GMN={accordion:[52,96],acoustic_bass:[24,64],acoustic_grand_piano:[44,100],acoustic_guitar_nylon:[40,92],acoustic_guitar_steel:[40,92],brass_section:[44,84],celesta:[60,108],cello:[32,80],choir_aahs:[40,88],church_organ:[36,92],clarinet:[44,92],flute:[60,100],french_horn:[40,88],glockenspiel:[68,108],oboe:[52,96],orchestral_harp:[32,100],pad_2_warm:[32,92],pizzicato_strings:[32,88],string_ensemble_1:[32,92],taiko_drum:[48,48],timpani:[32,56],tremolo_strings:[32,76],trombone:[36,76],trumpet:[52,100],vibraphone:[56,100],violin:[52,100],
+    harpsichord:[36,100],dulcimer:[56,104],music_box:[68,108],pan_flute:[52,96],recorder:[60,100],shakuhachi:[52,96],sitar:[48,92],   /* 12-04.20 第二包會用到 */
     electric_bass_finger:[28,60],marimba:[60,88],tuba:[32,56],tenor_sax:[56,76],muted_trumpet:[56,76],electric_piano_1:[56,80],electric_guitar_muted:[56,80]};   /* 12-04.18 補的 7 種（另一個 AI 說缺） */
   /* 補的樂器用在哪：播放時把合成音換成取樣（不改包裡的樂譜）；wah_horn 換弱音小號、保留往下滑的音 */
   const SUBS={funk_bass:'electric_bass_finger',tuba:'tuba',marimba:'marimba',xylophone:'marimba',wah_guitar:'electric_guitar_muted',wah_horn:'muted_trumpet'};
@@ -21262,12 +22071,15 @@ var GMUS=(()=>{
     if(x.i==='wah_horn'){const m0=Array.isArray(x.n)?x.n[0]:x.n,m1=Array.isArray(x.n)?x.n[1]:m0-0.5;return [{t:'gm',i:s,n:Math.round(m0),gl:m1-Math.round(m0),g0:m0-Math.round(m0),b:x.b,d:x.d,v:x.v,p:x.p}];}
     const ns=Array.isArray(x.n)?x.n:[x.n];return ns.map(n=>({t:'gm',i:s,n,b:x.b,d:x.d,v:x.v*(x.i==='wah_guitar'?0.8:1),p:x.p,r:DRY[s]}));}
   /* 自己演奏 gm 音（跟 GameAudio.playGm 一樣的包絡），新樂器也認得；gl＝往下滑幾個半音 */
-  function playS(ev,t,ds,v,dest,rev){const G=GA(),c=AUDIO.A.ctx,b=near(ev.i,ev.n),buf=b==null?null:G.sampleCache[ev.i+'/'+b];
+  /* 12-05 音樂盒曲（MB-）照音樂盒版引擎：弦樂、長笛、合唱慢慢起音，放開的尾音比較長，殘響另外一個 1.7 秒、比較暖 */
+  const SLOW_ATK={string_ensemble_1:0.14,choir_aahs:0.18,pad_2_warm:0.18,cello:0.06,violin:0.05,flute:0.04,oboe:0.04,pan_flute:0.05,shakuhachi:0.06,french_horn:0.04};
+  function playS(ev,t,ds,v,dest,rev,soft){const G=GA(),c=AUDIO.A.ctx,b=near(ev.i,ev.n),buf=b==null?null:G.sampleCache[ev.i+'/'+b];
     const out=G._makePan(dest,ev.p||0);if(!buf){if(b!=null)loadGm(ev.i,b);G.synthFallback(ev.n,t,ds,v*0.55,out);return;}
     const s=c.createBufferSource();s.buffer=buf;const r0=Math.pow(2,(ev.n+(ev.g0||0)-b)/12);s.playbackRate.setValueAtTime(r0,t);if(ev.gl)s.playbackRate.exponentialRampToValueAtTime(Math.pow(2,(ev.n+ev.gl-b)/12),t+ds);
-    const g=c.createGain(),vv=Math.max(0.001,v*0.65),rel=Math.min(0.28,Math.max(0.06,ds*0.25));g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vv,t+0.008);g.gain.setValueAtTime(vv,t+Math.max(0.02,ds));g.gain.exponentialRampToValueAtTime(0.0001,t+ds+rel);
-    s.connect(g);g.connect(out);if(rev&&G.reverbSend){const rs=c.createGain();rs.gain.value=rev;g.connect(rs);rs.connect(G.reverbSend);}
-    s.start(t,Math.min(0.025,buf.duration*0.1));s.stop(t+ds+rel+0.05);}
+    const g=c.createGain(),vv=Math.max(0.001,v*(soft?0.62:0.65)),rel=soft?Math.min(0.55,Math.max(0.14,ds*0.32)):Math.min(0.28,Math.max(0.06,ds*0.25)),atk=soft?Math.min(ds*0.35,SLOW_ATK[ev.i]||0.008):0.008;
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vv,t+atk);g.gain.setValueAtTime(vv,t+Math.max(atk+0.01,ds));g.gain.exponentialRampToValueAtTime(0.0001,t+ds+rel);
+    const send=soft&&MBV.send?MBV.send:G.reverbSend;s.connect(g);g.connect(out);if(rev&&send){const rs=c.createGain();rs.gain.value=rev;g.connect(rs);rs.connect(send);}
+    s.start(t,Math.min(0.025,buf.duration*(soft?0.08:0.1)));s.stop(t+ds+rel+0.06);}
   const near=(ins,m)=>{const r=GMN[ins];if(!r)return null;return Math.max(r[0],Math.min(r[1],r[0]+4*Math.round((m-r[0])/4)));};
   /* 音效裡用到的 gm/ 音（sparkle 之類）：照 game-sfx-data.js 整理 */
   const SFXGM={celesta:[72,76,79,84,88,91,96,98],glockenspiel:[72,76,79,84,88,91,96],trumpet:[72,76,79,84],vibraphone:[76,81],french_horn:[62,69],timpani:[38],taiko_drum:[48],brass_section:[55,62]};
@@ -21304,21 +22116,22 @@ var GMUS=(()=>{
   /* ---- 樂譜排程 ---- */
   const EVC=new Map();
   function info(id){const G=GA();const d=G&&G.musicTracks[id];if(!d)return null;let ev=EVC.get(id);if(!ev){ev=[];for(const x of d.build())ev.push(...subEv(id,x));ev.sort((a,b)=>a.b-b.b);EVC.set(id,ev);}
-    const bs=60/d.bpm,loop=!!(d.loop&&d.bars),total=d.bars?d.bars*4:0;let end=0;for(const x of ev)end=Math.max(end,x.b+(x.d||0.5));
+    const bs=60/d.bpm,loop=!!(d.loop&&d.bars),total=d.bars?d.bars*(d.beatsPerBar||4):0;   /* 12-05 音樂盒曲有 3/4、6/8 */let end=0;for(const x of ev)end=Math.max(end,x.b+(x.d||0.5));
     return {d,ev,bs,loop,total,len:(loop?total:end)*bs+0.6};}
   const isLoop=id=>{const i=info(id);return !!(i&&i.loop);};
   function need(id){const i=info(id);if(!i)return [];const s=new Map();for(const x of i.ev)if(x.t==='gm'){const b=near(x.i,x.n);if(b==null)continue;const k=x.i+'/'+b;s.set(k,[x.i,b]);
-    const sec=(Math.max(0.04,(x.d||0.5)*i.bs)+0.35)*Math.pow(2,Math.max(0,x.n-b)/12)+0.1;if(!(CAP[k]>=sec))CAP[k]=Math.min(3.2,sec);}return [...s.values()];}   /* 順便算 CAP（升高音時取樣播得比較快，要多留一點） */
+    const sec=(Math.max(0.04,(x.d||0.5)*i.bs)+(i.d.series?0.6:0.35))*Math.pow(2,Math.max(0,x.n-b)/12)+0.1;if(!(CAP[k]>=sec))CAP[k]=Math.min(3.2,sec);}return [...s.values()];}   /* 順便算 CAP（升高音時取樣播得比較快，要多留一點） */
   function loadTrack(id){const L=need(id).map(([ins,b])=>loadGm(ins,b));return Promise.race([Promise.all(L),new Promise(r=>setTimeout(r,2500))]);}
-  function seq(id,dest,when,fadeIn){const G=GA(),c=AUDIO.A.ctx,I=info(id);if(!G||!I)return null;
+  function seq(id,dest,when,fadeIn,o){o=o||{};const G=GA(),c=AUDIO.A.ctx,I=info(id);if(!G||!I)return null;   /* o.once：循環曲只放一次；o.off：從第幾秒開始（音樂盒拉進度條） */
     const gv=GT[id.split('-')[0]]||1,g=c.createGain();g.gain.setValueAtTime(fadeIn?0:gv,c.currentTime);if(fadeIn){g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(gv,when+fadeIn);}g.connect(dest);
-    const h={id,g,stop:false,li:0,ni:0,t0:when,timer:null,end:when+I.len};
+    const soft=!!I.d.series,lp=I.loop&&!o.once,t0=when-(o.off||0);
+    const h={id,g,stop:false,li:0,ni:0,t0,timer:null,end:t0+(I.loop?I.total*I.bs+0.6:I.len),I};
     const run=()=>{if(h.stop)return;const hz=c.currentTime+0.35;
       for(let guard=0;guard<4000;guard++){
-        if(h.ni>=I.ev.length){if(I.loop){h.li++;h.ni=0;}else{clearInterval(h.timer);h.timer=null;break;}}
+        if(h.ni>=I.ev.length){if(lp){h.li++;h.ni=0;}else{clearInterval(h.timer);h.timer=null;break;}}
         const ev=I.ev[h.ni],t=h.t0+(h.li*I.total+G._swingBeat(ev.b,I.d.swing||0.5))*I.bs;if(t>hz)break;
         if(t>=c.currentTime-0.03){const ds=Math.max(0.04,(ev.d||0.5)*I.bs),v=ev.v||0.7;
-          try{if(ev.t==='gm')playS(ev,t,ds,v,g,ev.r||(I.d.reverb||0.18));else G.playSynth(ev.i,ev.n,t,ds,v,g,ev.p||0);}catch(_){}}
+          try{if(ev.t==='gm')playS(ev,t,ds,v,g,ev.r||(I.d.reverb||0.18),soft);else G.playSynth(ev.i==='tambourine'?'shaker':ev.i,ev.n,t,ds,v,g,ev.p||0);}catch(_){}}   /* 音樂盒曲的鈴鼓：引擎 v2 沒有，用沙鈴 */
         h.ni++;}};
     run();h.timer=setInterval(run,50);M.n++;return h;}
   function seqStop(h,f){if(!h)return;h.stop=true;if(h.timer)clearInterval(h.timer);const c=AUDIO.A.ctx;if(!c)return;const n=c.currentTime;
@@ -21335,15 +22148,93 @@ var GMUS=(()=>{
     return true;}
   function hushWorld(on){const A=AUDIO.A;if(!A||!A.ctx||!A.bgm||M.hush===on)return;M.hush=on;try{A.bgm.gain.setTargetAtTime(on?0:1,A.ctx.currentTime,0.3);}catch(_){}}   /* 大世界背景音樂（AMUS 走 A.bgm） */
   function stopAll(){M.tok++;fadeCur(0.8);M.cur=null;M.st=undefined;if(M.duck&&AUDIO.A.ctx){const k=M.duck.gain;k.cancelScheduledValues(AUDIO.A.ctx.currentTime);k.value=1;}}
+  /* ===== 12-05 大世界音樂盒放「音樂盒JS音樂包」（MB-01～MB-10）=====
+     音樂盒（AMUS）點到這幾首時交給這裡播：聲音接到 AMUS 給的那條線（dest），所以音樂盒的音量、說話時壓低、背景音樂關、玩遊戲時安靜都照舊。 */
+  const MBV={conv:null,send:null,out:null};
+  function mbVerb(dest){const c=AUDIO.A.ctx;if(!MBV.conv){MBV.send=c.createGain();MBV.conv=c.createConvolver();const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3600;MBV.out=c.createGain();
+      const sr=c.sampleRate,len=Math.floor(sr*1.7),ir=c.createBuffer(2,len,sr);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++){const t=i/len,fade=Math.min(1,i/(sr*0.015));d[i]=(Math.random()*2-1)*Math.pow(1-t,2.6)*fade*0.38;}}
+      MBV.conv.buffer=ir;MBV.send.connect(MBV.conv);MBV.conv.connect(lp);lp.connect(MBV.out);}
+    try{MBV.out.disconnect();}catch(_){}MBV.out.connect(dest);}
+  const BX={h:null,id:null,tok:0,dest:null,loop:true,bg:null},BOXG=0.31;   /* BOXG：在音樂盒裡再小聲一點，跟原本音樂盒的曲子差不多大（量過原本的約 -38 dB、這包約 -22 dB；GT.MB 0.8×0.31 ≈ -12 dB） */
+  function boxList(){const G=GA();if(!G)return [];return Object.keys(G.musicTracks).filter(k=>/^MB-/.test(k)).sort().map(k=>{const d=G.musicTracks[k];const I=info(k);return {id:k,name:d.name,series:d.series,mood:d.mood,timeSig:d.timeSig,bpm:d.bpm,len:I?I.total*I.bs:60};});}
+  function boxPlay(id,dest,loop){const c=ctx();if(!c||!M.ready||!info(id))return Promise.resolve(false);boxStop(0.2);const tok=++BX.tok;BX.id=id;BX.dest=dest;BX.loop=!!loop;
+    return loadTrack(id).then(()=>{if(tok!==BX.tok)return false;const c2=AUDIO.A.ctx;if(!BX.bg){BX.bg=c2.createGain();BX.bg.gain.value=BOXG;}try{BX.bg.disconnect();}catch(_){}BX.bg.connect(dest);mbVerb(BX.bg);BX.h=seq(id,BX.bg,c2.currentTime+0.1,0.4,{once:!loop});return !!BX.h;});}
+  function boxStop(f){BX.tok++;const h=BX.h;BX.h=null;if(h)seqStop(h,f==null?0.6:f);
+    setTimeout(()=>{if(!BX.h&&!M.game&&!M.pre&&!sfxGame()&&!want())freeAll();},(f==null?0.6:f)*1000+3000);}   /* 停了就放掉樂器音（手機記憶體） */
+  function boxState(){const h=BX.h,c=AUDIO.A.ctx;if(!h||!c)return {pos:0,len:0,done:!h};const len=h.I.total*h.I.bs,e=Math.max(0,c.currentTime-h.t0);
+    return {pos:BX.loop?e%len:Math.min(len,e),len,done:!BX.loop&&c.currentTime>=h.end};}
+  function boxSeek(f){const h=BX.h,c=AUDIO.A.ctx;if(!h||!c)return;const len=h.I.total*h.I.bs,off=Math.max(0,Math.min(len-1,f*len));seqStop(h,0.05);BX.h=seq(BX.id,BX.bg,c.currentTime+0.08,0.15,{once:!BX.loop,off});}
+  /* ===== 12-04.20 其他 18 組遊戲（第二包，game-*-extra.js）=====
+     這些遊戲多半在 index.html 本體，不一個一個改：在 EX 登記
+       g：編號前綴；on()：正在玩；mus()：現在該放哪首（循環曲編號或 null）；win／lose：結果短曲；
+       map：遊戲原本叫的 AUDIO.sfx('代號') → 新音效編號（或 [編號,{vol}]）；old：原本自己的背景音樂要不要讓它安靜
+     - AUDIO.sfx 包一層：在這些遊戲裡、代號有登記就放新音效（沒準備好才放原本的合成音效）。
+     - AMUS.jingle('win'／'lose') 包一層：在這些遊戲裡改放那個遊戲的短曲（M.hold：短曲放完再 2.5 秒才回背景音樂）。
+     - AUDIO.musicStart 包一層：新音樂開著時，原本合成的背景音樂不開。 */
+  let XB=null,XP=null;   /* 12-04.21 其他遊戲的開關按鈕（exUI） */
+  const EX=[],WMAP={boing:'MI-S01',burner:'MI-S02'};   /* WMAP：不在任何小遊戲時（彈跳床、熱氣球） */
+  function exJ(x,id){if(!x||!M.on||!GA()||!ctx()||!M.ready||!info(id))return false;M.hold={g:x.g,id,t:performance.now()+(info(id).len+2.5)*1000};M.tok++;M.cur=null;fadeCur(0.3);jingle(id);M.st=id;return true;}   /* 馬上播（遊戲可能同時就結束了）；hold 讓背景音樂等短曲放完再 2.5 秒才回來 */   /* 結果短曲：照 hold 播，放完再 2.5 秒回背景音樂 */
+  function exK(g,k){const x=EX.find(e=>e.g===g),m=x&&x.lmap&&x.lmap[k];if(!m)return false;const [id,o]=Array.isArray(m)?m:[m,null];return sfx(id,o);}   /* 推幣、撈魚、小餐館自己的合成音效 snd(k) 先問這裡 */
+  function owns(g){const x=EX.length?exOn():null;return !!(x&&x.g===g&&GA());}   /* 武道快打自己的背景音樂：新音樂開著就不開 */
+  function exOn(){for(const x of EX){let a=false;try{a=!!x.on();}catch(_){a=false;}if(a)return x;}return null;}
+  function wrapOld(){
+    if(!M.ws){try{const os=AUDIO.sfx;AUDIO.sfx=function(k,...a){const x=EX.length?exOn():null,m=x?(x.map&&x.map[k]):(!M.game?WMAP[k]:null);
+        if(m){const [id,o]=Array.isArray(m)?m:[m,null];if(id[0]==='!'){if(exJ(x,id.slice(1)))return;}else if(sfx(id,o))return;}return os.call(this,k,...a);};M.ws=1;}catch(_){}}
+    if(!M.wk){try{const ok=AUDIO.skateMusic;AUDIO.skateMusic=function(on,...a){if(on&&GA()&&EX.length)return;return ok.call(this,on,...a);};M.wk=1;}catch(_){}}   /* 直排輪：用新音樂（RL-M01），原本的不開 */
+    if(!M.wm){try{const om=AUDIO.musicStart;AUDIO.musicStart=function(...a){const x=EX.length?exOn():null;if(x&&x.old&&GA())return;return om.apply(this,a);};M.wm=1;}catch(_){}}
+    if(!M.wj){try{if(AMUS&&AMUS.jingle){const oj=AMUS.jingle;AMUS.jingle=function(k,...a){const x=EX.length?exOn():null;const id=x&&(k==='win'?x.win:k==='lose'?x.lose:null);
+          if(id&&(exJ(x,id)||!M.on))return;return oj.call(this,k,...a);};M.wj=1;}}catch(_){}}}
+
+  /* ---- 18 組登記（12-04.20；狀態、音效代號照 index.html 本體查的對照表）---- */
+  const P_=()=>player.pos;   /* player.pos 是 2D：x、y（y＝世界的 z） */
+  EX.push(
+    {g:'ZB',on:()=>GAME.on,old:1,mus:()=>GAME.G&&GAME.G.over?null:GAME.G&&GAME.G.free?'ZB-M02':'ZB-M01',lose:'ZB-M03',
+     map:{zdie:'ZB-S05',heavy:'ZB-S03',hit:'ZB-S03',kick:'ZB-S03',slash:'ZB-S03',blade:'ZB-S03',whoosh:'ZB-S04',beam:'ZB-S06',blast:'ZB-S07',boom:'ZB-S09',bigboom:'ZB-S09',quake:'ZB-S09',
+       crack:'ZB-S12',carboom:'ZB-S12',collapse:'ZB-S12',thud:'ZB-S05',wave:'ZB-S11',hurt:'ZB-S10',groan:'ZB-S02',combo:'ZB-S13'}},
+    {g:'FT',on:()=>BB.on&&!!BB.ft,mus:()=>'FT-M01',
+     map:{bounce:'FT-S01',whoosh:'FT-S02',combo:'FT-S02',net:'FT-S03',rim:'FT-S04',board:'FT-S05',over:'FT-S06',cheer:'FT-S07',bigcheer:'!FT-M02'}},
+    {g:'NM',on:()=>NM.on,mus:()=>NM.st==='done'||NM.st==='over'?null:NM.mode==='army'?'NM-M02':'NM-M01',win:'NM-M03',lose:'NM-M04',
+     map:{whoosh:'NM-S01',softland:'NM-S02',click:'NM-S03',thud:'NM-S04',combo:'NM-S05',magic:'NM-S05',crack:'NM-S08',wave:'NM-S10'}},
+    {g:'RB',on:()=>RB.on,mus:()=>RB.st==='done'?null:'RB-M01',win:'RB-M02',lose:'RB-M03',
+     map:{whiff:'RB-S01',whoosh:'RB-S05',hit:'RB-S02',heavy:'RB-S03',thud:'RB-S04',combo:'RB-S06',bigboom:'RB-S07',go:'RB-S08',cheer:'RB-S09',bigcheer:'RB-S09'}},
+    {g:'SB',on:()=>SB.on,mus:()=>SB.st==='done'?null:'SB-M01',win:'SB-M02',lose:'SB-M03',
+     map:{bounce:'SB-S01',spin:'SB-S02',net:'SB-S03',rim:'SB-S04',slam:'SB-S05',whoosh:'SB-S07',over:'SB-S08',cheer:'SB-S09',bigcheer:'SB-S09'}},
+    {g:'CU',on:()=>CU.on,old:1,mus:()=>CU.st==='dead'||CU.st==='done'?null:CU.wx?'CU-M02':(!CU.esc||CU.stage>=4||CU.exitLocked)?'CU-M03':'CU-M01',win:'CU-M04',lose:'CU-M05',
+     map:{gun:'CU-S02',gat:'CU-S02',shotgun:'CU-S02',rocket:'CU-S02',swish:'CU-S06',slash:'CU-S07',blade:'CU-S07',laser:'CU-S08',zap:'CU-S08',boom:'CU-S04',hurt:'CU-S05',gem:'CU-S01',coin:'CU-S01',lvup:'CU-S01',shatter:'CU-S09'}},
+    {g:'KF',on:()=>KF.on,mus:()=>!KF.play?'KF-M02':KF.ph==='over'?null:'KF-M01',win:'KF-M03',lose:'KF-M04',
+     map:{whoosh:'KF-S01',hit:'KF-S02',heavy:'KF-S03',kick:'KF-S03',slam:'KF-S03',catch:'KF-S04',fire:'KF-S06',thud:'KF-S07',go:'KF-S08',bigboom:'KF-S09'}},
+    {g:'PU',on:()=>PUSH.on,mus:()=>'PU-M01',lmap:{ins:'PU-S01',land:'PU-S02',win:'PU-S04',jp:'PU-S05',buy:'PU-S06'}},
+    {g:'FI',bar:'#fiUI .bt',on:()=>FISH.on,mus:()=>'FI-M01',lmap:{splash:'FI-S01',catch:'FI-S02',catch2:'FI-S02',bigcatch:'FI-S05',miss:'FI-S03'},map:{wave:'FI-S05'}},
+    {g:'RS',bar:'#rsUI .top',on:()=>RS.on,mus:()=>RS.over?null:RS.free?'RS-M02':'RS-M01',win:'RS-M03',
+     lmap:{chop:'RS-S01',sizzle:'RS-S02',pour:'RS-S03',done:'RS-S04',tap:'RS-S05',coin:'RS-S06',sad:'RS-S08',bad:'RS-S09',bell:'RS-S10'}},
+    {g:'RC',on:()=>RACE.on&&!RACE.sk8,mus:()=>RACE.st==='done'?null:'RC-M01',win:'RC-M02',lose:'RC-M03',
+     map:{takeoff:'RC-S03',crack:'RC-S05',cheer:'RC-S06',bigcheer:'RC-S07'}},
+    {g:'TN',on:()=>TN.on,mus:()=>'TN-M01',
+     map:{pock:'TN-S01',tbounce:'TN-S02',tnet:'TN-S03',cheer:'TN-S04',bigcheer:'TN-S05',magic:'TN-S06'}},
+    {g:'PT',on:()=>PAINT.on,mus:()=>PAINT.st==='end'||PAINT.st==='done'?null:'PT-M01',win:'PT-M03',lose:'PT-M04',
+     map:{swish:'PT-S01',pock:'PT-S02',softland:'PT-S02',whoosh:'PT-S06',bigboom:'PT-S07',hit:'PT-S08',bigcheer:'!PT-M03'}},
+    {g:'SN',on:()=>SKI.on||!!(SKI.tag&&SKI.tag()),mus:()=>SKI.tag&&SKI.tag()?'SN-M02':'SN-M01',win:'SN-M03',lose:'SN-M04',
+     map:{ding:'SN-S02',whoosh:'SN-S04',land:'SN-S05',swish:'SN-S06',pop:'SN-S07',thud:'SN-S07'}},
+    {g:'DS',on:()=>RIDE.on&&(RIDE.k==='jeep'||RIDE.k==='camel')&&PAINT.inDesert(RIDE.x,RIDE.z),mus:()=>'DS-M01',win:'DS-M02'},
+    {g:'PK',on:()=>PK.on||PK.inPark(P_().x,P_().y),mus:()=>{const k=PK.on&&PK.r&&PK.r.k;return k==='ferris'||k==='river'?'PK-M02':k==='bump'||k==='cups'?'PK-M03':'PK-M01';},
+     map:{thud:'PK-S08',splash:'PK-S03',bigcheer:'!PK-M04'}},
+    {g:'RL',on:()=>SKATE.on&&!RACE.on,mus:()=>'RL-M01',map:{combo:'RL-S05',whoosh:'RL-S03',land:'RL-S04',spin:'RL-S02'}}
+  );
   function want(){const G=[['TD',()=>TD],['WM',()=>WM],['BP',()=>BP],['COP',()=>COP],['BK',()=>BK]];
-    for(const [k,f] of G){let X=null;try{X=f();}catch(_){X=null;}if(X&&X.on&&X.mus){let id=null;try{id=X.mus();}catch(_){id=null;}return {g:k,id};}}return null;}
+    for(const [k,f] of G){let X=null;try{X=f();}catch(_){X=null;}if(X&&X.on&&X.mus){let id=null;try{id=X.mus();}catch(_){id=null;}return {g:k,id};}}
+    const x=EX.length?exOn():null;if(x){let id=null;try{id=x.mus?x.mus():null;}catch(_){id=null;}
+      if(M.hold&&M.hold.g===x.g){if(performance.now()<M.hold.t)id=M.hold.id;else M.hold=null;}
+      return {g:x.g,id};}
+    return null;}
   function sfxGame(){const G=[['WM',()=>WM],['BP',()=>BP],['BK',()=>BK],['COP',()=>COP]];for(const [k,f] of G){let X=null;try{X=f();}catch(_){X=null;}if(X&&X.on)return k;}return '';}
-  function fxApply(){const A=AUDIO.A,g=sfxGame();if(!A||!A.ctx||!A.sfx)return;   /* 音效音量：在這四個遊戲裡照開關，離開還原 0.85 */
+  function fxApply(){const A=AUDIO.A,g=sfxGame()||M.exg;if(!A||!A.ctx||!A.sfx)return;   /* 音效音量：在這四個遊戲裡照開關，離開還原 0.85 */
     if(g){const v=SFXV[M.fx];if(Math.abs(A.sfx.gain.value-v)>0.01)A.sfx.gain.setValueAtTime(v,A.ctx.currentTime);M.fxOn=true;}
     else if(M.fxOn){M.fxOn=false;try{const T=TD;if(T&&T.on)return;}catch(_){}A.sfx.gain.setValueAtTime(0.85,A.ctx.currentTime);}}
   /* 進遊戲：先把那個遊戲的樂譜和音效用到的 gm/ 音都載好（同時 4 個） */
-  function preload(g){if(M.pre===g)return;M.pre=g;const s=new Map();
-    const G=GA();if(G)for(const id of Object.keys(G.musicTracks))if(id.startsWith(g+'-M'))for(const [ins,b] of need(id))s.set(ins+'/'+b,[ins,b]);
+  /* 12-05 守塔、撞球的背景音樂換成音樂盒包的曲子（使用者：原本的難聽）：進遊戲先載新的、不載換掉的 */
+  const PREX={TD:['MB-05'],BP:['MB-01']},NOUSE=new Set(['TD-M01','TD-M02','BP-M01','BP-M02']);
+  function preload(g){if(M.pre===g)return;if(M.pre)freeAll();M.pre=g;   /* 直接換到另一個遊戲：先放掉前一個遊戲的樂器音 */const s=new Map();
+    const G=GA();if(G)for(const id of Object.keys(G.musicTracks).filter(id=>id.startsWith(g+'-M')&&!NOUSE.has(id)).concat(PREX[g]||[]))for(const [ins,b] of need(id))s.set(ins+'/'+b,[ins,b]);
     for(const ins in SFXGM)for(const m of SFXGM[ins]){const b=near(ins,m),k=ins+'/'+b;s.set(k,[ins,b]);if(!(CAP[k]>=1.2))CAP[k]=1.2;}
     const L=[...s.values()];let i=0;const one=()=>{if(M.pre!==g||i>=L.length)return;const [ins,b]=L[i++];loadGm(ins,b).then(one);};for(let k=0;k<4;k++)one();}
   function freeAll(){M.pre='';for(const k in LP)fxLoop(k,null,0);const G=GA();if(G){G.sampleCache=Object.create(null);G.loadingCache=Object.create(null);}EVC.clear();}
@@ -21354,8 +22245,8 @@ var GMUS=(()=>{
   function watchPans(){for(const g of SFXG){const el=document.getElementById(PANS[g]);if(!el||OBS.has(el))continue;OBS.add(el);
     let was=!el.hidden;new MutationObserver(()=>{inject(el,g);const v=!el.hidden;if(v&&!was)sfx('UI-S02',{vol:0.8});was=v;}).observe(el,{childList:true,attributes:true,attributeFilter:['hidden']});inject(el,g);}
     {const el=document.getElementById('tdPan');if(el&&!OBS.has(el)){OBS.add(el);let was=!el.hidden;new MutationObserver(()=>{const v=!el.hidden;if(v&&!was)sfx('UI-S02',{vol:0.8});was=v;}).observe(el,{attributes:true,attributeFilter:['hidden']});}}}
-  function tick(){fxApply();watchPans();const w=want(),g=(w&&w.g)||sfxGame();
-    if(!g){if(M.game||M.pre){M.game='';stopAll();hushWorld(false);for(const k in LP)fxLoop(k,null,0);setTimeout(()=>{if(!M.game&&!sfxGame()&&!want())freeAll();},1500);}return;}   /* 離開遊戲：淡出、丟掉載好的樂器音 */
+  function tick(){wrapOld();const w=want(),g=(w&&w.g)||sfxGame();M.exg=w&&EX.some(e=>e.g===w.g)?w.g:'';fxApply();watchPans();exBar();
+    if(!g){if(M.game||M.pre){M.game='';stopAll();hushWorld(false);for(const k in LP)fxLoop(k,null,0);setTimeout(()=>{if(!M.game&&!sfxGame()&&!want()&&!BX.h)freeAll();},1500);}return;}   /* 離開遊戲：淡出、丟掉載好的樂器音 */
     if(!ctx()||!M.ready)return;
     preload(g);
     if(!w)return;
@@ -21369,7 +22260,7 @@ var GMUS=(()=>{
   /* 開關 */
   const lab=()=>M.on?'🎵 音樂：開':'🔇 音樂：關';
   const fxLab=()=>['🔇 音效：關','🔉 音效：小聲','🔊 音效：大聲'][M.fx];
-  function sync(){for(const b of document.querySelectorAll('[data-gsfx]'))b.textContent=fxLab();for(const b of document.querySelectorAll('[data-gmus]')){if(b.dataset.gmus==='i')b.innerHTML=M.on?'🎵<small>音樂</small>':'🔇<small>音樂</small>';else b.textContent=lab();}}
+  function sync(){if(XB)XB.innerHTML=ico();for(const b of document.querySelectorAll('[data-gsfx]'))b.textContent=fxLab();for(const b of document.querySelectorAll('[data-gmus]')){if(b.dataset.gmus==='i')b.innerHTML=M.on?'🎵<small>音樂</small>':'🔇<small>音樂</small>';else b.textContent=lab();}}
   function set(on){M.on=!!on;try{localStorage.setItem('home-gmus',M.on?'1':'0');}catch(_){}const c=ctx();
     if(c){M.out.gain.setTargetAtTime(M.on?VOL:0,c.currentTime,0.15);}
     if(!M.on){stopAll();hushWorld(false);}else{const w=want();M.st=w&&w.id&&!isLoop(w.id)?w.id:undefined;}   /* 打開時：短曲狀態就不補播 */
@@ -21378,6 +22269,21 @@ var GMUS=(()=>{
   document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-gmus],[data-gsfx]');if(!t)return;e.preventDefault();e.stopPropagation();if(t.dataset.gsfx)setFx((M.fx+2)%3);else set(!M.on);},true);
   {const st=document.createElement('style');st.textContent='.gmusRow{display:flex;gap:8px;width:100%}.gmusRow>button{flex:1 1 0;min-width:0;margin-left:0!important;margin-right:0!important}';document.head.appendChild(st);}
   const btn=()=>`<button data-gmus="1" class="gmusB">${lab()}</button>`;
+  /* 12-04.21 其他 18 組（殭屍、夜市、擂台…、樂園、沙漠）的開關：右上「動作／選單」那排前面多一顆「🔊🎵」，按了往下展開「音效／音樂」兩個按鈕（手機上不佔畫面中間） */
+  const ico=()=>['🔇','🔉','🔊'][M.fx]+(M.on?'🎵':'<s>🎵</s>');
+  function exUI(){const ref=document.getElementById('bEmote')||document.getElementById('bMenu');if(XB){if(!XB.isConnected&&ref&&ref.parentNode){ref.parentNode.insertBefore(XB,ref);XB.className='';}return XB.isConnected;}if(!ref||!ref.parentNode)return false;
+    XB=document.createElement('button');XB.id='bGxa';XB.hidden=true;XB.title='小遊戲音效／音樂';XB.innerHTML=ico();ref.parentNode.insertBefore(XB,ref);
+    XP=document.createElement('div');XP.id='gxaPop';XP.hidden=true;XP.innerHTML='<button data-gsfx="1"></button><button data-gmus="1"></button>';document.body.appendChild(XP);
+    XB.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(XP.hidden)openPop();else XP.hidden=true;});
+    document.addEventListener('pointerdown',e=>{if(!XP.hidden&&!XP.contains(e.target)&&e.target!==XB&&!XB.contains(e.target))XP.hidden=true;},true);
+    const st=document.createElement('style');st.textContent='#bGxa s{text-decoration:none;opacity:.35}html body #bGxa.gxIn{font:inherit;font-size:16px;line-height:1.2;color:#fff;background:rgba(20,24,32,.78);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 10px;margin:0 6px 0 0;cursor:pointer;align-self:center;pointer-events:auto}#gxaPop{position:fixed;z-index:99999;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:rgba(18,22,30,.92);box-shadow:0 4px 14px rgba(0,0,0,.4)}#gxaPop[hidden]{display:none}#gxaPop>button{font:inherit;font-size:15px;color:#fff;background:#2c3444;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 14px;white-space:nowrap;text-align:left;cursor:pointer}#gxaPop>button:active{background:#3c475c}';document.head.appendChild(st);
+    sync();return true;}
+  function openPop(){sync();XP.hidden=false;const r=XB.getBoundingClientRect(),w=XP.offsetWidth;XP.style.top=Math.round(r.bottom+6)+'px';XP.style.left=Math.round(Math.max(6,Math.min(innerWidth-w-6,r.right-w)))+'px';}
+  function exBar(){const on=!!M.exg;if(!on&&!XB)return;if(!exUI())return;if(XB.hidden===on){XB.hidden=!on;if(!on)XP.hidden=true;}
+    /* 撈魚、小餐館是整個畫面蓋住的：按鈕搬進它們自己右上那排（「離開」前面），離開再搬回大世界那排 */
+    const x=on&&EX.find(e=>e.g===M.exg),h=x&&x.bar&&document.querySelector(x.bar);let at=null;
+    if(h&&h.offsetParent){const bs=[...h.querySelectorAll(':scope>button')].filter(b=>b!==XB);at=bs.length?bs[bs.length-1]:null;if(at){if(XB.nextSibling!==at)h.insertBefore(XB,at);XB.className='gxIn';return;}}
+    if(XB.className){const ref=document.getElementById('bEmote')||document.getElementById('bMenu');if(ref&&ref.parentNode){ref.parentNode.insertBefore(XB,ref);XB.className='';XP.hidden=true;}}}
   /* ---- 音效（程式合成，game-sfx-data.js）---- 有 a/b/c 版本的傳基底編號會自己隨機挑；回傳 false＝還不能放（遊戲就用原本的合成音效） */
   const LP={};
   /* 包裡有些是循環型（挖土、鑽頭、噴火、蜜蜂、漩渦…，回傳 {stop}）：遊戲把它當一聲叫的時候，播 1.2 秒（漩渦 1.5 秒）就停，不然會一直疊、停不下來 */
@@ -21397,9 +22303,9 @@ var GMUS=(()=>{
   /* 介面音效：遊戲面板打開＝UI-S02、面板裡按按鈕＝UI-S01（守塔、打磚塊也算） */
   const UIP={TD:'tdPan',WM:'wmPan',BP:'bpPan',BK:'bkPan',COP:'copPan'};
   document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(!b||!M.game&&!sfxGame())return;for(const g in UIP){const p=document.getElementById(UIP[g]);if(p&&p.contains(b)){sfx('UI-S01',{vol:0.5});return;}}},true);
-  const quietAmb=()=>{const g=sfxGame();return !!g&&(M.fx===0||M.on);};   /* 大世界環境音（風、車流）：在這四個遊戲裡，音效關掉或放著遊戲音樂就關（大世界本來就是「有在放歌就關環境音」） */
+  const quietAmb=()=>{const g=sfxGame();if(g)return M.fx===0||M.on;const x=EX.length?exOn():null;return !!(x&&(M.fx===0||M.on&&M.trk));};   /* 其他遊戲：放著新音樂時環境音也關 */   /* 大世界環境音（風、車流）：在這四個遊戲裡，音效關掉或放著遊戲音樂就關（大世界本來就是「有在放歌就關環境音」） */
   const samples=()=>{const G=GA();return G?Object.keys(G.sampleCache).length:0;};
-  return {sfx,fxLoop,jingle,set,setFx,btn,sync,tick,quietAmb,samples,get on(){return M.on;},get fx(){return M.fx;},
+  return {sfx,fxLoop,jingle,set,setFx,btn,sync,tick,quietAmb,samples,EX,exOn,exK,owns,boxList,boxPlay,boxStop,boxState,boxSeek,get on(){return M.on;},get fx(){return M.fx;},
     dbg:()=>{const G=GA();let bytes=0;if(G)for(const k in G.sampleCache){const b=G.sampleCache[k];bytes+=b.length*b.numberOfChannels*4;}
       return {fx:M.fx,sfxGain:AUDIO.A&&AUDIO.A.sfx&&+AUDIO.A.sfx.gain.value.toFixed(2),on:M.on,ready:M.ready,game:M.game,st:M.st,cur:M.cur,playing:M.trk&&M.trk.id,samples:samples(),bytes,err:M.err,n:M.n,hush:M.hush,loops:Object.keys(LP),rate:G&&Object.values(G.sampleCache)[0]&&(Object.values(G.sampleCache)[0].sampleRate+'/'+Object.values(G.sampleCache)[0].numberOfChannels)};}};})();
 /* ==GMUS-END== */
@@ -21696,7 +22602,7 @@ const RS=(()=>{const R={on:false,cook:null,day:1,diff:1};
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.1,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AUDIO.A.sfx);o.start(t);o.stop(t+d+0.03);}
   function noise(d,v,fq,q){const c=ac();if(!c)return;const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.5);
     const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=fq||3000;f.Q.value=q||1;const g=c.createGain();g.gain.value=v||0.1;s.connect(f);f.connect(g);g.connect(AUDIO.A.sfx);s.start();}
-  const snd=k=>{switch(k){
+  const snd=k=>{if(typeof GMUS!=='undefined'&&GMUS.exK('RS',k))return;switch(k){
     case 'chop':noise(0.07,0.35,2200,2);break;
     case 'sizzle':noise(0.45,0.09,5200,0.7);break;
     case 'stir':noise(0.06,0.08,1400,1);break;
@@ -24366,7 +25272,7 @@ const AMUS=(()=>{
         A:['C','F','G','C'],a:'G5:2/3 G5:2/3 G5:2/3 C6:2 E6:2 G6:2  A5:2/3 A5:2/3 A5:2/3 C6:2 F6:2 A5:2  B5:2 D6:2 G6:2 F6:2  E6:6 r:2'}]});
   const AW={win:'小遊戲贏了',lose:'小遊戲輸了、打殭屍結束',bye:'按「上一頁」準備離開時',harbor:'商店、餐館、推幣樂園',sky:'熱氣球',home:'我家',street:'白天的街道、空地',moon:'晚上的街道',market:'夜市',arena:'賽車場、擂台',login:'一進入遊戲先放',academy:'晴空大學',meadow:'運動場、球場、跳台',box:'只在音樂盒（自動模式不放）'};   /* 音樂盒上寫「放在哪裡」 */
   for(const G of LIN){const it=G.list[0];const ar=it.ar||G.ar;TR[it.k]=Object.assign(it,{g:G.g,ar,w:AW[ar]||ar});ORDER.push(it.k);}   /* 2026-10-20 使用者：「一個對應三首根本沒什麼差別，先一個對應一首就好」→ 每組只用第一首（另外兩首的譜還留著，沒放進清單） */
-  if(S.mode!=='auto'&&S.mode!=='off'&&!TR[S.mode]){S.mode='auto';save();}   /* 本來循環的那首被藏起來了：回到自動 */
+  if(S.mode!=='auto'&&S.mode!=='off'&&!TR[S.mode]&&!/^mb\d\d$/.test(S.mode)){S.mode='auto';save();}   /* 本來循環的那首被藏起來了：回到自動 */
   // ---- 2026-10-19 照 YouTube 實測重做 13 個村莊（使用者：「照實測結果開始改」）：調性／調式、速度、主旋律樂器、起音、顫音 ----
   // 旋律輪廓保留（都是自己寫的），用 tx 把每個音照「音階第幾級」換到實測的調式：fr 原本的主音（MIDI）、fm 原本調式、tm 目標調式、sh 主音移幾個半音、
   // pc 個別音級改成別的（燃柳：降 E → 降 B）、ch 和弦代換。小調換大調時，原本升高的 6、7 級對到大調的 6、7 級（導音不會亂掉）。
@@ -24683,9 +25589,13 @@ const AMUS=(()=>{
     if((!Ly||Ly==='perc')&&(T.pp?T.pp.includes(pass):(T.perc!=='none'&&(pass>0||!T.slowIn)||T.perc==='timp'||T.perc==='march'||T.perc==='war')))perc(T,b,ub,t,Bu.perc,C,k);   /* 第一段不打鼓（慢慢進來），學院、競技場一開始就有定音鼓 */
     P.u++;P.next+=us;if(full&&pass===F.length-1&&b>=(T.nb||8)-2)P.us*=1.012;}   /* 2026-10-22.5 最後兩小節慢慢放慢 */
   // ---- 開始、淡出、休息 ----
+  try{if(typeof GMUS!=='undefined'&&GMUS.boxList)for(const it of GMUS.boxList()){const k='mb'+it.id.slice(3);if(TR[k])continue;TR[k]={n:it.name,g:it.series+'（音樂盒JS音樂包）',ar:'box',w:AW.box,d:it.mood+'・'+it.timeSig+'・'+it.bpm+' 拍',js:it.id,u:1,bar:it.len,nb:1,form:['A'],tail:1e-9};ORDER.push(k);}}catch(e){console.error('音樂盒JS音樂包',e);}   /* 12-05 音樂盒JS音樂包：u＝1 秒、bar＝整首秒數 → unitsOf 就是秒數（放在解析旋律那些迴圈後面，它們不用處理這幾首） */
   function bus(){if(P.out)return true;if(!A.ctx||!A.bgm)return false;const c=A.ctx;P.out=c.createGain();P.out.gain.value=0;P.duck=c.createGain();P.duck.connect(P.out);P.out.connect(A.bgm);if(A.verb){P.wb=c.createGain();P.wb.gain.value=0;P.wb.connect(A.verb);}return true;}   /* wb：號角多送一點到空間回音 */
-  function fadeOut(){P.tok=(P.tok||0)+1;P.loading=false;if(P.g&&A.ctx){const g=P.g,c=A.ctx;g.gain.cancelScheduledValues(c.currentTime);g.gain.setTargetAtTime(0,c.currentTime,0.7);setTimeout(()=>{try{g.disconnect();}catch(_){}},5000);}P.g=null;P.T=null;}
-  function start(k){if(!bus())return;fadeOut();P.key=k;const tok=++P.tok,L=needKeys(k);P.loading=true;   /* 先載這首會用到的取樣 */
+  function fadeOut(){P.tok=(P.tok||0)+1;P.loading=false;if(P.js){P.js=0;try{GMUS.boxStop(0.7);}catch(_){}}if(P.g&&A.ctx){const g=P.g,c=A.ctx;g.gain.cancelScheduledValues(c.currentTime);g.gain.setTargetAtTime(0,c.currentTime,0.7);setTimeout(()=>{try{g.disconnect();}catch(_){}},5000);}P.g=null;P.T=null;}
+  function jsStart(k){if(!bus())return;fadeOut();const T=TR[k],c=A.ctx,tok=++P.tok;P.key=k;P.loading=true;P.js=1;const g=c.createGain();g.gain.value=1;g.connect(P.duck);P.g=g;   /* 12-05 音樂盒JS音樂包：GMUS 播、接到 P.g */
+    GMUS.boxPlay(T.js,g,!(P.pv&&!P.pv.loop)).then(ok=>{if(P.tok!==tok)return;P.loading=false;if(!ok){P.err='音樂盒JS音樂包播不出來';P.js=0;P.g=null;try{g.disconnect();}catch(_){}P.pv=null;P.restUntil=performance.now()/1000+30;if(boxDraw)boxDraw();return;}P.T=T;P.us=1;P.u=0;P.next=c.currentTime;if(boxDraw)boxDraw();});}
+  function jsTick(){const st=GMUS.boxState();P.u=st.pos;P.next=A.ctx.currentTime;if(st.done){P.T=null;P.js=0;GMUS.boxStop(0.3);ended();}}
+  function start(k){if(TR[k]&&TR[k].js){jsStart(k);return;}if(!bus())return;fadeOut();P.key=k;const tok=++P.tok,L=needKeys(k);P.loading=true;   /* 先載這首會用到的取樣 */
     Promise.race([Promise.all(L.map(gmLoadKey)),new Promise(r=>setTimeout(r,L.length?3000:0))]).then(()=>{if(P.tok!==tok)return;P.loading=false;try{P.err='';go(k);}catch(e){P.err=String(e&&e.message||e).slice(0,90);console.error('AMUS 開始出錯',e);P.T=null;P.pv=null;P.restUntil=performance.now()/1000+30;}});}
   function go(k){const c=A.ctx,T=TR[k];warmKS();P.key=k;P.T=T;P.u=0;P.midV=null;P.night=night();P.us=T.u*(P.night?1.08:1);
     P.g=c.createGain();P.g.gain.setValueAtTime(0.0001,c.currentTime);P.g.gain.exponentialRampToValueAtTime(1,c.currentTime+0.5);P.g.connect(P.duck);P.B=mkBus(c,P.g,T);
@@ -24693,7 +25603,7 @@ const AMUS=(()=>{
   function ended(){const g=P.g,k=P.key;P.g=null;if(P.off)return;   /* 離線測試：不要 6 秒後拔線（算超過 6 秒的曲子後半會變無聲） */
     if(g)setTimeout(()=>{try{g.disconnect();}catch(_){}},6000);if(k&&TR[k])delete P.pick[TR[k].ar];
     const pv=P.pv,once=pv&&!pv.loop;if(once){P.pv=null;P.key=null;if(pv.kind)P.hold=performance.now()/1000+8;}P.restUntil=performance.now()/1000+(once?0:S.mode==='auto'&&!P.pv?rnd(20,35):1.5);if(boxDraw)boxDraw();}
-  function tick(){if(!P.T||!ok()||P.off)return;const c=A.ctx;if(P.next<c.currentTime)P.next=c.currentTime+0.05;let n=0;
+  function tick(){if(!P.T||!ok()||P.off)return;if(P.T.js){jsTick();return;}const c=A.ctx;if(P.next<c.currentTime)P.next=c.currentTime+0.05;let n=0;
     try{while(P.T&&P.next<c.currentTime+0.4&&n++<16)stepU();}catch(e){P.err=String(e&&e.message||e).slice(0,90);console.error('AMUS 播放出錯',e);fadeOut();P.pv=null;P.restUntil=performance.now()/1000+30;if(boxDraw)boxDraw();}}   /* 出錯後停 30 秒，不要一直重放同一首、一直錯 */   /* 2026-10-19 使用者：手機「播放失敗」→ 出錯時把原因寫在音樂盒上 */
   // ---- 現在要放哪一首 ----
   const night=()=>{const h=+document.getElementById('time').value;return h>=18.3||h<6;};
@@ -24810,7 +25720,7 @@ const AMUS=(()=>{
   const lenOf=T=>unitsOf(T)*(P.T===T?P.us:T.u);   /* 整首幾秒（晚上慢 8%） */
   const nowSec=()=>P.T&&A.ctx?Math.max(0,Math.min(lenOf(P.T),P.u*P.us-(P.next-A.ctx.currentTime))):0;   /* 已經排到 P.u，扣掉還沒播的那一小段 */
   // 跳到某個位置：舊的聲音很快淡掉、換一組新聲道，從那個小節的開頭重新排（對齊小節，和弦、長音、低音才會一起出來），段落大小照那一段設
-  function seekTo(f){const T=P.T,c=A.ctx;if(!T||!c||P.loading||!P.g||!P.duck)return;const N=unitsOf(T),u=Math.max(0,Math.min(N-T.bar,Math.round(f*N/T.bar)*T.bar));
+  function seekTo(f){const T=P.T,c=A.ctx;if(!T||!c||P.loading||!P.g||!P.duck)return;if(T.js){GMUS.boxSeek(f);return;}const N=unitsOf(T),u=Math.max(0,Math.min(N-T.bar,Math.round(f*N/T.bar)*T.bar));
     const og=P.g;og.gain.cancelScheduledValues(c.currentTime);og.gain.setTargetAtTime(0,c.currentTime,0.04);setTimeout(()=>{try{og.disconnect();}catch(_){}},1500);
     P.g=c.createGain();P.g.gain.setValueAtTime(0.0001,c.currentTime);P.g.gain.exponentialRampToValueAtTime(1,c.currentTime+0.25);P.g.connect(P.duck);P.B=mkBus(c,P.g,T);
     const F=T.form||SECS,secU=T.bar*(T.nb||8),pass=Math.floor(u/secU),uu=u%secU,full=F.length>=4&&(T.nb||8)>=8,
