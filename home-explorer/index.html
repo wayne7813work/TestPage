@@ -21232,12 +21232,28 @@ var COP=(()=>{const K={on:false,ph:'off'};
 var GMUS=(()=>{
   const SFXG=['WM','BP','BK','COP'],SFXV=[0,0.3,0.85],PANS={WM:'wmPan',BP:'bpPan',BK:'bkPan',COP:'copPan'};
   const VOL=0.5,SV=1;
-  const GT={TD:1,BP:1.1,WM:1.45,COP:0.92,BK:0.65};   /* 各遊戲音樂微調：量選單曲（-22～-30 dB）拉到約 -26 dB */   /* VOL：音樂整體（比音效小，當背景）；SV：音效 */
+  const GT={TD:0.92,BP:1.3,WM:1.23,COP:1.14,BK:0.65};   /* 各遊戲音樂微調：量選單曲拉到約 -26 dB（12-04.18 補了 7 種樂器後重量） */   /* VOL：音樂整體（比音效小，當背景）；SV：音效 */
   const M={fx:2,fxOn:false,on:true,game:'',st:undefined,cur:null,trk:null,jEnd:0,tok:0,out:null,duck:null,hush:false,ready:false,err:0,n:0,pre:''};
   try{M.on=localStorage.getItem('home-gmus')!=='0';const f=localStorage.getItem('home-gsfx');if(f!==null&&/^[012]$/.test(f))M.fx=+f;}catch(_){}
   const GA=()=>window.GameAudio||null;
   /* gm/ 每個樂器有哪些音（每 4 個半音一個檔，跟 gm/ 資料夾一樣） */
-  const GMN={accordion:[52,96],acoustic_bass:[24,64],acoustic_grand_piano:[44,100],acoustic_guitar_nylon:[40,92],acoustic_guitar_steel:[40,92],brass_section:[44,84],celesta:[60,108],cello:[32,80],choir_aahs:[40,88],church_organ:[36,92],clarinet:[44,92],flute:[60,100],french_horn:[40,88],glockenspiel:[68,108],oboe:[52,96],orchestral_harp:[32,100],pad_2_warm:[32,92],pizzicato_strings:[32,88],string_ensemble_1:[32,92],taiko_drum:[48,48],timpani:[32,56],tremolo_strings:[32,76],trombone:[36,76],trumpet:[52,100],vibraphone:[56,100],violin:[52,100]};
+  const GMN={accordion:[52,96],acoustic_bass:[24,64],acoustic_grand_piano:[44,100],acoustic_guitar_nylon:[40,92],acoustic_guitar_steel:[40,92],brass_section:[44,84],celesta:[60,108],cello:[32,80],choir_aahs:[40,88],church_organ:[36,92],clarinet:[44,92],flute:[60,100],french_horn:[40,88],glockenspiel:[68,108],oboe:[52,96],orchestral_harp:[32,100],pad_2_warm:[32,92],pizzicato_strings:[32,88],string_ensemble_1:[32,92],taiko_drum:[48,48],timpani:[32,56],tremolo_strings:[32,76],trombone:[36,76],trumpet:[52,100],vibraphone:[56,100],violin:[52,100],
+    electric_bass_finger:[28,60],marimba:[60,88],tuba:[32,56],tenor_sax:[56,76],muted_trumpet:[56,76],electric_piano_1:[56,80],electric_guitar_muted:[56,80]};   /* 12-04.18 補的 7 種（另一個 AI 說缺） */
+  /* 補的樂器用在哪：播放時把合成音換成取樣（不改包裡的樂譜）；wah_horn 換弱音小號、保留往下滑的音 */
+  const SUBS={funk_bass:'electric_bass_finger',tuba:'tuba',marimba:'marimba',xylophone:'marimba',wah_guitar:'electric_guitar_muted',wah_horn:'muted_trumpet'};
+  const TRK={'BP-M01':{clarinet:'tenor_sax'},'BK-M01':{acoustic_grand_piano:'electric_piano_1'}};
+  const DRY={electric_bass_finger:0.02,tuba:0.04};   /* 低音少一點殘響（不然糊） */
+  function subEv(id,x){const tk=TRK[id];if(x.t==='gm'){if(tk&&tk[x.i])return [Object.assign({},x,{i:tk[x.i]})];return [x];}
+    const s=SUBS[x.i];if(!s)return [x];
+    if(x.i==='wah_horn'){const m0=Array.isArray(x.n)?x.n[0]:x.n,m1=Array.isArray(x.n)?x.n[1]:m0-0.5;return [{t:'gm',i:s,n:Math.round(m0),gl:m1-Math.round(m0),g0:m0-Math.round(m0),b:x.b,d:x.d,v:x.v,p:x.p}];}
+    const ns=Array.isArray(x.n)?x.n:[x.n];return ns.map(n=>({t:'gm',i:s,n,b:x.b,d:x.d,v:x.v*(x.i==='wah_guitar'?0.8:1),p:x.p,r:DRY[s]}));}
+  /* 自己演奏 gm 音（跟 GameAudio.playGm 一樣的包絡），新樂器也認得；gl＝往下滑幾個半音 */
+  function playS(ev,t,ds,v,dest,rev){const G=GA(),c=AUDIO.A.ctx,b=near(ev.i,ev.n),buf=b==null?null:G.sampleCache[ev.i+'/'+b];
+    const out=G._makePan(dest,ev.p||0);if(!buf){if(b!=null)loadGm(ev.i,b);G.synthFallback(ev.n,t,ds,v*0.55,out);return;}
+    const s=c.createBufferSource();s.buffer=buf;const r0=Math.pow(2,(ev.n+(ev.g0||0)-b)/12);s.playbackRate.setValueAtTime(r0,t);if(ev.gl)s.playbackRate.exponentialRampToValueAtTime(Math.pow(2,(ev.n+ev.gl-b)/12),t+ds);
+    const g=c.createGain(),vv=Math.max(0.001,v*0.65),rel=Math.min(0.28,Math.max(0.06,ds*0.25));g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vv,t+0.008);g.gain.setValueAtTime(vv,t+Math.max(0.02,ds));g.gain.exponentialRampToValueAtTime(0.0001,t+ds+rel);
+    s.connect(g);g.connect(out);if(rev&&G.reverbSend){const rs=c.createGain();rs.gain.value=rev;g.connect(rs);rs.connect(G.reverbSend);}
+    s.start(t,Math.min(0.025,buf.duration*0.1));s.stop(t+ds+rel+0.05);}
   const near=(ins,m)=>{const r=GMN[ins];if(!r)return null;return Math.max(r[0],Math.min(r[1],r[0]+4*Math.round((m-r[0])/4)));};
   /* 音效裡用到的 gm/ 音（sparkle 之類）：照 game-sfx-data.js 整理 */
   const SFXGM={celesta:[72,76,79,84,88,91,96,98],glockenspiel:[72,76,79,84,88,91,96],trumpet:[72,76,79,84],vibraphone:[76,81],french_horn:[62,69],timpani:[38],taiko_drum:[48],brass_section:[55,62]};
@@ -21273,7 +21289,7 @@ var GMUS=(()=>{
     return c;}
   /* ---- 樂譜排程 ---- */
   const EVC=new Map();
-  function info(id){const G=GA();const d=G&&G.musicTracks[id];if(!d)return null;let ev=EVC.get(id);if(!ev){ev=d.build().sort((a,b)=>a.b-b.b);EVC.set(id,ev);}
+  function info(id){const G=GA();const d=G&&G.musicTracks[id];if(!d)return null;let ev=EVC.get(id);if(!ev){ev=[];for(const x of d.build())ev.push(...subEv(id,x));ev.sort((a,b)=>a.b-b.b);EVC.set(id,ev);}
     const bs=60/d.bpm,loop=!!(d.loop&&d.bars),total=d.bars?d.bars*4:0;let end=0;for(const x of ev)end=Math.max(end,x.b+(x.d||0.5));
     return {d,ev,bs,loop,total,len:(loop?total:end)*bs+0.6};}
   const isLoop=id=>{const i=info(id);return !!(i&&i.loop);};
@@ -21288,7 +21304,7 @@ var GMUS=(()=>{
         if(h.ni>=I.ev.length){if(I.loop){h.li++;h.ni=0;}else{clearInterval(h.timer);h.timer=null;break;}}
         const ev=I.ev[h.ni],t=h.t0+(h.li*I.total+G._swingBeat(ev.b,I.d.swing||0.5))*I.bs;if(t>hz)break;
         if(t>=c.currentTime-0.03){const ds=Math.max(0.04,(ev.d||0.5)*I.bs),v=ev.v||0.7;
-          try{if(ev.t==='gm')G.playGm(ev.i,ev.n,t,ds,v,g,ev.p||0,ev.r||(I.d.reverb||0.18));else G.playSynth(ev.i,ev.n,t,ds,v,g,ev.p||0);}catch(_){}}
+          try{if(ev.t==='gm')playS(ev,t,ds,v,g,ev.r||(I.d.reverb||0.18));else G.playSynth(ev.i,ev.n,t,ds,v,g,ev.p||0);}catch(_){}}
         h.ni++;}};
     run();h.timer=setInterval(run,50);M.n++;return h;}
   function seqStop(h,f){if(!h)return;h.stop=true;if(h.timer)clearInterval(h.timer);const c=AUDIO.A.ctx;if(!c)return;const n=c.currentTime;
