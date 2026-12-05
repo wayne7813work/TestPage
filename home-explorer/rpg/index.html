@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-06.8">
+<meta name="app-version" content="2026-12-06.10">
 <meta name="theme-color" content="#0b0f1e">
 <title>星火領主傳</title>
 <style>
@@ -3457,7 +3457,7 @@ function dayTick(){healAll();const d=S.dom,g=dailyGold();S.gold+=g;const rs=dail
   d.day++;return {g,w,s,iron:rs.iron,gain};}
 async function sleepDay(){await fadeTo(1,0.6);const d=S.dom,r=dayTick(),g=r.g,w=r.w,s=r.s,rs={iron:r.iron},gain=r.gain;
   se('sleep');await wait(0.6);await fadeTo(0,0.6);
-  await nar(`☀️ 第 ${d.day} 天早上。\n${g?`鹽田收入 💰 ${g}${S.f.contract?'（馬洛商會的合約 ×1.5）':''}　`:''}村民送來 🪵 ${w}、🪨 ${s}${rs.iron?'、⛓️ '+rs.iron:''}${gain?`　人口 +${gain}`:''}`);
+  await nar(`☀️ 第 ${d.day} 天早上。\n${g?`領地收入 💰 ${g}　`:''}村民送來 🪵 ${w}、🪨 ${s}${rs.iron?'、⛓️ '+rs.iron:''}${gain?`　人口 +${gain}`:''}`);
   autoSave();}
 
 /* ---- 商店 ---- */
@@ -5244,7 +5244,7 @@ async function siegeSupport(){const b=S.dom.b,f=S.f,en=()=>B.en.filter(e=>e.aliv
   if(B.round===1){if(b.clock){for(const e of en())if(Math.random()<(e.boss?0.6:0.95))e.st.slow={t:3};se('switch');await bmsg('⚙️ 鐘錶陷阱啟動！敵人的腳步變慢了',0.8);}
     if(b.power){for(const e of en())if(Math.random()<(e.boss?0.4:0.7))e.st.blind={t:2};flash(0.4);await bmsg('💡 發電所的探照燈照得敵人睜不開眼！',0.8);}}
   if(b.cannon&&en().length){const T=en(),d=b.cannon*95;playFx('fire',T,null);se('crit');for(const t of T)hurt(t,Math.round(d*rnd(0.9,1.1)),false,false);renderParty();await bmsg(`💥 砲台開火！${b.cannon>=2?'（兩座）':''}`,0.7);}
-  if(b.camp&&en().length){const t=pick(en());hurt(t,Math.round(55*b.camp*rnd(0.9,1.1)),false,false);await bmsg('⚔️ 民兵一齊射箭！',0.55);}
+  if(b.camp&&en().length){const t=pick(en());hurt(t,Math.round(55*b.camp*(1+S.dom.pop/400)*rnd(0.9,1.1)),false,false);await bmsg(`⚔️ 民兵一齊射箭！（${S.dom.pop} 人的霧鹽灣）`,0.55);}
   if(f.c6_cedric&&en().length){const t=pick(en());hurt(t,Math.round(170*rnd(0.9,1.1)),false,false);await bmsg('🐎 王國騎兵衝鋒！',0.55);}}
 async function ch6End(){const f=S.f;bgm('hero');healAll();
   await nar('蒸汽戰車的結晶爐裂開，白光熄滅了。赫拉德從冒煙的車頂爬下來，看著滿地的機甲殘骸。');
@@ -5595,7 +5595,7 @@ function storySleepPending(){const f=S.f;return !f.s_day2||(S.dom.b.salt&&f.s_sa
 {const _be=bedEvent;bedEvent=async function(){const f=S.f;if(night()||!f.s_home||storySleepPending())return _be();
   const i=await ask('','要睡覺嗎？（過一天：HP、星力全滿，領地有收入，自動存檔）',['睡覺','💤 自動一直睡（掛網）','不要']);
   if(i===0){await sleepDay();return;}if(i===1)await idleSleep();};}
-function idleSleep(){return new Promise(res=>{let days=0,done=false,lock=null,tm=0;const tot={g:0,w:0,s:0,iron:0,gain:0,milk:0};
+function idleSleep(){return new Promise(res=>{let days=0,done=false,lock=null,tm=0;const evLog=[];const tot={g:0,w:0,s:0,iron:0,gain:0,milk:0};
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{if(done)l.release().catch(()=>{});else lock=l;}).catch(()=>{});}catch(_){}   /* 手機掛網時螢幕不要自己關掉 */
   bgm('night');
   panOpen(`<h3>💤 掛網睡覺中…</h3><p class="muted" style="margin:0 0 8px">凱爾在領主館睡覺，霧鹽灣一天一天過去。螢幕可以一直開著，想停就按下面的按鈕。</p>
@@ -5605,15 +5605,242 @@ function idleSleep(){return new Promise(res=>{let days=0,done=false,lock=null,tm
       <div>💰 金幣 +<b id="isG">0</b>（現在 <span id="isGold">${S.gold}</span>）</div>
       <div>🪵 木材 +<b id="isW">0</b>　🪨 石材 +<b id="isS">0</b>　⛓️ 鐵 +<b id="isI">0</b></div>
       <div>👥 人口 +<b id="isP">0</b>（<span id="isPop">${S.dom.pop}/${popCap()}</span>）<span id="isM"></span></div></div>
+    <div id="isE" style="font-size:14px;line-height:1.5;color:#cfe8ff;min-height:22px;margin:4px 2px;white-space:pre-line"></div>
     <button class="bb" id="isStop" style="font-size:18px;padding:14px;background:#7a3a2a;border-color:#ffb08a">⏹ 停止，起床</button>`,()=>stop());
   const $t=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
   const tick=()=>{if(done||!S)return;const r=dayTick();days++;for(const k in tot)tot[k]+=r[k]||0;
     $t('isD',days);$t('isDay',S.dom.day);$t('isG',tot.g);$t('isGold',S.gold);$t('isW',tot.w);$t('isS',tot.s);$t('isI',tot.iron);$t('isP',tot.gain);$t('isPop',S.dom.pop+'/'+popCap());$t('isM',tot.milk?`　🥛 牛奶 +${tot.milk}`:'');
-    $t('isZ','💤'.repeat(1+days%3));if(days%10===0)autoSave();};
+    $t('isZ','💤'.repeat(1+days%3));if(r.ev){evLog.unshift(`第 ${S.dom.day} 天：`+r.ev.replace(/\n/g,'　'));evLog.length=Math.min(evLog.length,3);$t('isE',evLog.join('\n'));}if(days%10===0)autoSave();};
   const stop=()=>{if(done)return;done=true;clearInterval(tm);if(lock)lock.release().catch(()=>{});autoSave();res(days);};
   $('isStop').onclick=()=>{se('ok');panClose();};
   tm=setInterval(tick,1200);}).then(async days=>{bgm(MAPS.manor2.bgm());await fadeTo(0,0.3);
   if(days)await nar(`☀️ 睡飽了！一共睡了 ${days} 天，現在是第 ${S.dom.day} 天。（HP、星力全滿，已經自動存檔）`);else await nar('凱爾翻了個身，又爬了起來。');});}
+
+/* ======== story5.js ======== */
+/* ==== 領地經營副主線「霧鹽灣發展計畫」：人口＝稅收、早上的好事、住宅區／市集／廣場／港口擴建、6 段發展劇情、異國商船（使用者 12-06：讓人口有意義、不推劇情也能一直經營） ==== */
+Object.assign(SP,{
+  trader:{skin:'#c08058',hair:'#2a2a2a',top:'#2a6a8a',bot:'#e8e0d0',hat:'wide',hc:'#e8c040',scarf:'#c83a3a'},
+  carpenter:{skin:'#e0b090',hair:'#6a4a2a',top:'#8a6a3a',bot:'#4a3a2a',apron:'#c8a878',hat:'cap',hc:'#5a4a3a'},
+  guild:{skin:'#f0caa4',hair:'#4a3a2a',top:'#5a3a6a',bot:'#2a2a3a',trim:'#e8c040',hat:'tall',hc:'#3a2a4a'},
+  envoy:{skin:'#f0caa4',hair:'#c8a060',top:'#2a4a8a',bot:'#e8e8f0',trim:'#f0c040',hat:'helmet',hc:'#e8e8f0'},
+});
+Object.assign(PORT,{
+  沙里姆:{name:'異國商人 沙里姆',sp:Object.assign({bg:'#2a4a5a'},SP.trader)},
+  阿柏:{name:'木匠 阿柏',sp:Object.assign({bg:'#4a3a2a'},SP.carpenter)},
+  公會長:{name:'行商公會長',sp:Object.assign({bg:'#3a2a4a'},SP.guild)},
+  使者:{name:'王國使者',sp:Object.assign({bg:'#2a3a5a'},SP.envoy)},
+});
+Object.assign(IT,{
+  crestA:{name:'霧鹽鎮徽章',type:'eq',slot:'a',who:'*',st:{atk:3,def:3,mat:3,mdf:3,spd:3},price:0,desc:'升格成「霧鹽鎮」時王國送的'},
+  crestB:{name:'霧鹽城徽',type:'eq',slot:'a',who:'*',st:{hp:40,atk:6,def:6,mat:6,mdf:6,spd:4},price:0,desc:'霧鹽城大祭典的紀念'},
+  kingstar:{name:'王國之星',type:'eq',slot:'a',who:'*',st:{hp:80,mp:30,atk:9,def:9,mat:9,mdf:9,spd:6},price:0,desc:'國王頒給「王國第一港」的勳章'},
+});
+for(const k of ['crestA','crestB','kingstar']){const it=IT[k];const L=[];for(const s in it.st)L.push(STATN[s]+'+'+it.st[s]);it.desc=L.join('、')+'（所有人）；'+it.desc;it._d=1;}
+SHOP.foreign={name:'異國商船・沙里姆的店',items:['tomeA','tomeD','tomeM','tomeS','tomeH','elixir','ether2','salve2','greyamulet','boots2','rifle','pearlrod','bulwark','forgeg','oakwand','stormrod','sandblade','plate2','silkrobe','circlet','helm2']};
+SHOPKEEP.push('trader');
+
+/* ---- 新建築（第 1 章接手領地後就能蓋，不用等劇情） ---- */
+Object.assign(BLD,{
+  house:{name:'住宅區',max:6,show:'domOpen',need:'domOpen',cost:[{gold:150,wood:10,stone:4},{gold:300,wood:16,stone:10},{gold:550,wood:22,stone:16},{gold:900,wood:30,stone:24},{gold:1400,wood:40,stone:32},{gold:2000,wood:50,stone:40}],
+    desc:[1,2,3,4,5,6].map(n=>`蓋了 ${n} 排房子：人口上限共 +${n*100}`)},
+  market:{name:'市集',max:3,show:'domOpen',need:'dv1',cost:[{gold:400,wood:16,stone:8},{gold:900,wood:24,stone:16},{gold:1600,wood:32,stone:28}],desc:['人口稅收 ×1.3','人口稅收 ×1.6','人口稅收 ×2']},
+  plaza:{name:'廣場',max:1,show:'dv1',need:'dv2',cost:[{gold:800,wood:10,stone:30}],desc:['民心 +20；早上的好事變多']},
+  dock:{name:'港口擴建',max:2,show:'dv2',need:'dv3',cost:[{gold:1000,wood:30,stone:20},{gold:2000,wood:44,stone:34}],desc:['貿易收入每天 +60；人口 420 時異國商船會來','貿易收入每天 +150']},
+});
+{const _nt=needText;needText=function(n){return {dv1:'發展計畫：人口到 120 才能蓋',dv2:'發展計畫：人口到 200 才能蓋',dv3:'發展計畫：人口到 300（升格霧鹽鎮）才能蓋',domOpen:'要先接手領地'}[n]||_nt(n);};}
+{const _pc=popCap;popCap=function(){return _pc()+(S.dom.b.house||0)*100;};}
+const TAXM=[1,1.3,1.6,2];
+function taxToday(){const d=S.dom;return Math.floor(d.pop*0.15*TAXM[d.b.market||0]*(d.mood>=70?1.1:1));}
+{const _dg=dailyGold;dailyGold=function(){const b=S.dom.b;return _dg()+taxToday()+[0,60,150][b.dock||0];};}
+
+/* ---- 發展計畫：人口到了就有劇情（起床後播） ---- */
+const DEV=[
+  {pop:120,title:'霧鹽灣',hint:'人口 120：會有人搬來',run:async()=>{const p=P_();const a=addObj(NPC('dvA',p.x+1,p.y,'carpenter',null,{dir:1}));
+    await say('老賀','少爺，東邊來了一家人，說想在霧鹽灣住下來。','h');await say('阿柏','領主大人！我是木匠阿柏。聽說這裡有鹽、有工作，晚上路上還亮著燈……','h');
+    await say('阿柏','我們一家想在這裡落腳。房子我自己蓋！這些木頭和石頭，就當是見面禮。','h');await say('凱爾','歡迎。霧鹽灣需要會蓋房子的人。','h');delObj('dvA');
+    S.dom.wood+=30;S.dom.stone+=20;await nar('得到 {y}木材 30{/}、{y}石材 20{/}');tip('🏪 可以蓋「市集」了：人口稅收變多',6);}},
+  {pop:200,title:'霧鹽灣',hint:'人口 200：商人會來談生意',run:async()=>{const p=P_();const g=addObj(NPC('dvG',p.x+1,p.y,'guild',null,{dir:1})),mi=addObj(NPC('dvM',p.x-1,p.y,'mico',null,{dir:2}));
+    await say('米可','領主大人！我把大人物帶來了——行商公會的公會長！','h');await say('公會長','霧鹽灣的雪鹽，現在連帝國的貴族都在搶。我們想在這裡設分會。','n');
+    await say('公會長','這是公會的誠意。以後霧鹽灣的貨，我們幫忙賣到大陸的每一個角落。','h');await say('凱爾','（人多了，商人就會自己找上門。這就是城市的開始。）','t');delObj('dvG');delObj('dvM');
+    S.gold+=600;se('coin');await nar('得到 {y}600 金幣{/}');tip('⛲ 可以蓋「廣場」了：民心大增',6);}},
+  {pop:300,title:'霧鹽鎮',hint:'人口 300：升格成「霧鹽鎮」',run:async()=>{const p=P_();const e=addObj(NPC('dvE',p.x+1,p.y,'envoy',null,{dir:1}));
+    await say('使者','奉陛下之命：霧鹽灣人口已滿三百，即日起升格為——「霧鹽鎮」！','a');await nar('村民們歡呼起來。老賀偷偷擦了擦眼角。');
+    await say('老賀','少爺剛來的時候，這裡只剩八十三個人……','s');await say('凱爾','現在是三百個。以後還會更多。','h');delObj('dvE');
+    give('crestA',1);se('join');await nar('得到 {y}霧鹽鎮徽章{/}（飾品：全能力 +3）');tip('⚓ 可以蓋「港口擴建」了：貿易收入，還會引來異國商船',7);}},
+  {pop:420,title:'霧鹽鎮',hint:'人口 420＋港口擴建：異國商船',need:()=>S.dom.b.dock>=1,run:async()=>{
+    await nar('那天早上，碼頭外停了一艘從沒見過的船——彩色的帆，船頭雕著一條大魚。');
+    await say('沙里姆','哈哈！這就是傳說中晚上會發光的港口嗎？我是沙里姆，從南方的群島來的。','h');
+    await say('沙里姆','你們的鹽、鐵和書，我全都想要。我帶來的東西，你們也一定想要——大陸上買不到的好貨！','h');
+    await say('凱爾','（技能書、高級藥、還有……這些是聖城才有的裝備？）','o');
+    tip('🛒 異國商人沙里姆在碼頭開店了（技能書、高級藥、強力裝備）',7);}},
+  {pop:560,title:'霧鹽城',hint:'人口 560：升格成「霧鹽城」',run:async()=>{
+    await nar('人口突破五百六十人。王國正式承認：霧鹽鎮升格為——「霧鹽城」。');await nar('整個城辦了三天三夜的大祭典。鹽田邊擺滿了攤子，晚上的電燈把海面照得像星空一樣。');
+    await say('汐音','凱爾……你看，大家都在笑。','h');await say('凱爾','嗯。這裡是大家的城。','h');
+    give('crestB',1);S.dom.mood=Math.min(100,S.dom.mood+20);se('join');await nar('得到 {y}霧鹽城徽{/}（飾品）。民心 +20');}},
+  {pop:700,title:'王國第一港・霧鹽城',hint:'人口 700：成為「王國第一港」',run:async()=>{const p=P_();const e=addObj(NPC('dvE2',p.x+1,p.y,'envoy',null,{dir:1}));
+    await say('使者','陛下親筆：「霧鹽城的貿易額已是王國第一。賜霧港凱爾『王國之星』，霧鹽城為王國第一港。」','a');
+    await say('使者','……還有一封信，是霧港伯爵大人託我轉交的。','n');await nar('父親的信只有一行：「以你為榮。」');
+    await say('凱爾','……（被流放到破漁村的那天，誰想得到會有今天。）','s');delObj('dvE2');
+    give('kingstar',1);S.gold+=3000;se('join');await nar('得到 {y}王國之星{/}（飾品）、{y}3000 金幣{/}');tip('🏆 發展計畫全部完成！霧鹽灣成為「王國第一港」',8);}},
+];
+const devDone=()=>DEV.filter((x,i)=>S.f['dv'+(i+1)]).length;
+function devTitle(){let t='霧鹽灣';DEV.forEach((x,i)=>{if(S.f['dv'+(i+1)])t=x.title;});return t;}
+function devNext(){return DEV.find((x,i)=>!S.f['dv'+(i+1)]);}
+async function devEvents(){if(!S||!S.f.domOpen)return;for(let i=0;i<DEV.length;i++){const d=DEV[i],k='dv'+(i+1);if(S.f[k])continue;if(S.dom.pop<d.pop||(d.need&&!d.need()))break;
+  bgm('hero');await wait(0.2);await card('🏘️ 霧鹽灣發展計畫',`第 ${i+1} 階段：${d.hint.split('：')[1]}`,2.4);await d.run();S.f[k]=1;autoSave();}
+  if(G.map)bgm(typeof G.map.d.bgm==='function'?G.map.d.bgm():G.map.d.bgm);}
+{const _be=bedEvent;bedEvent=async function(){await _be();await devEvents();};}
+
+/* ---- 早上的好事（約 3 成；蓋了廣場更常有）、跨過發展門檻的提醒 ---- */
+let LAST_EV='';
+{const _dt=dayTick;dayTick=function(){const d=S.dom,pop0=d.pop,r=_dt();const evs=[];
+  if(S.f.domOpen&&Math.random()<(d.b.plaza?0.45:0.3)){const big=1+d.pop/150;const L=[
+    ()=>{const g=Math.round(20*big);S.gold+=g;return `🐟 漁船大豐收！💰 +${g}`;},
+    ()=>{const n=Math.min(Math.max(0,popCap()-d.pop),2+Math.floor(Math.random()*4)+Math.floor(d.pop/200));if(!n)return '';d.pop+=n;r.gain=(r.gain||0)+n;return `🧳 旅人聽說霧鹽灣的名聲，搬來住了：人口 +${n}`;},
+    ()=>{const m=d.mood;d.mood=Math.min(100,d.mood+5);return m<100?'🎉 村民辦了小祭典：民心 +5':'';},
+    ()=>{const w=Math.round(6*big);d.wood+=w;r.w+=w;return `🪵 木匠們多做了一批木板：🪵 +${w}`;},
+    ()=>{const s=Math.round(5*big);d.stone+=s;r.s+=s;return `🧱 石匠送來石材：🪨 +${s}`;}];const t=pick(L)();if(t)evs.push(t);}
+  for(let i=0;i<DEV.length;i++){const x=DEV[i];if(!S.f['dv'+(i+1)]&&pop0<x.pop&&d.pop>=x.pop&&S.f.domOpen){evs.push(`🏘️ 人口到 ${x.pop} 了！（起床後有發展劇情）`);break;}}
+  r.ev=evs.join('\n');LAST_EV=r.ev;return r;};}
+{const _sd=sleepDay;sleepDay=async function(){LAST_EV='';await _sd();if(LAST_EV){const t=LAST_EV;LAST_EV='';await nar(t);}};}
+
+/* ---- 霧鹽灣：新建築、越來越多的居民、碼頭的異國商船 ---- */
+{const _m=MAPS.bay.mod;MAPS.bay.mod=m=>{_m(m);const f=S.f;const plot=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)m.t[y][x]='p';};
+  if(f.domOpen)plot(6,2,11,3);if(f.dv1)plot(26,2,28,3);if(f.dv1)plot(11,18,14,19);};}
+const VIL_SPOTS=[[8,13],[14,12],[24,13],[30,12],[19,17],[20,22],[25,21],[12,21],[33,13],[5,12]];
+const VIL_LINES=[()=>`稅金？領主大人收得很少啦，人越多大家分越少——你看，路也修了、燈也亮了！`,()=>`我是上個月才搬來的。以前住的村子，晚上黑漆漆的……`,()=>`聽說霧鹽灣現在有 ${S.dom.pop} 個人了！`,
+  ()=>S.dom.b.market?'市集裡什麼都買得到，比金穗城還便宜！':'要是有個市集就好了，買東西還要等米可來。',()=>S.dom.b.plaza?'晚上大家都在廣場跳舞！':'孩子們沒地方玩，都跑去鹽田踩來踩去……',()=>`${devTitle()}！說出來好威風！`];
+{const _o=MAPS.bay.objs;MAPS.bay.objs=()=>{const L=_o(),b=S.dom.b,f=S.f;
+  if(b.house)L.push({id:'houseb',x:6,y:3,w:6,h:2,bld:'house',lv:b.house,act:async()=>{await nar(`住宅區。蓋了 ${b.house} 排房子，窗台上曬著魚乾。`);}});
+  if(b.market)L.push({id:'marketb',x:26,y:3,w:3,h:2,bld:'market',lv:b.market,act:async()=>{await say('貴族|市集的攤販',`今天的人潮是平常的${b.market+1}倍！稅金？給領主大人是應該的啦！`,'h');}});
+  if(b.plaza)L.push({id:'plazab',x:11,y:19,w:4,h:2,bld:'plaza',act:async()=>{await nar('霧鹽灣的廣場。噴水池旁邊，老人下棋、孩子追著鴿子跑。');}});
+  const n=f.domOpen?Math.min(VIL_SPOTS.length,Math.max(0,Math.floor((S.dom.pop-90)/60))):0;
+  for(let i=0;i<n;i++){const [x,y]=VIL_SPOTS[i];L.push(NPC('crowd'+i,x,y,['vil1','vil2','vil3','vil4'][i%4],async()=>{await say('居民',pick(VIL_LINES)(),'h');},{wander:2}));}
+  return L;};}
+{const _o=MAPS.pier.objs;MAPS.pier.objs=()=>{const L=_o(),b=S.dom.b;if(b.dock)L.push({x:19,y:10,img:'boat'},{x:23,y:12,img:'boat'},{x:10,y:7,img:'crate'},{x:11,y:7,img:'crate'});
+  if(b.dock>=2)L.push({x:14,y:13,img:'steamship'});if(S.f.dv4)L.push(NPC('trader',18,7,'trader',async()=>{await say('沙里姆',pick(['群島的好貨，今天也特別為領主大人留著！','這裡的燈真漂亮。我回去要跟島上的人說：北方有一座不會黑的港口。','技能書？我們島上的學者寫的，讀了會變聰明喔！']),'h');openShop('foreign');},{dir:0}));return L;};}
+{const _bi=bldImg;bldImg=function(kind,lv){if(!['house','market','plaza'].includes(kind))return _bi(kind,lv);const key='b'+kind+lv;if(OBJC[key])return OBJC[key];let c,g;
+  if(kind==='house'){c=mkC(96,40);g=c.getContext('2d');const cols=['#a8443a','#3e5f8f','#7a5a3a','#5a7a3a','#8a3a6a','#3a7a7a'];for(let i=0;i<lv;i++){const x=(i%3)*32,y=i<3?16:0;const ox=x+2,oy=y;
+      R(g,ox+2,oy+12,26,12,'#e6d8b8');g.fillStyle=cols[i];g.beginPath();g.moveTo(ox,oy+13);g.lineTo(ox+15,oy+2);g.lineTo(ox+30,oy+13);g.fill();R(g,ox+12,oy+16,6,8,'#5a3a20');R(g,ox+5,oy+15,5,4,'#9ec4dc');R(g,ox+21,oy+15,5,4,'#9ec4dc');}}
+  else if(kind==='market'){c=mkC(48,40);g=c.getContext('2d');const cs=['#e85a3a','#f0c040','#4a9ae8'];for(let i=0;i<3;i++){const x=i*16;R(g,x+2,22,12,14,'#8a5a2a');for(let k=0;k<4;k++)R(g,x+1+k*3,14,3,8,k%2?'#f4f0e4':cs[i]);R(g,x+3,26,10,3,['#e8c040','#7ac04a','#e85a6a'][(i+lv)%3]);R(g,x+4,30,8,2,'#c8a060');}
+    if(lv>=2)R(g,0,36,48,4,'#d8c890');if(lv>=3){R(g,22,0,4,14,'#6a4a2a');R(g,26,1,12,7,'#c83a3a');}}
+  else{c=mkC(64,32);g=c.getContext('2d');R(g,0,6,64,26,'#d8d0c0');for(let x=0;x<64;x+=8)R(g,x,6,1,26,'#c8c0b0');ell(g,32,18,12,8,'#8a8a96');ell(g,32,18,10,6,'#4b9bd0');ell(g,32,12,2,5,'#e8e8f0');R(g,4,10,10,4,'#8a5a2a');R(g,50,10,10,4,'#8a5a2a');ell(g,10,28,4,3,'#5e9b47');ell(g,54,28,4,3,'#5e9b47');}
+  return OBJC[key]=c;};}
+
+/* ---- 領地頁、任務頁、守城戰民兵 ---- */
+{const _td=tabDomain;tabDomain=function(el,redraw){_td(el,redraw);if(!S.f.domOpen)return;const b=el.querySelector('.row .n b');if(b)b.textContent=devTitle();const nx=devNext();
+  const div=document.createElement('div');div.className='row';div.innerHTML=`<div class="n">🏘️ <b>發展計畫</b>　${devDone()}/6<small>人口稅收 💰 ${taxToday()}／天（人口 ×0.15${S.dom.b.market?' ×市集 '+TAXM[S.dom.b.market]:''}${S.dom.mood>=70?' ×民心 1.1':''}）${S.dom.b.dock?'　⚓ 貿易 +'+[0,60,150][S.dom.b.dock]:''}<br>${nx?`下一步：${nx.hint}（現在 ${S.dom.pop} 人）${nx.pop>popCap()?'　⚠️ 人口上限不夠，要多蓋住宅區':''}`:'🏆 全部完成：王國第一港！'}</small></div>`;
+  const first=el.querySelector('.row');if(first)first.after(div);};}
+{const _ql=questList;questList=function(){const L=_ql();if(S.f.domOpen){const nx=devNext();L.push({name:'霧鹽灣發展計畫',done:!nx,desc:nx?`${devTitle()}　人口 ${S.dom.pop}：下一步 ${nx.hint}（蓋住宅區提高人口上限、市集多收稅；在領主館睡覺或掛網過日子）`:'🏆 霧鹽灣成為「王國第一港」！'});}return L;};}
+/* 進霧鹽灣時左上角的地名也跟著升格 */
+Object.defineProperty(MAPS.bay,'name',{get(){return S&&S.f&&S.f.dv3?devTitle():'霧鹽灣';},configurable:true});
+
+/* ======== story6.js ======== */
+/* ==== 通關後也能一直玩：🔨 裝備強化（鍛造台）、🧭 遠征隊（掛網派出去）、🌌 星之深淵（無限層）＋後期裝備照劇情才開放（使用者 12-06） ==== */
+Object.assign(IT,{
+  starIron:{name:'星鐵',type:'mat',price:0,sell:120,desc:'閃著藍光的金屬。強化到 +5 以上要用（遠征、星之深淵的魔王會帶回來）'},
+  mermaid:{name:'人魚之淚',type:'eq',slot:'a',who:'*',st:{mp:40,mat:10,mdf:16},immune:'confuse',price:0,desc:'南方群島的遠征才找得到；不會混亂'},
+  ashheart:{name:'灰燼之心',type:'eq',slot:'a',who:'*',st:{atk:12,mat:12},immune:'grey',price:0,desc:'灰化荒原的遠征才找得到；不會灰化'},
+  abyssRing:{name:'深淵之戒',type:'eq',slot:'a',who:'*',st:{hp:50,atk:5,def:5,mat:5,mdf:5,spd:5},price:0,desc:'星之深淵第 20 層的獎勵'},
+  abyssCape:{name:'深淵披風',type:'eq',slot:'a',who:'*',st:{def:20,mdf:20,spd:8},price:0,desc:'星之深淵第 40 層的獎勵'},
+  abyssCrown:{name:'深淵王冠',type:'eq',slot:'a',who:'*',st:{hp:120,mp:40,atk:12,def:12,mat:12,mdf:12,spd:8},price:0,desc:'星之深淵第 50 層的獎勵'},
+});
+for(const k of ['mermaid','ashheart','abyssRing','abyssCape','abyssCrown']){const it=IT[k];const L=[];for(const s in it.st)L.push(STATN[s]+'+'+it.st[s]);it.desc=L.join('、')+'（所有人）；'+it.desc;it._d=1;}
+
+/* ---------------- 後期裝備照劇情才上架（異國商船） ---------------- */
+{const all=SHOP.foreign.items.slice();const late=['rifle','pearlrod','bulwark','forgeg','oakwand','stormrod','sandblade','plate2','silkrobe','circlet','helm2','boots2','greyamulet'],mid=['elixir','ether2','salve2'];
+  Object.defineProperty(SHOP.foreign,'items',{get(){return all.filter(k=>late.includes(k)?!!S.f.s_ch7:mid.includes(k)?!!S.f.s_ch6:true);},configurable:true});}
+{const _os=openShop;openShop=function(id){_os(id);if(id==='foreign'&&!S.f.s_ch7){const p=$('pan').querySelector('h3');if(p)p.insertAdjacentHTML('afterend',`<p class="muted" style="margin:0 0 6px">「更厲害的貨……等你的旅程走得更遠再說吧！」（${S.f.s_ch6?'第 7 章':'第 6 章、第 7 章'}會進新貨）</p>`);}};}
+
+/* ---------------- 🔨 裝備強化：強化的是「每個人的裝備欄」，換裝備也保留 ---------------- */
+const ENH_OK=[100,100,100,90,80,70,60,50,40,30];
+function enhCap(){const f=S.f;return f.cleared?10:f.ch7_end?8:f.ch6_end?7:f.ch5_end?6:f.ch4_end?5:f.ch3_end?4:f.ch2_end?3:2;}
+function enhCost(L){return {gold:150*(L+1)*(L+1),iron:2*(L+1),star:L>=4?L-3:0};}
+{const _ms=mstat;mstat=function(m,k){let v=_ms(m,k);if(m.enh)for(const s in m.enh){const L=m.enh[s],it=m.eq[s]&&IT[m.eq[s]];if(L&&it&&it.st&&it.st[k])v+=Math.max(L,Math.round(it.st[k]*0.08*L));}return v;};}
+const SLN={w:'武器',h:'頭',b:'身體',f:'腳',a:'飾品'};
+function openForge(){const draw=(keep)=>{const y0=keep?$('pan').scrollTop:0;const cap=enhCap();
+  panOpen(`<div class="phead"><h3>🔨 鍛造台<span class="muted" style="font-size:14px">　💰 ${S.gold}　⛓️ ${S.dom.iron||0}　💠 星鐵 ${S.bag.starIron||0}</span><button class="x" data-cancel>✕</button></h3></div>
+    <p class="muted" style="margin:0 0 8px">茵格：「強化的是『裝備欄』——換新裝備也會保留。每 +1，那件裝備的能力多 8%。」<br>現在最多 <b style="color:#ffd45a">+${cap}</b>${cap<10?'（劇情越後面上限越高，通關可以到 +10）':''}。+4 以後可能失敗，+5 以上失敗會退一級。</p>`+
+    S.party.map((m,mi)=>`<div class="row" style="flex-direction:column;align-items:stretch"><b>${CH[m.id].name}</b>${Object.keys(SLN).map(s=>{const L=(m.enh&&m.enh[s])||0,it=m.eq[s]&&IT[m.eq[s]],c=enhCost(L);
+      const can=L<cap&&S.gold>=c.gold&&(S.dom.iron||0)>=c.iron&&(S.bag.starIron||0)>=c.star;
+      return `<div class="row" style="margin:4px 0 0;background:#262f4c"><div class="n"><small>${SLN[s]}</small>${it?it.name:'（沒有）'} <b style="color:#ffd45a">${L?'+'+L:''}</b>
+        <small>${L>=10?'已經最高':L>=cap?'劇情再往後才能強化':`下一級 💰${c.gold}　⛓️${c.iron}${c.star?'　💠'+c.star:''}　成功 ${ENH_OK[L]}%`}</small></div>${L<10&&L<cap?`<button data-m="${mi}" data-s="${s}" ${can?'':'disabled'}>強化</button>`:''}</div>`;}).join('')}</div>`).join(''));
+  if(y0)$('pan').scrollTop=y0;
+  $('pan').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const m=S.party[+b.dataset.m],s=b.dataset.s;m.enh=m.enh||{};const L=m.enh[s]||0,c=enhCost(L);
+    S.gold-=c.gold;S.dom.iron-=c.iron;if(c.star)take('starIron',c.star);
+    if(Math.random()*100<ENH_OK[L]){m.enh[s]=L+1;se('build');flash(0.15);tip(`🔨 成功！${CH[m.id].name}的${SLN[s]} +${L+1}`,3);}
+    else{if(L>=5)m.enh[s]=L-1;se('cancel');tip(`💥 失敗……${L>=5?`退回 +${L-1}`:'材料沒了，等級不變'}`,3);}
+    m.hp=Math.min(m.hp,mstat(m,'hp'));m.mp=Math.min(m.mp,mstat(m,'mp'));draw(true);});};draw();}
+/* 工坊：先選「做東西」還是「強化裝備」 */
+{const _ow=openWorkshop;openWorkshop=function(){panOpen(`<h3>🔧 工坊<button class="x" data-cancel>✕</button></h3><button class="bb" id="wsMake" style="font-size:17px;padding:14px">🔧 做東西（道具、發明）</button><button class="bb" id="wsForge" style="font-size:17px;padding:14px">🔨 強化裝備（鍛造台）</button>`);
+  $('wsMake').onclick=()=>{se('ok');_ow();};$('wsForge').onclick=()=>{se('ok');openForge();};};}
+/* 裝備頁顯示 +N */
+{const _te=tabEquip;tabEquip=function(el,redraw){_te(el,redraw);el.querySelectorAll('[data-m][data-s]').forEach(b=>{const m=S.party[+b.dataset.m],L=m&&m.enh&&m.enh[b.dataset.s];if(L){const n=b.parentElement.querySelector('.n');if(n&&!n.querySelector('.enh'))n.insertAdjacentHTML('beforeend',` <b class="enh" style="color:#ffd45a">+${L}</b>`);}});};}
+
+/* ---------------- 🧭 遠征隊：派出去過幾天回來（睡覺、掛網都算天數） ---------------- */
+Object.assign(BLD,{expo:{name:'遠征隊本部',max:3,show:'domOpen',need:'dv1',cost:[{gold:500,wood:20,stone:10},{gold:1500,wood:30,stone:24},{gold:3500,wood:44,stone:40}],desc:['可以派 1 隊遠征','可以派 2 隊遠征','可以派 3 隊遠征']}});
+const EXPO={
+  marsh:{n:'鹽沼海岸',e:'🦀',days:2,need:()=>true,lock:'',rw:k=>({gold:Math.round(60*k),wood:Math.round(8*k),stone:Math.round(6*k),items:[['herb',2],['salve',1]]})},
+  forest:{n:'黑松林',e:'🌲',days:3,need:()=>!!S.f.s_ch2,lock:'第 2 章',rw:k=>({gold:Math.round(90*k),wood:Math.round(26*k),items:[['ether',1],['salve',1]]})},
+  mine:{n:'鐵脊礦山',e:'⛏️',days:4,need:()=>!!S.f.s_ch3,lock:'第 3 章',rw:k=>({gold:Math.round(120*k),stone:Math.round(16*k),iron:Math.round(12*k),items:Math.random()<0.3?[['starIron',1]]:[]})},
+  waste:{n:'灰化荒原',e:'🌫️',days:5,need:()=>!!S.f.s_ch5,lock:'第 5 章',rw:k=>({gold:Math.round(160*k),iron:Math.round(6*k),items:[['starIron',1],['purisalt',2]].concat(Math.random()<0.05?[['ashheart',1]]:[])})},
+  isles:{n:'南方群島',e:'🏝️',days:6,need:()=>!!S.f.dv4&&!!S.f.s_ch6,lock:'異國商船來了以後、第 6 章',rw:k=>({gold:Math.round(600*k),items:[[pick(['tomeA','tomeD','tomeM','tomeS','tomeH']),1]].concat(Math.random()<0.4?[['starIron',1]]:[]).concat(S.f.s_ch7&&Math.random()<0.05?[['mermaid',1]]:[])})},
+};
+function expoState(){S.expo=S.expo||{teams:[]};const n=S.dom.b.expo||0;while(S.expo.teams.length<n)S.expo.teams.push(null);return S.expo;}
+function expoGrant(key){const d=EXPO[key],k=1+S.dom.pop/700,r=d.rw(k);const L=[];S.gold+=r.gold;L.push('💰'+r.gold);if(r.wood){S.dom.wood+=r.wood;L.push('🪵'+r.wood);}if(r.stone){S.dom.stone+=r.stone;L.push('🪨'+r.stone);}if(r.iron){S.dom.iron=(S.dom.iron||0)+r.iron;L.push('⛓️'+r.iron);}
+  for(const [it,n] of r.items){give(it,n);L.push(IT[it].name+(n>1?'×'+n:''));}S.q.expo=(S.q.expo||0)+1;return `🧭 遠征隊從${d.n}回來了：${L.join('、')}`;}
+{const _dt=dayTick;dayTick=function(){const r=_dt();if(!S.expo)return r;const msgs=[];expoState().teams.forEach((t,i)=>{if(!t)return;t.left--;if(t.left<=0){msgs.push(expoGrant(t.d));if(t.auto&&EXPO[t.d].need())t.left=EXPO[t.d].days;else S.expo.teams[i]=null;}});
+  if(msgs.length){r.ev=(r.ev?r.ev+'\n':'')+msgs.join('\n');LAST_EV=r.ev;}return r;};}
+function openExpo(){const draw=(keep)=>{const y0=keep?$('pan').scrollTop:0;const st=expoState(),n=S.dom.b.expo||0;
+  panOpen(`<div class="phead"><h3>🧭 遠征隊<span class="muted" style="font-size:14px">　${n} 隊　完成 ${S.q.expo||0} 次</span><button class="x" data-cancel>✕</button></h3></div>
+    <p class="muted" style="margin:0 0 8px">派出去以後，在領主館睡覺或掛網，天數到了就會帶東西回來。人口越多，帶回來越多（現在 ×${(1+S.dom.pop/700).toFixed(2)}）。</p>`+
+    (n?st.teams.map((t,i)=>t?`<div class="row"><div class="n">第 ${i+1} 隊：${EXPO[t.d].e} ${EXPO[t.d].n}<small>還有 ${t.left} 天回來</small></div><button data-a="${i}" style="${t.auto?'background:#2a6a3a;border-color:#8af0a0':''}">🔁 ${t.auto?'自動再出發：開':'自動再出發：關'}</button></div>`
+      :`<div class="row" style="flex-direction:column;align-items:stretch"><b>第 ${i+1} 隊：在家休息，要去哪裡？</b>${Object.keys(EXPO).map(k=>{const d=EXPO[k],ok=d.need();return `<div class="row" style="margin:4px 0 0;background:#262f4c"><div class="n">${d.e} ${d.n}<small>${ok?`${d.days} 天`+({marsh:'：木材、石材、藥草',forest:'：大量木材、星露',mine:'：鐵、石材，有機會帶星鐵',waste:'：星鐵、淨化鹽，很少見的飾品',isles:'：很多金幣、技能書、星鐵'+(S.f.s_ch7?'，很少見的飾品':'')}[k]):'🔒 '+d.lock+'才能去'}</small></div>${ok?`<button data-t="${i}" data-d="${k}">出發</button>`:''}</div>`;}).join('')}</div>`).join('')
+      :'<p class="muted">還沒有遠征隊本部。在領地蓋「遠征隊本部」（人口 120 以後）就能派隊。</p>'));
+  if(y0)$('pan').scrollTop=y0;
+  $('pan').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{se('ok');st.teams[+b.dataset.t]={d:b.dataset.d,left:EXPO[b.dataset.d].days,auto:true};tip(`🧭 第 ${+b.dataset.t+1} 隊出發去${EXPO[b.dataset.d].n}了`,3);draw(true);});
+  $('pan').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{se('ok');const t=st.teams[+b.dataset.a];t.auto=!t.auto;draw(true);});};draw();}
+
+/* ---------------- 🌌 星之深淵：通關後出現，每層一場，每 10 層守門魔王 ---------------- */
+const AB_POOL=['starbeast','greylamp','greygiant','paladin','mirror','mech','acolyte','lampw','impgun','scorp','sentry'];
+const AB_BOSS=['mechcap','lampguard','grayfen','tank','igna','lamplord'];
+const AB_PRIZE={10:[['elixir',3]],20:[['abyssRing',1]],30:[['tomeS',3],['tomeH',3]],40:[['abyssCape',1]],50:[['abyssCrown',1]]};
+function abState(){S.abyss=S.abyss||{cur:1,best:0,got:{}};return S.abyss;}
+function abTroop(f){const mul=1+0.07*(f-1),boss=f%10===0,ids=[];const mk=(src,i,b)=>{const e=EN[src];EN['abx'+i]=Object.assign({},e,{hp:Math.round(e.hp*mul*(b?1:1.2)),atk:Math.round(e.atk*mul),mat:Math.round(e.mat*mul),def:Math.round(e.def*(1+0.04*(f-1))),mdf:Math.round(e.mdf*(1+0.04*(f-1))),
+    spd:Math.round(e.spd*(1+0.01*(f-1))),exp:Math.round((e.exp||200)*mul*0.8),gold:Math.round((e.gold||100)*mul*0.5),drop:[],boss:b?1:0,pray:0});ids.push('abx'+i);};
+  if(boss){mk(AB_BOSS[(f/10-1)%AB_BOSS.length],0,true);}else{const n=f<5?2:3;for(let i=0;i<n;i++)mk(AB_POOL[(f*7+i*3)%AB_POOL.length],i,false);}TR.abyss=ids;return boss;}
+async function abFight(f){const boss=abTroop(f);const r=await battleRun('abyss',{bg:'core',boss:boss?1:0,noRun:1,abyss:1,bgm:boss?'final':'battle'});endBattle();bgm('deep');return r;}
+async function abWin(f){const a=abState(),msgs=[];a.cur=f+1;if(f>a.best)a.best=f;const g=40*f;S.gold+=g;msgs.push(`💰 +${g}`);
+  if(f%10===0){const n=1+Math.floor(f/10);give('starIron',n);msgs.push(`💠 星鐵 ×${n}`);if(AB_PRIZE[f]&&!a.got[f]){a.got[f]=1;for(const [it,c] of AB_PRIZE[f]){give(it,c);msgs.push(`🎁 ${IT[it].name}${c>1?' ×'+c:''}`);}}}
+  if(f%5===0){healAll();msgs.push('⛲ 星泉：HP、星力全滿');}else{for(const m of S.party){if(m.hp<=0)m.hp=1;m.hp=Math.min(mstat(m,'hp'),m.hp+Math.round(mstat(m,'hp')*0.25));m.mp=Math.min(mstat(m,'mp'),m.mp+Math.round(mstat(m,'mp')*0.25));}msgs.push('✨ 星光：回復 1/4');}return msgs.join('　');}
+async function abLose(){const a=abState();const cp=Math.floor((a.cur-1)/10)*10+1;a.cur=cp;for(const m of S.party)m.hp=Math.max(1,m.hp);await nar(`被深淵推了出來……回到第 ${cp} 層的檢查點。（最深紀錄：第 ${a.best} 層）`);autoSave();}
+function abPanel(){return new Promise(res=>{const a=abState();const cp=Math.floor((a.best)/10)*10+1;
+  panOpen(`<h3>🌌 星之深淵<button class="x" data-cancel>✕</button></h3><p style="margin:0 0 6px">現在：<b style="color:#ffd45a">第 ${a.cur} 層</b>　最深紀錄：第 ${a.best} 層</p>
+    <p class="muted" style="margin:0 0 8px">每層一場戰鬥，越深越強。每打完一層回復 1/4 的 HP、星力，第 5、10、15……層有星泉全滿；每 10 層有守門魔王（掉星鐵）。打輸會回到最近的檢查點（第 1、11、21……層）。第 10／20／30／40／50 層第一次打通有特別獎勵。</p>
+    <button class="bb" data-v="one" style="font-size:17px;padding:13px">⚔️ 挑戰第 ${a.cur} 層</button><button class="bb" data-v="auto" style="font-size:17px;padding:13px">🔁 自動往下打（打到輸或按停止）</button>
+    ${a.cur!==cp&&cp>1?`<button class="bb" data-v="cp">⏩ 從檢查點第 ${cp} 層開始</button>`:''}${a.cur>1?'<button class="bb" data-v="reset">↩ 從第 1 層重新開始</button>':''}`,()=>res(null));
+  $('pan').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{se('ok');const v=b.dataset.v;PAN.onClose=null;panClose();res(v);});});}
+async function abGate(){for(;;){const v=await abPanel();const a=abState();if(!v)return;
+  if(v==='cp'){a.cur=Math.floor(a.best/10)*10+1;continue;}if(v==='reset'){a.cur=1;continue;}
+  if(v==='one'){const f=a.cur;const r=await abFight(f);if(r==='win'){const m=await abWin(f);await nar(`🌌 第 ${f} 層突破！${m}`);autoSave();}else{await abLose();}continue;}
+  if(v==='auto'){const was=SET.bauto;SET.bauto=1;let stop=false;const bar=document.createElement('button');bar.textContent='⏹ 停止自動往下打';bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(56px + var(--sat,0px));z-index:30;padding:10px 16px;border-radius:12px;font-size:16px;font-weight:800;background:#7a3a2a;color:#fff;border:1px solid #ffb08a';
+    bar.onclick=()=>{stop=true;bar.textContent='這一層打完就停';};document.body.appendChild(bar);const clk=setInterval(()=>{const r=$('btRes');if(r&&!r.hidden){const b=r.querySelector('button[data-v="go"]');if(b)b.click();}},1500);
+    let n=0;try{while(!stop){const f=a.cur;const r=await abFight(f);if(r!=='win'){await abLose();break;}const m=await abWin(f);n++;tip(`🌌 第 ${f} 層突破！${m}`,3);if(n%5===0)autoSave();}}finally{clearInterval(clk);bar.remove();SET.bauto=was;}
+    autoSave();if(stop)await nar(`停在第 ${a.cur} 層。這次一口氣打了 ${n} 層。（最深紀錄：第 ${a.best} 層）`);continue;}}}
+MAPS.abyss={name:'星之深淵',bgm:'deep',
+  tiles:(()=>{const g=grid(16,12,'?');fill(g,1,1,14,10,'>');fill(g,7,11,8,11,'>');put(g,3,2,'|');put(g,12,2,'|');return rows(g);})(),
+  exits:[{x:7,y:11,w:2,to:'bay',tx:31,ty:4,dir:0}],
+  objs:()=>[{id:'abGate',x:7,y:4,img:'seal',state:1,glow:40,act:abGate},{id:'abGate2',x:8,y:4,img:'seal',state:1,glow:40,act:abGate},savePt(12,8),sign(3,8,'石碑：「深淵沒有底。能走多深，看你自己。」')],
+  enter:()=>{if(!S.f.s_abyss){S.f.s_abyss=1;run(async()=>{await nar('星之深淵。千燈之主碎掉之後，星脈深處裂開了一條沒有底的縫。');await say('諾瓦','裡面的星脈很亂……越往下，怪物越強。','n');await say('凱爾','正好試試新打的裝備。','h');tip('🌌 調查中間的星印門開始挑戰',5);});}}};
+{const _o=MAPS.bay.objs;MAPS.bay.objs=()=>{const L=_o();if(S.f.cleared)L.push({id:'abyssP',x:31,y:3,img:'crystal',state:1,glow:30,act:async()=>{const i=await ask('','藍色的裂縫，裡面傳來星脈的聲音。進入「星之深淵」嗎？',['進去','不要']);if(i===0)await tele('abyss',7,10,3);}});return L;};}
+{const _e=MAPS.bay.enter;MAPS.bay.enter=m=>{if(S.f.cleared&&!S.f.s_abyssP){S.f.s_abyssP=1;run(async()=>{await nar('霧鹽灣東北邊，出現了一道發著藍光的裂縫。');tip('🌌 星之深淵的入口出現了（霧鹽灣東北邊）',6);});return;}_e(m);};}
+
+/* ---------------- 領地頁、任務頁 ---------------- */
+{const _td=tabDomain;tabDomain=function(el,redraw){_td(el,redraw);if(!S.f.domOpen)return;const div=document.createElement('div');div.className='row';const st=S.expo?expoState():null,busy=st?st.teams.filter(Boolean).length:0;
+  div.innerHTML=`<div class="n">🧭 <b>遠征隊</b>　${S.dom.b.expo||0} 隊${busy?`（${busy} 隊在外面）`:''}<small>派隊伍出去，過幾天帶材料、星鐵回來</small></div><button data-ex>打開</button>`;
+  const rows=el.querySelectorAll('.row');(rows[1]||rows[0]).after(div);div.querySelector('[data-ex]').onclick=()=>{se('ok');openExpo();};};}
+{const _ql=questList;questList=function(){const L=_ql();if(S.f.cleared){const a=abState();L.push({name:'星之深淵',done:a.best>=50,desc:`最深紀錄：第 ${a.best} 層（入口在霧鹽灣東北邊；第 50 層有深淵王冠）`});}
+  if(S.dom.b.expo){const st=expoState();L.push({name:'遠征隊',done:false,desc:`${st.teams.map((t,i)=>t?`第 ${i+1} 隊在${EXPO[t.d].n}（還有 ${t.left} 天）`:`第 ${i+1} 隊在家`).join('、')}；完成 ${S.q.expo||0} 次`});}return L;};}
 
 /* ======== main.js ======== */
 /* ==== 開機 ==== */
