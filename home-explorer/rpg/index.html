@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-05.1">
+<meta name="app-version" content="2026-12-06.1">
 <meta name="theme-color" content="#0b0f1e">
 <title>星火領主傳</title>
 <style>
@@ -2815,7 +2815,7 @@ function openSave(fromPoint){PAN.saveOK=!!fromPoint;openMenu('sv');PAN.onClose=(
 function newGame(){S={v:1,map:'factory',x:4,y:8,dir:3,party:[],bag:{herb:3},gold:30,f:{modern:1},chest:{},tide:{},q:{},kills:{},time:0,steps:0,repel:0,chap:'序章',
   dom:{day:1,pop:83,mood:40,wood:0,stone:0,b:{salt:0,work:0,well:0}}};S.party.push(newMember('kael',1));G.gen++;G.timers=[];G.busy=0;G.pl=null;}
 function toTitle(){G.gen++;G.timers=[];G.busy=0;G.lock=false;dlgClose();$('pan').hidden=true;$('btUI').hidden=true;B.on=false;$('card').hidden=true;G.mode='title';G.map=null;S=null;G.fade.a=0;G.fade.to=0;$('fade').style.opacity=0;
-  $('title').hidden=false;$('titleVer').textContent='版本 '+VER;const auto=readSlot('auto'),any=auto||readSlot(1)||readSlot(2)||readSlot(3);
+  $('title').hidden=false;$('titleVer').textContent='版本 '+VER;offlineInfo();const auto=readSlot('auto'),any=auto||readSlot(1)||readSlot(2)||readSlot(3);
   $('titleBt').innerHTML=`<button data-a="new">✨ 新的旅程</button><button data-a="cont" ${auto?'':'disabled'}>▶️ 繼續（自動存檔）</button><button data-a="load" ${any?'':'disabled'}>📂 讀取存檔</button><button data-a="home">🏠 回我家漫遊</button>`;
   $('titleBt').querySelector('button:not(:disabled)').classList.add('sel');
   $('titleBt').querySelectorAll('button').forEach(b=>b.onclick=async()=>{audioUnlock();se('ok');const a=b.dataset.a;
@@ -2839,6 +2839,17 @@ function drawTitleBg(){const W=V.W,H=V.H;const g=cx.createLinearGradient(0,0,0,H
   const ly=Math.round(sea-H*0.39);cx.fillRect(lx-lw*0.8,ly,lw*1.6,lw*1.2);const b=0.5+0.5*Math.sin(G.t*2);cx.fillStyle=`rgba(255,210,120,${0.5+b*0.5})`;cx.fillRect(lx-lw*0.5,ly+2,lw,lw*0.7);
   cx.save();cx.globalAlpha=0.12+b*0.1;cx.fillStyle='#ffd88a';cx.beginPath();const sw=Math.sin(G.t*0.6)*0.6;cx.moveTo(lx,ly+lw*0.5);cx.lineTo(lx-W*0.9,ly-H*0.2+sw*H*0.3);cx.lineTo(lx-W*0.9,ly+H*0.1+sw*H*0.3);cx.fill();cx.restore();}
 
+/* ---- 離線版本（2026-12-06）：跟大世界共用 sw.js，RPG 網頁存在 home-app-v1 ---- */
+const OFF_OK=()=>/^https?:$/.test(location.protocol)&&('serviceWorker' in navigator)&&!!window.caches;
+async function offCached(){if(!OFF_OK())return false;try{const c=await caches.open('home-app-v1');return !!(await c.match(new URL('index.html',location.href).href,{ignoreVary:true}));}catch(_){return false;}}
+async function offlineInfo(){const el=$('titleVer');if(!el)return;const ok=await offCached();if($('title').hidden)return;
+  el.textContent='版本 '+VER+'　'+(!OFF_OK()?'':ok?'📦 離線版本已存好，沒網路也能玩':'📦 離線版本還沒存好（有網路時打開一次就會存）')+(navigator.onLine===false?'　📴 現在離線中':'');}
+function offlineSetup(){if(!OFF_OK())return;navigator.serviceWorker.register('../sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if(!(await offCached())&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('warm');   /* 沒存到：請 sw.js 再存一次 */
+  for(let i=0;i<30&&!(await offCached());i++)await new Promise(r=>setTimeout(r,1500));offlineInfo();}).catch(()=>{});}
+addEventListener('online',offlineInfo);addEventListener('offline',offlineInfo);
+
 /* ---- 回我家漫遊 ---- */
 function goHome(){try{sessionStorage.setItem('rpg-back','1');}catch(_){}location.href='../index.html';}
 
@@ -2847,6 +2858,10 @@ function goHome(){try{sessionStorage.setItem('rpg-back','1');}catch(_){}location
    背景音樂不自己作曲（使用者覺得自己作的不好聽）：先借用另一個 AI 做好的樂譜（音樂盒 MB 系列、元素守護塔沒在用的戰鬥曲）。
    之後使用者要專屬曲子時，照 home-explorer/RPG音樂音效需求清單.md 請另一個 AI 做，再換掉 BGMID。 */
 const GA=window.GameAudio;
+/* 2026-12-06 離線：樂器音色先找手機裡的（跟大世界共用 Cache Storage home-gm-v1，網址一樣 gm/<樂器>/<音高>.mp3），沒有才上網抓、抓到順便存 */
+(()=>{const of=window.fetch.bind(window),GMC='home-gm-v1';
+  window.fetch=function(u,o){const s=typeof u==='string'?u:(u&&u.url)||'';if(!/\/gm\/[^?]+\.mp3$/.test(s)||!window.caches)return of(u,o);const abs=new URL(s,location.href).href;
+    return caches.open(GMC).then(c=>c.match(abs).then(hit=>hit||of(abs).then(r=>{if(r.ok)c.put(abs,r.clone()).catch(()=>{});return r;}))).catch(()=>of(u,o));};})();
 const BGMID={title:'MB-02',bay:'MB-01',manor:'MB-08',field:'MB-09',cave:'MB-04',light:'MB-04',battle:'TD-M02',boss:'TD-M03',hero:'MB-05',sad:'MB-07',night:'MB-10',calm:'MB-06',modern:null};
 const JINGLE={win:'TD-M04',lose:'TD-M05'};
 let CUR_BGM=null,AUD_OK=false;
@@ -3374,7 +3389,7 @@ buildTiles();fit();syncRun();
 /* 網頁版本檢查：GitHub Pages／瀏覽器快取可能給舊版 → 抓一次最新的，版本不同就換（跟我家漫遊同一招） */
 (()=>{if(VER==='dev'||location.protocol==='file:')return;fetch('index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==VER&&!/[?&]v=/.test(location.search+'')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));}}).catch(()=>{});})();
-toTitle();requestAnimationFrame(frame);
+toTitle();requestAnimationFrame(frame);offlineSetup();
 /* 切到背景：自動存檔（手機常常被打斷） */
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&G.map&&!G.busy&&!B.on)autoSave();});
 /* 除錯／測試用（跟我家漫遊的 __dbg 一樣） */
