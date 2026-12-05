@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-06.1">
+<meta name="app-version" content="2026-12-06.3">
 <meta name="theme-color" content="#0b0f1e">
 <title>星火領主傳</title>
 <style>
@@ -1668,7 +1668,7 @@ addEventListener('resize',fit);setInterval(fit,400);
 
 /* ---- 遊戲時間計時（用 step 推進，測試時 __rpg.step 也會跑） ---- */
 function wait(sec){return new Promise(r=>G.timers.push({t:sec,r,g:G.gen}));}
-function tickTimers(dt){for(let i=G.timers.length-1;i>=0;i--){const q=G.timers[i];q.t-=dt;if(q.t<=0){G.timers.splice(i,1);if(q.g===G.gen)q.r();}}}
+function tickTimers(dt){for(let i=G.timers.length-1;i>=0;i--){const q=G.timers[i];q.t-=dt;if(q.t<=0){G.timers.splice(i,1);if(q.g===G.gen)q.r();else console.warn('[rpg] 舊的計時器被丟掉',q.g,G.gen);}}}
 function fadeTo(a,sec,col){if(G.fade.res){const r0=G.fade.res;G.fade.res=null;r0();}G.fade.to=a;G.fade.sp=1/Math.max(0.01,sec||0.4);if(col)G.fade.col=col;$('fade').style.background=G.fade.col;return new Promise(r=>{G.fade.res=r;});}
 function tickFade(dt){const f=G.fade;if(f.a!==f.to){const d=f.to-f.a,s=f.sp*dt;f.a=Math.abs(d)<=s?f.to:f.a+Math.sign(d)*s;$('fade').style.opacity=f.a;if(f.a===f.to&&f.res){const r=f.res;f.res=null;r();}}else if(f.res){const r=f.res;f.res=null;r();}}
 /* 閃白（不晃畫面；設定可以關） */
@@ -2019,7 +2019,8 @@ function obj(id){return G.map&&G.map.objs.find(o=>o.id===id);}
 function delObj(id){if(!G.map)return;G.map.objs=G.map.objs.filter(o=>o.id!==id);}
 function tideHigh(){return !!(S.tide&&S.tide[G.map.id]);}
 function tileAt(x,y){const m=G.map;if(x<0||y<0||x>=m.w||y>=m.h)return 'z';return m.t[y][x];}
-function tileDef(ch){if(ch==='_'&&tideHigh())return TILES['='];if(ch==='%'&&!tideHigh())return TILES['¤'];return TILES[ch]||TILES.z;}
+function leverOn(){return !!(S.lever&&S.lever[G.map.id]);}
+function tileDef(ch){if(ch==='_'&&tideHigh())return TILES['='];if(ch==='%'&&!tideHigh())return TILES['¤'];if(ch==='['&&!leverOn())return TILES['E'];if(ch===']'&&leverOn())return TILES['E'];return TILES[ch]||TILES.z;}
 function objAt(x,y,ex){return G.map.objs.find(o=>o!==ex&&!o.hide&&((o.tx===x&&o.ty===y)||(o.x===x&&o.y===y)||(o.w&&x>=o.x&&x<o.x+o.w&&y>=o.y-(o.h||1)+1&&y<=o.y)));}
 function passable(x,y,who){if(tileDef(tileAt(x,y)).solid)return false;const o=objAt(x,y,who);if(o&&o.solid)return false;
   if(who!==G.pl&&G.pl&&((G.pl.x===x&&G.pl.y===y)||(G.pl.tx===x&&G.pl.ty===y)))return false;return true;}
@@ -2047,6 +2048,8 @@ function tryMove(d){const p=G.pl;p.dir=d;const nx=p.x+DIRS[d][0],ny=p.y+DIRS[d][
   G.path=[];return false;}
 function arrive(){const m=G.map,p=G.pl;G.steps++;S.steps=(S.steps||0)+1;
   for(const e of (m.d.exits||[])){if(p.x>=e.x&&p.x<e.x+(e.w||1)&&p.y>=e.y&&p.y<e.y+(e.h||1)){if(e.cond&&!e.cond())continue;if(e.msg&&e.block){run(async()=>{await say(e.who||'',e.msg);});stepBack();return;}
+      if(e.fn){run(()=>e.fn(e));return;}
+      if(e.world){run(async()=>{const ok=await openWorld();if(!ok)stepBack();});return;}
       run(async()=>{se('step');await tele(e.to,e.tx+(e.keepX?p.x-e.x:0),e.ty+(e.keepY?p.y-e.y:0),e.dir==null?p.dir:e.dir);});return;}}
   for(const o of m.objs){if(o.touch&&!o.hide&&o.x===p.x&&o.y===p.y){if(o.cond&&!o.cond())continue;const f=o.touch;run(()=>f(o));return;}}
   if(m.d.steps){const f=m.d.steps(p.x,p.y);if(f){run(f);return;}}
@@ -2106,12 +2109,12 @@ function drawObj(o,ox,oy){const x=Math.round(o.px-ox),y=Math.round(o.py-oy);if(x
   if(o.bld){const im=bldImg(o.bld,o.lv||1);cx.drawImage(im,x+Math.round((TS*(o.w||1)-im.width)/2),y+TS-im.height);return;}
   if(o.img){const im=objImg(o.img,o.state?1:0);cx.drawImage(im,x,y);if(o.img==='spark'&&Math.floor(G.t*3)%2===0){cx.fillStyle='rgba(255,255,200,.35)';cx.fillRect(x+3,y+3,10,10);}return;}
 }
-function followers(){if(!S||!S.party)return [];const out=[],p=G.pl;const mem=S.party.filter(m=>m.id!==S.party[0].id&&!m.away);
+function followers(){if(!S||!S.party)return [];const out=[],p=G.pl;const mem=activeParty().filter(m=>m.id!==S.party[0].id);
   mem.slice(0,2).forEach((m,i)=>{const a=G.trail[i],b=G.trail[i+1]||a;if(!a)return;const t=p.mv>0?Math.min(1,p.mv):1;const fx=(b.x+(a.x-b.x)*t)*TS,fy=(b.y+(a.y-b.y)*t)*TS;
     const f={px:fx,py:fy,dir:fy<p.py-1?0:a.dir,spr:CH[m.id].spr,mv:p.mv,anim:p.anim+i*0.5,zb:-0.1};
     if(Math.abs(fx-p.px)<1&&Math.abs(fy-p.py)<1)return;out.push(f);});return out;}
 let darkC=null;
-function drawDark(ox,oy){const p=G.pl,x=p.px-ox+8,y=p.py-oy+4,r=S.f.lamp?78:52;if(!darkC||darkC.width!==V.W||darkC.height!==V.H)darkC=mkC(V.W,V.H);const g=darkC.getContext('2d');
+function drawDark(ox,oy){const p=G.pl,x=p.px-ox+8,y=p.py-oy+4,r=S.f.lamp||has('minelamp')||(S.dom&&S.dom.b.power)?84:50;if(!darkC||darkC.width!==V.W||darkC.height!==V.H)darkC=mkC(V.W,V.H);const g=darkC.getContext('2d');
   g.globalCompositeOperation='source-over';g.clearRect(0,0,V.W,V.H);g.fillStyle='rgba(4,6,14,.88)';g.fillRect(0,0,V.W,V.H);g.globalCompositeOperation='destination-out';
   const gr=g.createRadialGradient(x,y,r*0.35,x,y,r);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();
   for(const o of G.map.objs)if(o.glow&&!o.hide){const gx=o.px-ox+8,gy=o.py-oy+8,gr2=g.createRadialGradient(gx,gy,4,gx,gy,o.glow);gr2.addColorStop(0,'rgba(0,0,0,.9)');gr2.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr2;g.beginPath();g.arc(gx,gy,o.glow,0,7);g.fill();}
@@ -2158,12 +2161,12 @@ function moveTween(p,spd){return new Promise(async r=>{const sx=p.x,sy=p.y;let t
 function emote(o,s){if(typeof o==='string')o=obj(o);if(!o)return wait(0);G.emote={o,s,t:0.8};se(s==='!'?'surprise':'blip');return wait(0.7);}
 function card(h,p,sec){const c=$('card');c.innerHTML=`<h1>${esc(h)}</h1>${p?`<p>${esc(p)}</p>`:''}`;c.hidden=false;c.style.opacity=0;let t=0;const T=sec||3;
   return new Promise(async r=>{se('chapter');while(t<T){await wait(1/30);t+=1/30;c.style.opacity=t<0.6?t/0.6:t>T-0.6?(T-t)/0.6:1;}c.hidden=true;r();});}
-function give(id,n){n=n||1;const it=IT[id];if(!it)return;if(it.type==='wood'){S.dom.wood+=n*it.val;return;}if(it.type==='stone'){S.dom.stone+=n*it.val;return;}S.bag[id]=(S.bag[id]||0)+n;}
+function give(id,n){n=n||1;const it=IT[id];if(!it)return;if(it.type==='wood'){S.dom.wood+=n*it.val;return;}if(it.type==='stone'){S.dom.stone+=n*it.val;return;}if(it.type==='iron'){S.dom.iron=(S.dom.iron||0)+n*it.val;return;}S.bag[id]=(S.bag[id]||0)+n;}
 function take(id,n){n=n||1;S.bag[id]=Math.max(0,(S.bag[id]||0)-n);if(!S.bag[id])delete S.bag[id];}
 const has=(id,n)=>(S.bag[id]||0)>=(n||1);
 const F=k=>S.f[k];
 function setF(k,v){S.f[k]=v==null?1:v;}
-async function getItem(id,n,quiet){n=n||1;give(id,n);se('item');const it=IT[id];const t=`得到 {y}${it.name}{/}${n>1?' ×'+n:''}${it.type==='wood'?'（木材 +'+n*it.val+'）':it.type==='stone'?'（石材 +'+n*it.val+'）':''}`;if(quiet){tip('🎁 '+t.replace(/\{.\}|\{\/\}/g,''));return;}await nar(t);}
+async function getItem(id,n,quiet){n=n||1;give(id,n);se('item');const it=IT[id];const t=`得到 {y}${it.name}{/}${n>1?' ×'+n:''}${it.type==='wood'?'（木材 +'+n*it.val+'）':it.type==='stone'?'（石材 +'+n*it.val+'）':it.type==='iron'?'（鐵 +'+n*it.val+'）':''}`;if(quiet){tip('🎁 '+t.replace(/\{.\}|\{\/\}/g,''));return;}await nar(t);}
 async function getGold(n){S.gold+=n;se('coin');await nar(`得到 {y}${n} 金幣{/}`);}
 function join(id,lv){if(S.party.find(m=>m.id===id))return;const m=newMember(id,lv||S.party[0].lv);S.party.push(m);se('join');}
 function healAll(){for(const m of S.party){m.hp=mstat(m,'hp');m.mp=mstat(m,'mp');m.stx={};}}
@@ -2275,8 +2278,8 @@ const SK={
   e_pray:{name:'祈禱',kind:'heal',tgt:'self',pow:0,base:90,fx:'heal'},
   e_sleep:{name:'催眠孢子',kind:'debuff',tgt:'pa',st:['sleep',0.35,2],fx:'smoke'},
 };
-const ELN={water:'潮',heat:'熱',light:'光',phy:'物理'};
-const STN={poison:'中毒',sleep:'睡眠',stun:'暈眩',blind:'看不清',slow:'變慢',atk:'攻擊↑',def:'防禦↑',datk:'攻擊↓',ddef:'防禦↓'};
+const ELN={water:'潮',heat:'熱',light:'光',grey:'灰',phy:'物理'};
+const STN={poison:'中毒',sleep:'睡眠',stun:'暈眩',blind:'看不清',slow:'變慢',seal:'封印',confuse:'混亂',grey:'灰化',taunt:'挑釁',counter:'反擊',atk:'攻擊↑',def:'防禦↑',datk:'攻擊↓',ddef:'防禦↓'};
 
 /* ---- 道具／裝備：type heal mp cure revive repel inv(發明) mat(材料) key(重要) eq(裝備) wood stone ---- */
 const IT={
@@ -2284,7 +2287,7 @@ const IT={
   salve:{name:'藥膏',type:'heal',val:120,price:40,desc:'補 120 HP'},
   dew:{name:'星露',type:'mp',val:20,price:45,desc:'補 20 星力'},
   anti:{name:'解毒草',type:'cure',cure:['poison'],price:10,desc:'解除中毒'},
-  clear:{name:'清心草',type:'cure',cure:['poison','sleep','stun','blind','slow'],price:28,desc:'解除所有異常狀態'},
+  clear:{name:'清心草',type:'cure',cure:['poison','sleep','stun','blind','slow','seal','confuse','grey'],price:28,desc:'解除所有異常狀態'},
   feather:{name:'復甦羽毛',type:'revive',val:0.35,price:110,desc:'讓倒下的隊友站起來（HP 35%）'},
   repel:{name:'驅霧香',type:'repel',val:70,price:30,desc:'走 70 步不會遇到怪物'},
   fish:{name:'炸魚排',type:'heal',val:70,price:0,desc:'凱爾的前世料理。補 70 HP，全隊都吃得到一點',all:0.3},
@@ -2325,7 +2328,8 @@ const IT={
   coralE:{name:'藍珊瑚耳環',type:'eq',slot:'a',who:'*',st:{mp:10,mdf:2},price:0},
   band:{name:'力量手環',type:'eq',slot:'a',who:'*',st:{atk:5},price:180},
 };
-var STATN;   /* 能力名稱（檔案最後設定，順便產生裝備說明） */
+var STATN;
+const WHO={k:'凱爾',s:'汐音',r:'洛克',i:'茵格'};const whoName=w=>w==='*'?'所有人':w.split('').map(c=>WHO[c]).join('、');   /* 能力名稱（檔案最後設定，順便產生裝備說明） */
 
 /* ---- 怪物 ---- */
 const EN={
@@ -2379,7 +2383,7 @@ const TECH={
   t_boil:{name:'煮沸消毒',desc:'水煮滾再喝，可以殺死讓人拉肚子的小蟲。'},
 };
 STATN={hp:'HP',mp:'星力',atk:'攻擊',def:'防禦',mat:'星術',mdf:'星防',spd:'速度',luk:'幸運'};
-for(const k in IT){const it=IT[k];if(it.type==='eq'){const L=[];for(const s in it.st)L.push(STATN[s]+(it.st[s]>0?'+':'')+it.st[s]);it.desc=L.join('、')+'（'+(it.who==='k'?'凱爾':it.who==='s'?'汐音':'所有人')+'）'+(it.desc?'；'+it.desc:'');}}
+for(const k in IT){const it=IT[k];if(it.type==='eq'){const L=[];for(const s in it.st)L.push(STATN[s]+(it.st[s]>0?'+':'')+it.st[s]);it.desc=L.join('、')+'（'+whoName(it.who)+'）'+(it.desc?'；'+it.desc:'');it._d=1;}}
 
 /* ======== battle.js ======== */
 /* ==== 回合制戰鬥：先選全隊指令，再照速度依序行動；攻擊／技能／道具／防禦／合體技／逃跑／自動／2 倍速 ==== */
@@ -2407,12 +2411,12 @@ const pmax=(a,k)=>a.side==='p'?mstat(a.m,k):k==='hp'?a.mhp:a.mmp;
 const php=a=>a.side==='p'?a.m.hp:a.hp,pmp=a=>a.side==='p'?a.m.mp:a.mp;
 function setHp(a,v){v=Math.round(cl(v,0,pmax(a,'hp')));if(a.side==='p')a.m.hp=v;else a.hp=v;if(v<=0&&a.alive){a.alive=false;a.st={};a.buf={};}else if(v>0)a.alive=true;}
 function setMp(a,v){v=Math.round(cl(v,0,pmax(a,'mp')));if(a.side==='p')a.m.mp=v;else a.mp=v;}
-function st(a,k){let v=a.side==='p'?mstat(a.m,k):a.base[k];const b=a.buf[k];if(b)v*=b.m;if(k==='spd'&&a.st.slow)v*=0.7;return v;}
+function st(a,k){let v=a.side==='p'?mstat(a.m,k):a.base[k];if(a.side==='p'&&k==='def'&&S.dom&&S.dom.b&&S.dom.b.camp)v*=1+0.05*S.dom.b.camp;const b=a.buf[k];if(b)v*=b.m;if(k==='spd'&&a.st.slow)v*=0.7;return v;}
 
 async function battleRun(trId,o){const ids=TR[trId];if(!ids){console.error('no troop',trId);return 'win';}const dm=[0.62,1,1.3][SET.diff]||1;
   const cnt={};ids.forEach(id=>cnt[EN[id].name]=(cnt[EN[id].name]||0)+1);const seen={};
   B={on:true,o,trId,spd:SET.bspd,auto:!!SET.bauto,cg:o.cg||0,round:0,parts:[],nums:[],hl:null,cur:null,runTry:0,boss:ids.some(id=>EN[id].boss),
-    en:ids.map((id,i)=>mkEnemy(id,i,ids.length,dm)),pa:S.party.filter(m=>!m.away).slice(0,3).map(mkParty)};
+    en:ids.map((id,i)=>mkEnemy(id,i,ids.length,dm)),pa:activeParty().map(mkParty)};
   B.en.forEach(e=>{if(cnt[e.name]>1){seen[e.name]=(seen[e.name]||0)+1;e.name+=' '+'ABCD'[seen[e.name]-1];}});
   B.bgKind=o.bg||(G.map&&G.map.d.enc&&G.map.d.enc.bg)||'field';
   G.mode='battle';$('btUI').hidden=false;$('btRes').hidden=true;$('btCmd').innerHTML='';syncBtTop();renderParty();
@@ -2435,10 +2439,12 @@ async function battleRun(trId,o){const ids=TR[trId];if(!ids){console.error('no t
     /* 回合結束：中毒、狀態倒數 */
     for(const a of [...B.pa,...B.en]){if(!a.alive)continue;a.guard=false;
       if(a.st.poison){const d=Math.max(1,Math.round(pmax(a,'hp')*0.07));setHp(a,php(a)-d);addNum(a,String(d),'#c87aff');if(!a.alive)se('down');}
-      for(const k in a.st){if(--a.st[k].t<=0){delete a.st[k];}}for(const k in a.buf){if(--a.buf[k].t<=0)delete a.buf[k];}}
+      for(const k in a.st){if(--a.st[k].t<=0){delete a.st[k];if(k==='grey'&&a.alive){setHp(a,0);se('down');bmsgSide(`${a.name} 完全灰化，倒下了……`);}}}for(const k in a.buf){if(--a.buf[k].t<=0)delete a.buf[k];}}
     renderParty();const r=checkEnd();if(r)return await finish(r);
     await bw(0.15);}
 }
+function activeParty(){const L=S.party.filter(m=>!m.away);const a=L.filter(m=>!m.bench);return (a.length?a:L).slice(0,3);}
+const AUTO_EX={};   /* 新角色的自動戰鬥（data2.js 登記） */
 const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
 function checkEnd(){if(!B.en.some(e=>e.alive))return 'win';if(!B.pa.some(a=>a.alive))return 'lose';return null;}
 function syncBack(){for(const a of B.pa){a.m.stx={};if(a.st.poison)a.m.stx.poison=a.st.poison.t;}}
@@ -2448,17 +2454,20 @@ function canAct(a){return a.alive&&!a.st.sleep&&!a.st.stun;}
 async function commandPhase(){const cmds=[];let i=0;const P=B.pa;
   while(i<P.length){const a=P[i];
     if(!canAct(a)||(cmds[i]&&cmds[i].skip)){if(!cmds[i])cmds[i]=null;i++;continue;}
-    if(B.auto){cmds[i]=autoCmd(a,cmds);if(cmds[i].kind==='combo'){const j=P.findIndex(x=>x!==a&&SK.steam.who.includes(x.id));if(j>=0)cmds[j]={skip:true};}i++;continue;}
+    if(B.auto){cmds[i]=autoCmd(a,cmds);if(cmds[i].kind==='combo'){const w=SK[cmds[i].sk].who;P.forEach((x,j)=>{if(x!==a&&w.includes(x.id))cmds[j]={skip:true};});}i++;continue;}
     B.cur=a;renderParty();
     const prev=(()=>{for(let k=i-1;k>=0;k--)if(canAct(P[k])&&cmds[k]&&!cmds[k].skip)return k;return -1;})();
     const c=await chooseCmd(a,prev>=0);
     if(c==='auto'){continue;}
     if(c==='back'){for(let k=prev;k<P.length;k++)cmds[k]=undefined;i=prev;continue;}
     if(c.kind==='run'){B.cur=null;$('btCmd').innerHTML='';return {run:true};}
-    if(c.kind==='combo'){const j=P.findIndex(x=>x!==a&&SK[c.sk].who.includes(x.id));if(j>=0)cmds[j]={skip:true};}
+    if(c.kind==='combo'){const w=SK[c.sk].who;P.forEach((x,j)=>{if(x!==a&&w.includes(x.id))cmds[j]={skip:true};});}
     cmds[i]=c;i++;}
   B.cur=null;$('btCmd').innerHTML='';renderParty();return {cmds};}
-function comboOK(a){if(B.cg<100)return false;const w=SK.steam.who;return w.includes(a.id)&&w.every(id=>B.pa.some(x=>x.id===id&&canAct(x)));}
+/* 合體技：參加的人都在場、都能動、合體氣滿了 */
+const COMBOS=['steam','tideshield','forgecannon'];
+function comboList(a){if(B.cg<100)return [];return COMBOS.filter(id=>{const w=SK[id].who;return w.includes(a.id)&&w.every(x=>B.pa.some(p=>p.id===x&&canAct(p)));});}
+function comboOK(a){return comboList(a).length>0;}
 function chooseCmd(a,canBack){return new Promise(res=>{B.res=res;cmdMain(a,canBack);});}
 function cmdDone(v){const r=B.res;B.res=null;B.hl=null;B.pick=null;if(r)r(v);}
 function cmdMain(a,canBack){const box=$('btCmd');const inv=Object.keys(S.bag).some(k=>IT[k]&&IT[k].type==='inv');
@@ -2475,13 +2484,15 @@ function cmdMain(a,canBack){const box=$('btCmd');const inv=Object.keys(S.bag).so
     else if(c==='sk')cmdSkills(a,canBack);
     else if(c==='it')cmdItems(a,canBack,false);
     else if(c==='gd')cmdDone({a,kind:'guard'});
-    else if(c==='cb')cmdDone({a,kind:'combo',sk:'steam'});
+    else if(c==='cb'){const L=comboList(a);if(L.length===1)cmdDone({a,kind:'combo',sk:L[0]});else cmdCombos(a,canBack,L);}
     else if(c==='run')cmdDone({a,kind:'run'});
     else if(c==='back')cmdDone('back');});}
+function cmdCombos(a,canBack,L){const box=$('btCmd');box.innerHTML=`<div class="who">🔗 合體技</div><div class="list">${L.map(id=>`<button data-s="${id}">${SK[id].name}<small>${SK[id].desc}</small></button>`).join('')}<button data-cancel>↩ 返回</button></div>`;
+  box.querySelector('button').classList.add('sel');box.querySelectorAll('button').forEach(b=>b.onclick=()=>{se('ok');if(b.hasAttribute('data-cancel')){cmdMain(a,canBack);return;}cmdDone({a,kind:'combo',sk:b.dataset.s});});}
 function cmdSkills(a,canBack){const box=$('btCmd');const L=skillsOf(a.m);
   box.innerHTML=`<div class="who">${esc(a.name)}：${a.id==='kael'?'技能':'星術'}（星力 ${pmp(a)}）</div><div class="list">${L.map(id=>{const s=SK[id];
     if(s.kind==='inv'){const n=Object.keys(S.bag).filter(k=>IT[k].type==='inv').reduce((t,k)=>t+S.bag[k],0);return `<button data-s="${id}" ${n?'':'disabled'}>🔧 ${s.name}（還有 ${n} 個）<small>${s.desc}</small></button>`;}
-    return `<button data-s="${id}" ${pmp(a)>=(s.mp||0)?'':'disabled'}>${s.name}　<b>${s.mp||0}</b> 星力<small>${s.desc||''}</small></button>`;}).join('')}<button data-cancel>↩ 返回</button></div>`;
+    return `<button data-s="${id}" ${pmp(a)>=(s.mp||0)&&!(a.st.seal&&s.mp)?'':'disabled'}>${s.name}　<b>${s.mp||0}</b> 星力<small>${s.desc||''}</small></button>`;}).join('')}<button data-cancel>↩ 返回</button></div>`;
   const first=box.querySelector('button:not(:disabled)');if(first)first.classList.add('sel');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{se('ok');if(b.hasAttribute('data-cancel')){cmdMain(a,canBack);return;}const id=b.dataset.s,s=SK[id];
     if(s.kind==='inv'){cmdItems(a,canBack,true);return;}
@@ -2507,16 +2518,21 @@ setInterval(()=>{if(!B.on||!B.pick)return;const s=$('btCmd').querySelector('butt
 
 /* ---- 自動戰鬥 ---- */
 function autoCmd(a,cmds){const hurt=B.pa.filter(p=>p.alive).sort((x,y)=>php(x)/pmax(x,'hp')-php(y)/pmax(y,'hp'))[0];const sk=skillsOf(a.m),mp=pmp(a),en=B.en.filter(e=>e.alive);
-  if(comboOK(a)&&(en.length>=2||B.boss))return {a,kind:'combo',sk:'steam'};
+  {const gy=B.pa.filter(p=>p.alive&&p.st.grey&&!cmds.some(c=>c&&c.tgt===p&&(c.item||c.sk==='purify'))).sort((x,y)=>x.st.grey.t-y.st.grey.t)[0];   /* 灰化最優先：倒數到了會直接倒下 */
+    if(gy&&!cmds.some(c=>c&&c.sk==='purify')){if(sk.includes('purify')&&mp>=10&&!a.st.seal)return {a,kind:'act',sk:'purify',tgt:null};const it=['purisalt','clear'].find(k=>(S.bag[k]||0)>cmds.filter(c=>c&&c.item===k).length);if(it)return {a,kind:'item',item:it,tgt:gy};}}
+  {const L=comboList(a);if(L.length){const hurtN=B.pa.filter(p=>p.alive&&php(p)/pmax(p,'hp')<0.5).length;const c=L.includes('tideshield')&&hurtN>=2?'tideshield':L.find(x=>x!=='tideshield');if(c&&(en.length>=2||B.boss||c==='tideshield'))return {a,kind:'combo',sk:c};}}
+  if(a.st.seal||a.st.confuse)return {a,kind:'act',sk:'attack',tgt:en.sort((x,y)=>php(x)-php(y))[0]};
   if(sk.includes('guard')&&mp>=12&&B.pa.filter(p=>p.alive&&php(p)/pmax(p,'hp')<0.5).length>=2)return {a,kind:'act',sk:'guard',tgt:null};
   if(sk.includes('spring')&&mp>=5&&hurt&&php(hurt)/pmax(hurt,'hp')<0.45)return {a,kind:'act',sk:'spring',tgt:hurt};
   const dead=B.pa.find(p=>!p.alive);if(dead&&has('feather'))return {a,kind:'item',item:'feather',tgt:dead};
   if(hurt&&php(hurt)/pmax(hurt,'hp')<0.35&&(a.id==='kael'||!(sk.includes('spring')&&mp>=5))){const it=['salve','herb'].find(k=>has(k)&&!cmds.some(c=>c&&c.item===k&&S.bag[k]<2));if(it)return {a,kind:'item',item:it,tgt:hurt};}
   const tgt=en.sort((x,y)=>php(x)-php(y))[0];
+  {const healer=B.pa.find(p=>p.alive&&p.id==='shion');if(healer&&pmp(healer)<10&&(a.id==='kael'||a===healer)){const it=['ether','dew'].find(k=>(S.bag[k]||0)>cmds.filter(c=>c&&c.item===k).length);if(it&&B.boss)return {a,kind:'item',item:it,tgt:healer};}}
   if(sk.includes('whirl')&&mp>=14+5&&en.length>=2)return {a,kind:'act',sk:'whirl',tgt:null};
   if(a.id==='shion'&&mp>=8+5&&sk.includes('ice'))return {a,kind:'act',sk:'ice',tgt};
   if(a.id==='shion'&&mp>=5+5)return {a,kind:'act',sk:'surge',tgt};
   if(a.id==='kael'&&B.boss&&mp>=5&&sk.includes('power'))return {a,kind:'act',sk:'power',tgt};
+  const ex=AUTO_EX[a.id];if(ex){const r=ex(a,sk,mp,en,tgt,hurt);if(r)return r;}
   return {a,kind:'act',sk:'attack',tgt};}
 
 /* ---- 敵人怎麼打 ---- */
@@ -2525,9 +2541,12 @@ function enemyCmd(e){const alive=B.pa.filter(p=>p.alive);
   let L=e.ai.slice();const hurtAlly=B.en.filter(x=>x.alive&&x.hp<x.mhp*0.6).sort((x,y)=>x.hp/x.mhp-y.hp/y.mhp)[0];
   if(!hurtAlly)L=L.filter(x=>SK[x[0]].tgt!=='e1w');
   if(e.buf.def)L=L.filter(x=>x[0]!=='e_shell');
+  if(e.st.seal){const L2=L.filter(x=>SK[x[0]].kind==='phy'||x[0]==='attack');L=L2.length?L2:[['attack',1]];}
   let s=0;for(const x of L)s+=x[1];let r=Math.random()*s,id=L[0][0];for(const x of L){r-=x[1];if(r<=0){id=x[0];break;}}
   const sk=SK[id];let tgt=null;
-  if(sk.tgt==='p1'){const w=alive.map(p=>1+(1-php(p)/pmax(p,'hp'))*0.8);let t=Math.random()*w.reduce((a,b)=>a+b,0);tgt=alive[0];for(let i=0;i<alive.length;i++){t-=w[i];if(t<=0){tgt=alive[i];break;}}}
+  const tau=alive.filter(p=>p.st.taunt);
+  if(sk.tgt==='p1'&&tau.length&&Math.random()<0.8)tgt=pick(tau);
+  else if(sk.tgt==='p1'){const w=alive.map(p=>1+(1-php(p)/pmax(p,'hp'))*0.8);let t=Math.random()*w.reduce((a,b)=>a+b,0);tgt=alive[0];for(let i=0;i<alive.length;i++){t-=w[i];if(t<=0){tgt=alive[i];break;}}}
   else if(sk.tgt==='e1w')tgt=hurtAlly;else if(sk.tgt==='self')tgt=e;
   return {a:e,kind:'act',sk:id,tgt};}
 
@@ -2535,11 +2554,12 @@ function enemyCmd(e){const alive=B.pa.filter(p=>p.alive);
 async function doAction(c){const a=c.a;
   if(a.st.sleep){await bmsg(`${a.name} 睡得很熟……`,0.5);return;}
   if(a.st.stun){await bmsg(`${a.name} 暈頭轉向，動不了！`,0.5);return;}
+  if(a.st.confuse&&c.kind!=='guard'&&Math.random()<0.5){const L=[...B.pa,...B.en].filter(x=>x.alive&&x!==a);const t=pick(L);await bmsg(`${a.name} 混亂了，亂打一通！`,0.6);await tween(a,'ox',(a.side==='p'?-1:1)*10,0.1);playFx('slash',[t],a);await bw(0.25);applyOne(a,t,SK.attack,c,1);renderParty();await bw(0.35);tween(a,'ox',0,0.12);return;}
   if(c.kind==='guard'){a.guard=true;setMp(a,pmp(a)+Math.max(1,Math.round(pmax(a,'mp')*0.05)));await bmsg(`${a.name} 擺好防禦姿勢`,0.4);return;}
   let sk,mult=1,label;
   if(c.kind==='item'){const it=IT[c.item];if(!has(c.item)){await bmsg(`${it.name} 用完了`,0.4);return;}take(c.item);label=`${a.name} 使用 ${it.name}`;sk=itemSkill(it,a.id==='kael');}
   else if(c.kind==='combo'){sk=SK[c.sk];const ps=sk.who.map(id=>B.pa.find(x=>x.id===id));if(!ps.every(p=>p&&canAct(p))){sk=SK.attack;label=a.name;}else{B.cg=0;label=`🔗 合體技「${sk.name}」！`;c.partner=ps.find(p=>p!==a);}}
-  else{sk=SK[c.sk];if(sk.mp){if(pmp(a)<sk.mp){await bmsg(`${a.name} 的星力不夠！`,0.5);return;}setMp(a,pmp(a)-sk.mp);}label=sk===SK.attack?'':(a.side==='e'?`${a.name}：${sk.name}`:`${a.name}：${sk.name}`);}
+  else{sk=SK[c.sk];if(sk.mp&&a.st.seal){await bmsg(`${a.name} 被封印了，用不出星術！`,0.6);return;}if(sk.mp){if(pmp(a)<sk.mp){await bmsg(`${a.name} 的星力不夠！`,0.5);return;}setMp(a,pmp(a)-sk.mp);}label=sk===SK.attack?'':(a.side==='e'?`${a.name}：${sk.name}`:`${a.name}：${sk.name}`);}
   /* 目標 */
   let T=[];const foes=a.side==='p'?B.en:B.pa,mates=a.side==='p'?B.pa:B.en;
   const tg=sk.tgt||'e1';
@@ -2571,25 +2591,27 @@ function itemSkill(it,kael){const k=kael?1.5:1;
   if(it.type==='inv')return {kind:it.dmg?'fixed':'debuff',dmg:Math.round((it.dmg||0)*k),elem:it.elem,st:it.st?[it.st[0],Math.min(1,it.st[1]*(kael?1.12:1)),it.st[2]]:null,fx:it.fx,tgt:it.tgt};
   return SK.attack;}
 function applyOne(a,t,sk,c,mult){const K=sk.kind;
+  if(K==='cheal'){const ps=[a,c.partner].filter(Boolean);const v=Math.round(ps.reduce((s,p)=>s+Math.max(st(p,'mat'),st(p,'def')),0)*(sk.pow||1)+(sk.base||0));setHp(t,php(t)+v);addNum(t,'+'+v,'#7af09a');se('heal');if(sk.buf)addBuf(t,sk.buf,sk.t);return;}
   if(K==='heal'||K==='iheal'){let v=K==='iheal'?sk.val:Math.round(st(a,'mat')*(sk.pow||0)+(sk.base||0));if(K==='iheal'&&sk.all&&t!==c.tgt)v=Math.round(v*sk.all);
     setHp(t,php(t)+v);addNum(t,'+'+v,'#7af09a');se('heal');if(sk.buf)addBuf(t,sk.buf,sk.t);return;}
   if(K==='imp'){setMp(t,pmp(t)+sk.val);addNum(t,'+'+sk.val,'#7ac8ff');se('heal');return;}
   if(K==='cure'){for(const s of sk.cure)delete t.st[s];addNum(t,'+','#7af09a');se('heal');return;}
   if(K==='revive'){if(t.alive)return;setHp(t,Math.max(1,Math.round(pmax(t,'hp')*sk.val)));t.da=1;addNum(t,'+'+php(t),'#7af09a');se('heal');return;}
-  if(K==='buff'){addBuf(t,sk.buf,sk.t);addNum(t,'UP','#ffd45a');se('buff');return;}
+  if(K==='buff'){if(sk.buf)addBuf(t,sk.buf,sk.t);if(sk.taunt)t.st.taunt={t:sk.taunt};if(sk.counter)t.st.counter={t:sk.counter};addNum(t,'UP','#ffd45a');se('buff');if(sk.taunt)bmsgSide(`${t.name} 吸引了敵人的注意！`);return;}
   if(K==='debuff'){if(sk.deb){for(const k in sk.deb)t.buf[k]={m:sk.deb[k],t:sk.t};addNum(t,'-','#ff9a6a');se('debuff');if(c.sk==='scan'&&t.d)tip(`🔍 ${t.name}：弱點 ${(t.d.weak||[]).map(e=>ELN[e]).join('、')||'沒有'}${(t.d.res||[]).length?'；抗性 '+t.d.res.map(e=>ELN[e]).join('、'):''}`,5);}
     if(sk.st)tryStatus(t,sk.st,true);return;}
   if(K==='fixed'){let d=sk.dmg;const el=elemMul(t,sk.elem);d=Math.max(1,Math.round(d*el*rnd(0.92,1.08)*(t.guard?0.5:1)));hurt(t,d,el>1,false);if(sk.st)tryStatus(t,sk.st);return;}
   /* 傷害 */
   const phy=K==='phy';
   if(phy){let hit=0.96-(t.eva||0);if(a.st.blind)hit*=0.55;if(Math.random()>hit){addNum(t,'MISS','#ffffff');se('miss');return;}}
-  let A,D;if(K==='combo'){const p=c.partner;A=(st(a,'atk')+st(p,'mat'))*0.62;D=(st(t,'def')+st(t,'mdf'))/2;}else if(phy){A=st(a,'atk');D=st(t,'def');}else{A=st(a,'mat');D=st(t,'mdf');}
+  let A,D;if(K==='combo'){const p=c.partner;if(sk.calc==='forge'){A=(st(a,'atk')+st(p,'atk'))*0.58;D=st(t,'def');}else{A=(st(a,'atk')+st(p,'mat'))*0.62;D=(st(t,'def')+st(t,'mdf'))/2;}}else if(phy){A=st(a,'atk');D=st(t,'def');}else{A=st(a,'mat');D=st(t,'mdf');}
   let d=A*A/(A+D)*(sk.pow||1)*mult*rnd(0.9,1.1);const el=elemMul(t,sk.elem);d*=el;
   let crit=false;if(phy&&Math.random()<0.05+st(a,'luk')/400){crit=true;d*=1.5;}
   if(t.guard)d*=0.5;if(a.side==='e')d*=[0.72,1,1.18][SET.diff]||1;
   d=Math.max(1,Math.round(d));hurt(t,d,el>1,crit,el<1);
   if(sk.drain&&a.alive){const v=Math.round(d*sk.drain);setHp(a,php(a)+v);addNum(a,'+'+v,'#7af09a');}
-  if(sk.st&&t.alive)tryStatus(t,sk.st);}
+  if(sk.st&&t.alive)tryStatus(t,sk.st);
+  if(phy&&t.alive&&t.st.counter&&a.alive&&a.side!==t.side&&!c.isCounter){const cd=Math.max(1,Math.round(st(t,'atk')*st(t,'atk')/(st(t,'atk')+st(a,'def'))*0.8));hurt(a,cd,false,false);bmsgSide(`${t.name} 反擊！`);}}
 function elemMul(t,el){if(!el||!t.d)return 1;if((t.d.weak||[]).includes(el))return 1.5;if((t.d.res||[]).includes(el))return 0.5;return 1;}
 function hurt(t,d,weak,crit,res){setHp(t,php(t)-d);t.fl=0.35;t.kb=t.side==='p'?6:-6;addNum(t,String(d),crit?'#ffd45a':t.side==='p'?'#ff8a7a':'#ffffff',crit?2.6:2);
   if(weak)addNum(t,'!','#ffd45a',2,-12);if(t.st.sleep)delete t.st.sleep;se(crit?'crit':'hit');if(crit||weak)flash(0.18);
@@ -2608,6 +2630,7 @@ async function finish(r){B.cur=null;$('btCmd').innerHTML='';renderParty();
   S.gold+=gold;const lines=[`經驗值 <b>+${exp}</b>　金幣 <b>+${gold}</b>`];
   const dn={};for(const it of drops){give(it,1);dn[it]=(dn[it]||0)+1;}const dl=Object.keys(dn).map(k=>IT[k].name+(dn[k]>1?' ×'+dn[k]:''));if(dl.length)lines.push('得到：'+dl.join('、'));
   let lv=false;for(const a of B.pa){const L=gainExp(a.m,a.alive?exp:Math.floor(exp/2));if(L.length){lv=true;lines.push(...L);}}
+  for(const m of S.party)if(m.bench&&!m.away&&!B.pa.some(a=>a.m===m)){const L=gainExp(m,Math.floor(exp/2));if(L.length){lv=true;lines.push(...L);}}
   for(const a of B.pa)if(!a.alive)a.m.hp=1;   /* 倒下的人戰鬥後剩 1 HP */
   if(lv)se('lvup');renderParty();
   if(B.o.boss)S.f['beat_'+B.trId]=1;
@@ -2654,6 +2677,7 @@ function addNum(a,txt,col,sc,dy,word){if(word){bmsgSide(`${a.name}：${txt}`);re
 function bmsgSide(t){const m=$('btMsg');m.textContent=t;m.classList.add('on');clearTimeout(bmsg.tm);bmsg.tm=setTimeout(()=>m.classList.remove('on'),1400);}
 function playFx(kind,T,a){const P=B.parts,add=(x,y,o)=>P.push(Object.assign({x,y,vx:0,vy:0,life:0.6,ml:0.6,col:'#fff',sz:2},o));
   const cxy=t=>({x:t.x+(t.kb||0),y:t.y-t.imgs[0].height/2});
+  if(kind==='forge'){flash(0.4);kind='fire';}if(kind==='shield')kind='heal';
   se({slash:'slash',slash2:'slash',water:'water',ice:'ice',heal:'healfx',light:'light',poison:'poison',smoke:'smoke',flash:'flashb',fire:'fire',steam:'steam',buff:'buff',scan:'scan'}[kind]||'slash');
   if(kind==='flash')flash(0.7);if(kind==='steam')flash(0.35);
   for(const t of T){const c=cxy(t);
@@ -2668,13 +2692,428 @@ function playFx(kind,T,a){const P=B.parts,add=(x,y,o)=>P.push(Object.assign({x,y
     else if(kind==='flash'){for(let k=0;k<12;k++){const an=k/12*6.28;add(c.x,c.y,{vx:Math.cos(an)*90,vy:Math.sin(an)*90,life:0.3,ml:0.3,col:'#ffffff',sz:3});}}
     else if(kind==='scan'){for(let k=0;k<16;k++){const an=k/16*6.28;add(c.x+Math.cos(an)*16,c.y+Math.sin(an)*16,{life:0.6,ml:0.6,col:'#7ad0ff',sz:2});}}}}
 async function bmsg(t,sec){const m=$('btMsg');m.textContent=t;m.classList.add('on');clearTimeout(bmsg.tm);bmsg.tm=setTimeout(()=>m.classList.remove('on'),(sec||1)*1000/(B.spd||1)+400);await bw(sec||0.8);}
-function renderParty(){if(!B.on)return;$('btParty').innerHTML=B.pa.map(a=>{const m=a.m,hp=m.hp,mh=mstat(m,'hp'),mp=m.mp,mm=mstat(m,'mp');const sts=Object.keys(a.st).map(k=>STN[k]).join(' ');
+function renderParty(){if(!B.on)return;$('btParty').innerHTML=B.pa.map(a=>{const m=a.m,hp=m.hp,mh=mstat(m,'hp'),mp=m.mp,mm=mstat(m,'mp');const sts=Object.keys(a.st).map(k=>k==='grey'?`<b style="color:#ff6a5a">灰化 ${a.st[k].t}</b>`:esc(STN[k])).join(' ');
   return `<div class="pc ${a===B.cur?'cur':''} ${a.alive?'':'dead'}"><div class="nm"><b>${esc(a.name)}</b><span>Lv${m.lv}</span></div>
     <div>HP ${hp}/${mh}</div><div class="br"><i style="width:${hp/mh*100}%;background:${hp/mh>0.5?'#5ad06a':hp/mh>0.25?'#ffc84a':'#ff5a4a'}"></i></div>
-    <div>星力 ${mp}/${mm}</div><div class="br"><i style="width:${mm?mp/mm*100:0}%;background:#5aa8ff"></i></div><div class="st">${a.alive?esc(sts):'倒下了'}${a.guard?' 🛡️':''}</div></div>`;}).join('');}
+    <div>星力 ${mp}/${mm}</div><div class="br"><i style="width:${mm?mp/mm*100:0}%;background:#5aa8ff"></i></div><div class="st">${a.alive?sts:'倒下了'}${a.guard?' 🛡️':''}</div></div>`;}).join('');}
 function syncBtTop(){$('btSpd').textContent=B.spd>1?'⏩ 2×':'▶ 1×';$('btSpd').classList.toggle('on',B.spd>1);$('btAuto').classList.toggle('on',!!B.auto);}
 $('btSpd').onclick=()=>{B.spd=B.spd>1?1:2;SET.bspd=B.spd;saveSet();syncBtTop();};
 $('btAuto').onclick=()=>{B.auto=!B.auto;SET.bauto=B.auto?1:0;saveSet();syncBtTop();if(B.auto&&B.res){const a=B.cur;$('btCmd').innerHTML='';cmdDone('auto');}};
+
+/* ======== data2.js ======== */
+/* ==== 第 2 階段數值：第 2 章（黑松林）、第 3 章（鐵脊礦山）——洛克、茵格、新怪物、新裝備、新建築 ==== */
+Object.assign(SP,{
+  rock:{skin:'#f0caa4',hair:'#d8b060',hs:'short',top:'#c4c8d4',bot:'#5a5a6a',shoe:'#3a3a40',trim:'#d8b040'},
+  rockC:{skin:'#f0caa4',hair:'#d8b060',top:'#e8e4d8',bot:'#6a6a72',shoe:'#3a3a40',trim:'#d8b040',hat:'helmet',hc:'#b8bcc8'},   /* 還在教會時 */
+  ing:{skin:'#f2cba6',hair:'#d8462a',hs:'bun',top:'#8a3a2a',bot:'#3a2a2a',shoe:'#2a1e14',apron:'#4a3020'},
+  ingC:{skin:'#e0b898',hair:'#b8402a',hs:'bun',top:'#6a4a3a',bot:'#3a2a2a',shoe:'#2a1e14'},   /* 被關著的時候 */
+  mico:{skin:'#e8b88a',hair:'#2a2a2a',hs:'short',top:'#2a6a5a',bot:'#4a3a2a',trim:'#e8c040',hat:'wide',hc:'#8a5a2a',beard:'#2a2a2a'},
+  linbo:{skin:'#d8a878',hair:'#e0e0e0',hs:'short',top:'#5a7a3a',bot:'#4a3a2a',beard:'#e0e0e0'},
+  shu:{skin:'#f0c8a0',hair:'#5a3a1a',hs:'spiky',top:'#6a9a4a',bot:'#4a3a2a',kid:1},
+  baldo:{skin:'#e8c09a',hair:'#3a2a2a',hs:'short',top:'#2a2a3a',bot:'#2a2a3a',shoe:'#1a1a22',robe:1,trim:'#c83a3a',hat:'tall',hc:'#2a2a3a'},
+  dos:{skin:'#f0c090',hair:'#5a4a3a',hs:'bald',top:'#7a5a2a',bot:'#4a3a2a',trim:'#e8c040',beard:'#5a4a3a'},
+  miner:{skin:'#c89068',hair:'#3a3a3a',top:'#5a5a5a',bot:'#3a3a3a',hat:'hard',hc:'#c8a040'},
+  miner2:{skin:'#b88058',hair:'#5a4a3a',top:'#6a5040',bot:'#3a3028',hat:'cap',hc:'#5a5a5a',beard:'#5a4a3a'},
+  thug:{skin:'#c89068',hair:'#1a1a1a',hs:'bald',top:'#4a3a2a',bot:'#2a2a2a',shoe:'#1a1a1a',scarf:'#8a2a2a'},
+  overseer:{skin:'#e0b090',hair:'#2a2a2a',top:'#3a3a5a',bot:'#2a2a2a',hat:'cap',hc:'#2a2a3a',trim:'#c8c8c8'},
+  pvil:{skin:'#e0b088',hair:'#6a4a2a',top:'#6a7a4a',bot:'#4a3a2a',apron:'#8a6a4a'},
+  pvil2:{skin:'#e8c09a',hair:'#8a5a3a',hs:'long',top:'#7a5a7a',bot:'#4a3a3a'},
+});
+Object.assign(PORT,{
+  洛克:{name:'洛克',sp:Object.assign({bg:'#4a4a62',eye:'#3a5a8a'},SP.rock)},
+  騎士:{name:'見習騎士',sp:Object.assign({bg:'#4a4a62',eye:'#3a5a8a'},SP.rockC)},
+  茵格:{name:'茵格',sp:Object.assign({bg:'#6a2a22',eye:'#8a3a1a'},SP.ing)},
+  米可:{name:'金牙米可',sp:Object.assign({bg:'#2a4a44'},SP.mico)},
+  林伯:{name:'村長 林伯',sp:Object.assign({bg:'#3a4a2a'},SP.linbo)},
+  小樹:{name:'小樹',sp:Object.assign({bg:'#3a5a2a'},SP.shu)},
+  巴爾德:{name:'督戰官 巴爾德',sp:Object.assign({bg:'#3a2a3a',eye:'#8a2a2a'},SP.baldo)},
+  多斯:{name:'礦主 多斯',sp:Object.assign({bg:'#5a4a2a'},SP.dos)},
+  礦工:{name:'礦工',sp:Object.assign({bg:'#3a3a3a'},SP.miner)},
+  老鐵:{name:'老礦工 老鐵',sp:Object.assign({bg:'#3a3a3a'},SP.miner2)},
+  監工:{name:'監工',sp:Object.assign({bg:'#2a2a3a'},SP.overseer)},
+  松村民:{name:'松針村的人',sp:Object.assign({bg:'#3a4a2a'},SP.pvil)},
+});
+
+/* ---- 角色 ---- */
+CH.rock={name:'洛克',sp:SP.rock,get spr(){return SP.rock;},eq:'r',
+  base:{hp:84,mp:14,atk:13,def:14,mat:5,mdf:9,spd:7,luk:8},gr:{hp:11,mp:2,atk:2.0,def:2.1,mat:0.6,mdf:1.5,spd:0.8,luk:0.9},
+  learn:[[1,'bash'],[1,'taunt'],[6,'holyslash'],[10,'vow'],[12,'counterst'],[15,'judgecut']],desc:'聖燈教會的見習騎士，奉命燒村時倒戈。老實、怕鬼。坦克：挑釁、反擊、光屬性劍技。'};
+CH.ing={name:'茵格',sp:SP.ing,get spr(){return SP.ing;},eq:'i',
+  base:{hp:62,mp:18,atk:15,def:8,mat:11,mdf:7,spd:11,luk:9},gr:{hp:8.5,mp:3,atk:2.4,def:1.3,mat:1.7,mdf:1.1,spd:1.2,luk:1},
+  learn:[[1,'redfist'],[1,'meltarmor'],[12,'magma'],[15,'ironrain'],[17,'forgeblow']],desc:'熔爐之印的魔女，能讓金屬變熱變軟。脾氣火爆、心很軟。熱屬性攻擊、破甲。'};
+CH.kael.learn.push([10,'aim'],[13,'tactics']);
+CH.shion.learn.push([9,'purify'],[13,'tidal']);
+Object.assign(DEF_EQ,{rock:{w:'knsword',b:'chain',f:'boots'},ing:{w:'gauntlet',b:'apronA',f:'sandal'}});
+
+/* ---- 技能 ---- */
+Object.assign(SK,{
+  aim:{name:'弱點狙擊',mp:7,kind:'phy',tgt:'e1',pow:2.1,fx:'slash2',desc:'看準要害打一下（物理 ×2.1）'},
+  tactics:{name:'戰術指揮',mp:12,kind:'buff',tgt:'pa',buf:{atk:1.3,spd:1.25},t:3,fx:'buff',desc:'全隊攻擊、速度上升 3 回合'},
+  purify:{name:'淨潮',mp:10,kind:'heal',tgt:'pa',pow:0.7,base:10,cure:['grey','poison','confuse','seal'],fx:'heal',desc:'全隊小補血，洗掉灰化、中毒、混亂、封印'},
+  tidal:{name:'大海嘯',mp:22,kind:'mag',tgt:'ea',pow:1.6,elem:'water',fx:'water',desc:'水屬性全體大傷害'},
+  bash:{name:'盾擊',mp:5,kind:'phy',tgt:'e1',pow:1.3,st:['stun',0.3,1],fx:'slash',desc:'用盾撞過去，有機會讓敵人暈眩'},
+  taunt:{name:'挑釁',mp:4,kind:'buff',tgt:'self',buf:{def:1.3},taunt:3,t:3,fx:'buff',desc:'吸引敵人攻擊自己 3 回合（防禦也上升）'},
+  holyslash:{name:'聖騎斬',mp:7,kind:'phy',tgt:'e1',pow:1.6,elem:'light',fx:'light',desc:'光屬性劍技（灰化怪的弱點）'},
+  vow:{name:'守護誓言',mp:12,kind:'buff',tgt:'pa',buf:{def:1.35},t:3,fx:'buff',desc:'全隊防禦上升 3 回合'},
+  counterst:{name:'反擊架式',mp:8,kind:'buff',tgt:'self',counter:3,t:3,fx:'buff',desc:'3 回合內被物理攻擊會反擊'},
+  judgecut:{name:'破曉十字',mp:16,kind:'phy',tgt:'ea',pow:1.15,elem:'light',fx:'light',desc:'光屬性全體劍技'},
+  redfist:{name:'紅熱拳',mp:4,kind:'phy',tgt:'e1',pow:1.5,elem:'heat',fx:'fire',desc:'燒紅的拳頭（熱屬性）'},
+  meltarmor:{name:'熔甲',mp:6,kind:'debuff',tgt:'e1',deb:{def:0.6},t:3,fx:'fire',desc:'把敵人的盔甲燒軟，防禦大降 3 回合'},
+  magma:{name:'熔流',mp:12,kind:'mag',tgt:'ea',pow:1.15,elem:'heat',fx:'fire',desc:'熱屬性全體攻擊'},
+  ironrain:{name:'鐵水雨',mp:15,kind:'phy',tgt:'ea',pow:1.0,elem:'heat',fx:'fire',desc:'熔化的鐵水灑向全體（物理＋熱）'},
+  forgeblow:{name:'千鎚百鍊',mp:18,kind:'phy',tgt:'e1',pow:1.0,hits:3,elem:'heat',fx:'fire',desc:'連打三下（熱屬性）'},
+  /* 合體技 */
+  tideshield:{name:'鐵壁潮盾',kind:'cheal',tgt:'pa',pow:1.1,base:20,buf:{def:1.4},t:3,fx:'shield',who:['rock','shion'],desc:'洛克舉盾、汐音的水流在盾後面轉成屏障——全隊補血＋防禦大升'},
+  forgecannon:{name:'赤熱鍛造砲',kind:'combo',calc:'forge',tgt:'e1',pow:2.6,elem:'heat',fx:'forge',who:['kael','ing'],desc:'凱爾裝填、茵格把砲身燒紅——單體超大熱傷害'},
+  /* 敵人 */
+  e_bite:{name:'撕咬',kind:'phy',tgt:'p1',pow:1.2,fx:'slash'},
+  e_howl:{name:'嚎叫',kind:'buff',tgt:'self',buf:{atk:1.3},t:3,fx:'buff'},
+  e_greybite:{name:'灰化撕咬',kind:'phy',tgt:'p1',pow:1.0,elem:'grey',st:['grey',0.35,4],fx:'poison'},
+  e_spore:{name:'迷幻孢子',kind:'debuff',tgt:'pa',st:['confuse',0.3,2],fx:'smoke'},
+  e_sting:{name:'蜂刺',kind:'phy',tgt:'p1',pow:0.85,st:['poison',0.5,3],fx:'slash'},
+  e_charge:{name:'衝撞',kind:'phy',tgt:'p1',pow:1.5,fx:'slash2'},
+  e_root:{name:'樹根纏繞',kind:'phy',tgt:'p1',pow:0.9,st:['slow',0.6,3],fx:'slash'},
+  e_rock:{name:'擲石',kind:'phy',tgt:'p1',pow:1.25,fx:'slash'},
+  e_harden:{name:'硬化',kind:'buff',tgt:'self',buf:{def:1.5},t:3,fx:'buff'},
+  e_web:{name:'吐絲',kind:'debuff',tgt:'p1',st:['slow',0.8,3],fx:'smoke'},
+  e_webAll:{name:'蛛網',kind:'debuff',tgt:'pa',st:['slow',0.55,3],fx:'smoke'},
+  e_venom:{name:'毒牙',kind:'phy',tgt:'p1',pow:1.0,st:['poison',0.6,3],fx:'poison'},
+  e_flame:{name:'吐火',kind:'mag',tgt:'p1',pow:1.25,elem:'heat',fx:'fire'},
+  e_club:{name:'木棍敲頭',kind:'phy',tgt:'p1',pow:1.1,st:['stun',0.25,1],fx:'slash'},
+  e_whip:{name:'皮鞭',kind:'phy',tgt:'p1',pow:0.95,st:['blind',0.4,2],fx:'slash'},
+  e_seal:{name:'聖印封鎖',kind:'debuff',tgt:'p1',st:['seal',0.7,3],fx:'light'},
+  e_greyfog:{name:'灰霧',kind:'mag',tgt:'pa',pow:0.75,elem:'grey',st:['grey',0.25,4],fx:'smoke'},
+  e_quake:{name:'地震',kind:'phy',tgt:'pa',pow:0.85,fx:'slash2'},
+  e_laser:{name:'聖燈光束',kind:'mag',tgt:'p1',pow:1.6,elem:'light',fx:'light'},
+  e_coin:{name:'金幣砸臉',kind:'phy',tgt:'p1',pow:1.1,fx:'slash'},
+  e_potion:{name:'喝高級藥水',kind:'heal',tgt:'self',pow:0,base:160,fx:'heal'},
+});
+const HEAL_CURE_PATCH=true;   /* 補血技能可以順便解狀態（purify 用）：battle.js applyOne 的 heal 分支在下面包一層 */
+{const _ap=applyOne;applyOne=function(a,t,sk,c,mult){_ap(a,t,sk,c,mult);if(sk.cure&&(sk.kind==='heal'||sk.kind==='cheal')&&t.alive)for(const s of sk.cure)delete t.st[s];};}
+
+/* ---- 道具、裝備 ---- */
+Object.assign(IT,{
+  purisalt:{name:'淨化鹽',type:'cure',cure:['grey'],price:35,desc:'霧鹽灣的鹽，用聖泉水洗過。解除灰化'},
+  honey:{name:'野蜂蜜',type:'heal',val:90,price:0,sell:12,desc:'補 90 HP'},
+  pinecake:{name:'松子烤餅',type:'heal',val:60,all:1,price:0,desc:'凱爾的前世料理。全隊補 60 HP'},
+  steak:{name:'野豬排',type:'heal',val:200,price:0,desc:'凱爾的前世料理。補 200 HP'},
+  ether:{name:'星光露',type:'mp',val:50,price:120,desc:'補 50 星力'},
+  pine:{name:'松子',type:'mat',price:6,sell:6,desc:'香香的松子，可以做料理'},
+  meat:{name:'野豬肉',type:'mat',price:10,sell:10,desc:'可以做料理'},
+  ore:{name:'鐵礦石',type:'iron',val:1,desc:'領地鐵 +1'},
+  minelamp:{name:'礦工燈',type:'key',price:80,desc:'掛在腰上的油燈。黑暗的礦坑裡看得比較遠'},
+  letter:{name:'老鐵的家書',type:'key',desc:'鐵脊鎮老礦工寫給女兒的信。女兒嫁到松針村'},
+  hope:{name:'茵莉的髮帶',type:'key',desc:'茵格妹妹的紅髮帶。她說妹妹被賣到了金穗城'},
+  crystal2:{name:'裂開的聖燈結晶',type:'key',desc:'石魔像身上的結晶。裡面有灰色的紋路在流動……'},
+  gun:{name:'火繩槍',type:'eq',slot:'w',who:'k',st:{atk:30,spd:-1},price:0,desc:'凱爾照前世記憶做的第一把槍'},
+  steelsword:{name:'鋼劍',type:'eq',slot:'w',who:'k',st:{atk:21},price:460},
+  pinestaff:{name:'松木法杖',type:'eq',slot:'w',who:'s',st:{mat:15,mp:12},price:340},
+  starstaff:{name:'星砂杖',type:'eq',slot:'w',who:'s',st:{mat:22,mp:18},price:640},
+  knsword:{name:'騎士長劍',type:'eq',slot:'w',who:'r',st:{atk:15},price:200},
+  hammer:{name:'鐵槌',type:'eq',slot:'w',who:'r',st:{atk:24,spd:-1},price:520},
+  gauntlet:{name:'鐵拳套',type:'eq',slot:'w',who:'i',st:{atk:18},price:220},
+  flamefist:{name:'熔火拳套',type:'eq',slot:'w',who:'i',st:{atk:27,mat:6},price:0},
+  chain:{name:'鎖子甲',type:'eq',slot:'b',who:'kr',st:{def:14},price:420},
+  plate:{name:'鋼板甲',type:'eq',slot:'b',who:'r',st:{def:24,spd:-2},price:760},
+  hunt:{name:'獵裝',type:'eq',slot:'b',who:'*',st:{def:10,spd:3},price:300},
+  cloak:{name:'松針披風',type:'eq',slot:'b',who:'si',st:{def:7,mdf:11},price:290},
+  apronA:{name:'皮圍裙',type:'eq',slot:'b',who:'i',st:{def:6,mdf:3},price:60},
+  huntcap:{name:'獵帽',type:'eq',slot:'h',who:'*',st:{def:5,mdf:3},price:160},
+  ironhelm:{name:'鐵盔',type:'eq',slot:'h',who:'kr',st:{def:9},price:340},
+  huntboots:{name:'獵靴',type:'eq',slot:'f',who:'*',st:{def:4,spd:4},price:220},
+  greycharm:{name:'淨土護符',type:'eq',slot:'a',who:'*',st:{mdf:8},immune:'grey',price:0,desc:'不會灰化'},
+  chef:{name:'凱爾的圍裙',type:'eq',slot:'a',who:'*',st:{hp:40,def:3},price:0},
+  badge:{name:'礦工徽章',type:'eq',slot:'a',who:'*',st:{def:5,luk:5},immune:'confuse',price:0,desc:'不會混亂'},
+  starring:{name:'星光戒',type:'eq',slot:'a',who:'*',st:{mp:20,mat:5},price:900},
+  swiftboots:{name:'疾風靴',type:'eq',slot:'f',who:'*',st:{spd:9,def:3},price:800},
+  lifestone:{name:'生命石',type:'eq',slot:'a',who:'*',st:{hp:70},price:850},
+});
+for(const k in IT){const it=IT[k];if(it.type==='eq'&&!it._d){const L=[];for(const s in it.st)L.push(STATN[s]+(it.st[s]>0?'+':'')+it.st[s]);it.desc=L.join('、')+'（'+whoName(it.who)+'）'+(it.desc?'；'+it.desc:'');it._d=1;}}
+
+/* ---- 怪物 ---- */
+Object.assign(EN,{
+  wolf:{name:'森林狼',img:'wolf',hp:70,atk:30,def:18,mat:8,mdf:12,spd:20,luk:8,exp:30,gold:18,drop:[['meat',0.3]],weak:['heat'],ai:[['attack',3],['e_bite',2]]},
+  mush:{name:'迷幻菇',img:'mush',hp:62,atk:22,def:16,mat:26,mdf:20,spd:8,luk:6,exp:28,gold:15,drop:[['clear',0.1]],weak:['heat'],ai:[['attack',2],['e_spore',2]]},
+  sapling:{name:'樹精',img:'sapling',hp:96,atk:28,def:26,mat:14,mdf:14,spd:6,luk:5,exp:36,gold:20,drop:[['drift',0.4],['pine',0.4]],weak:['heat'],ai:[['attack',2],['e_root',2]]},
+  bees:{name:'野蜂群',img:'bees',hp:54,atk:25,def:12,mat:8,mdf:10,spd:26,luk:12,eva:0.2,exp:26,gold:12,drop:[['honey',0.35]],weak:['heat'],ai:[['attack',1],['e_sting',3]]},
+  boar:{name:'林地野豬',img:'boar',hp:112,atk:34,def:20,mat:6,mdf:10,spd:12,luk:6,exp:40,gold:24,drop:[['meat',0.6]],ai:[['attack',2],['e_charge',2]]},
+  greywolf:{name:'灰化狼',img:'wolf',tint:'#8a8a8a',hp:92,atk:32,def:20,mat:18,mdf:14,spd:20,luk:6,exp:46,gold:22,drop:[['purisalt',0.15]],weak:['light','heat'],ai:[['attack',2],['e_greybite',2]]},
+  cguard:{name:'教會士兵',human:SP.guard,hp:120,atk:33,def:26,mat:20,mdf:20,spd:12,luk:8,exp:50,gold:35,drop:[['salve',0.2]],weak:['water'],ai:[['attack',3],['e_spear',1]]},
+  rat:{name:'礦坑大鼠',img:'rat',hp:92,atk:38,def:22,mat:8,mdf:14,spd:24,luk:10,exp:48,gold:20,drop:[['ore',0.25]],ai:[['attack',2],['e_venom',2]]},
+  rockling:{name:'岩石怪',img:'rockling',hp:170,atk:42,def:44,mat:10,mdf:14,spd:6,luk:4,exp:60,gold:30,drop:[['stone',0.5],['ore',0.3]],weak:['water'],ai:[['attack',2],['e_rock',2]]},
+  beetle:{name:'鐵甲蟲',img:'beetle',hp:140,atk:40,def:50,mat:10,mdf:18,spd:10,luk:6,exp:58,gold:28,drop:[['ore',0.6]],weak:['heat'],ai:[['attack',3],['e_harden',1]]},
+  slime:{name:'熔岩史萊姆',img:'slime',hp:150,atk:30,def:24,mat:40,mdf:30,spd:9,luk:6,exp:60,gold:26,drop:[['ether',0.06]],weak:['water'],res:['heat'],ai:[['attack',1],['e_flame',2]]},
+  spider:{name:'洞穴蜘蛛',img:'spider',hp:112,atk:40,def:26,mat:12,mdf:16,spd:22,luk:10,exp:56,gold:24,drop:[['clear',0.12]],weak:['heat'],ai:[['e_web',1],['e_venom',2],['attack',1]]},
+  salam:{name:'火蜥蜴',img:'salam',hp:160,atk:44,def:30,mat:42,mdf:26,spd:16,luk:8,exp:70,gold:32,drop:[['ore',0.3]],weak:['water'],res:['heat'],ai:[['attack',2],['e_flame',2]]},
+  cbat:{name:'礦坑蝙蝠',img:'bat',tint:'#4a3a3a',hp:80,atk:36,def:18,mat:8,mdf:14,spd:30,luk:12,eva:0.2,exp:44,gold:18,drop:[['wing',0.4]],weak:['light'],ai:[['attack',2],['e_drain',2]]},
+  thug:{name:'礦場打手',human:SP.thug,hp:180,atk:46,def:32,mat:8,mdf:18,spd:14,luk:8,exp:70,gold:50,drop:[['salve',0.3]],ai:[['attack',3],['e_club',2]]},
+  overseer:{name:'監工',human:SP.overseer,hp:160,atk:40,def:30,mat:30,mdf:26,spd:16,luk:10,exp:76,gold:60,drop:[['ether',0.1]],ai:[['attack',2],['e_whip',2],['e_heal',1]]},
+  /* 魔王 */
+  wolfking:{name:'灰牙狼王',img:'wolf',scale:2.6,tint:'#7a7a80',boss:1,hp:950,atk:38,def:26,mat:22,mdf:20,spd:22,luk:8,exp:400,gold:300,drop:[['greycharm',1]],weak:['light','heat'],
+    ai:[['attack',2],['e_bite',2],['e_greybite',2],['e_howl',1]],ph2:{at:0.5,msg:'灰牙狼王仰天長嚎，灰色的毛一根根豎起來！',mul:{atk:1.2,spd:1.15},ai:[['e_bite',2],['e_greybite',3],['e_howl',1]]}},
+  baldo:{name:'督戰官 巴爾德',human:SP.baldo,scale:2.7,boss:1,hp:650,atk:30,def:24,mat:34,mdf:30,spd:16,luk:10,exp:300,gold:250,drop:[['ether',1]],weak:['water'],res:['light'],ai:[['e_spear',3],['e_seal',2],['e_holy',2],['attack',1]],pray:1},
+  gwolf:{name:'灰化巨狼',img:'wolf',scale:3.2,tint:'#6a6a70',boss:1,hp:950,atk:42,def:28,mat:28,mdf:22,spd:18,luk:6,exp:400,gold:150,drop:[],weak:['light','heat'],ai:[['e_bite',2],['e_greyfog',2],['e_greybite',2]]},
+  queen:{name:'岩穴蜘蛛女王',img:'spider',scale:2.4,tint:'#5a3a6a',boss:1,hp:1900,atk:48,def:34,mat:30,mdf:28,spd:20,luk:10,exp:700,gold:400,drop:[['flamefist',1]],weak:['heat'],
+    ai:[['attack',2],['e_venom',2],['e_webAll',1],['e_web',1]],ph2:{at:0.5,msg:'蜘蛛女王的八隻眼睛同時變紅了！',mul:{atk:1.2},ai:[['e_venom',3],['e_webAll',1],['attack',2]]}},
+  dos:{name:'礦主 多斯',human:SP.dos,scale:2.7,boss:1,hp:900,atk:40,def:30,mat:30,mdf:30,spd:12,luk:20,exp:400,gold:600,drop:[['starstaff',1]],ai:[['attack',2],['e_coin',2]],pray:0,potion:2},
+  golem:{name:'聖燈石魔像',img:'golem',scale:2.2,boss:1,hp:1650,atk:50,def:42,mat:44,mdf:30,spd:8,luk:4,exp:700,gold:0,drop:[['crystal2',1]],weak:['water'],res:['light'],
+    ai:[['e_quake',2],['e_laser',2],['attack',2]],ph2:{at:0.5,msg:'魔像胸口的聖燈結晶過熱，發出刺眼的光！',mul:{mat:1.3},ai:[['e_laser',3],['e_quake',2]]}},
+});
+Object.assign(TR,{
+  w2:['wolf','wolf'],wm:['wolf','mush'],bs:['bees','sapling'],bb:['boar','bees'],ms:['mush','sapling','mush'],w3:['wolf','wolf','wolf'],gw1:['greywolf','wolf'],gw2:['greywolf','greywolf'],bo1:['boar'],
+  cg2:['cguard','cguard'],boss_wolf:['wolfking'],boss_baldo:['baldo','gwolf'],escort1:['wolf','boar'],escort2:['bees','sapling','bees'],escort3:['greywolf','boar','greywolf'],
+  r2:['rat','rat'],rk1:['rockling','rat'],bt2:['beetle','cbat'],sl2:['slime','salam'],sp2:['spider','spider'],cb3:['cbat','cbat','rat'],th2:['thug','thug'],to:['thug','overseer'],rb:['rockling','beetle'],
+  boss_queen:['spider','queen'],boss_dos:['dos','golem'],
+});
+/* 多斯會喝藥水：用 enemyCmd 的 pray 機制，只是換一招 */
+{const _ec=enemyCmd;enemyCmd=function(e){if(e.d.potion&&(e.pot==null?(e.pot=e.d.potion):e.pot)>0&&e.hp<e.mhp*0.45&&Math.random()<0.7){e.pot--;return {a:e,kind:'act',sk:'e_potion',tgt:e};}return _ec(e);};}
+
+/* ---- 商店、工坊 ---- */
+SHOP.sara.items.push('purisalt');SHOP.sara.need.purisalt='s_ch2';
+SHOP.gren.items.push('steelsword','chain','ironhelm','plate');Object.assign(SHOP.gren.need,{steelsword:'t_steel',chain:'t_steel',ironhelm:'t_steel',plate:'t_steel'});
+Object.assign(SHOP,{
+  pine:{name:'松針村・木匠雜貨',items:['herb','salve','purisalt','clear','dew','repel','feather','pinestaff','knsword','gauntlet','hunt','cloak','huntcap','huntboots']},
+  iron:{name:'鐵脊鎮・礦工用品店',items:['salve','dew','ether','purisalt','clear','feather','minelamp','steelsword','hammer','starstaff','chain','ironhelm','hunt','huntboots']},
+  mico:{name:'金牙米可的流動商隊',items:['feather','ether','salve','starring','swiftboots','lifestone','band','coralE']},
+});
+RECIPE.push(
+  {id:'fish',n:2,mat:{oil:1,weed:1},gold:5,need:'q_food',desc:'魚油＋海藻 → 炸魚排 ×2（前世料理）'},
+  {id:'pinecake',n:2,mat:{pine:2},gold:5,need:'q_food',desc:'松子 ×2 → 松子烤餅 ×2（全隊補血）'},
+  {id:'steak',n:1,mat:{meat:1},gold:10,need:'q_food',desc:'野豬肉 → 野豬排（補 200 HP）'},
+  {id:'gun',n:1,mat:{},iron:6,gold:200,need:'t_steel',once:1,desc:'鐵 6＋💰200 → 火繩槍（凱爾的武器）'},
+);
+/* ---- 領地建築、前世記憶 ---- */
+Object.assign(BLD,{
+  lumber:{name:'伐木場',max:2,show:'s_ch2',need:'lumber_ok',cost:[{gold:150,stone:6},{gold:320,stone:12,iron:4}],inc:[0,4,8],desc:['每天木材 +4','每天木材 +8']},
+  kiln:{name:'磚窯',max:2,show:'t_brick',need:'t_brick',cost:[{gold:200,wood:10,stone:6},{gold:420,wood:16,stone:10}],inc:[0,3,6],desc:['每天石材 +3；村子的房子變紅磚房（人口上限 +20、民心 +10）','每天石材 +6；人口上限再 +40']},
+  camp:{name:'民兵營',max:2,show:'rock_join',need:'rock_join',cost:[{gold:250,wood:12,stone:8},{gold:520,wood:20,stone:16,iron:6}],desc:['洛克訓練村民：全隊防禦 +5%、民心 +5','全隊防禦 +10%']},
+  furnace:{name:'高爐',max:2,show:'t_steel',need:'t_steel',cost:[{gold:400,wood:10,stone:20},{gold:800,wood:20,stone:30,iron:10}],inc:[0,3,6],desc:['每天鐵 +3；工坊可以做火繩槍；葛倫的鐵匠鋪賣鋼製裝備','每天鐵 +6']},
+});
+Object.assign(TECH,{
+  t_brick:{name:'紅磚窯',hide:'s_ch2',desc:'黏土加沙揉勻、做成磚坯陰乾，再用連續燒的窯燒到一千度——比石頭便宜、比木頭耐火。'},
+  t_steel:{name:'高爐煉鋼',hide:'s_ch3',desc:'用風箱把風灌進高爐，鐵礦石跟木炭一起燒到鐵水流出來，再把多餘的碳燒掉變成鋼。'},
+  t_tools:{name:'鐵製農具',hide:'s_ch3',desc:'鐵鍬、鐵犁、鐵鋸——同樣的人力做兩倍的事。鹽田收入 +20%，木材石材鐵產量 +25%。'},
+});
+
+/* ---- 新角色的自動戰鬥 ---- */
+AUTO_EX.rock=(a,sk,mp,en,tgt)=>{if(!a.st.taunt&&mp>=4&&(B.boss||en.length>=2))return {a,kind:'act',sk:'taunt',tgt:null};
+  const lightT=en.find(e=>(e.d.weak||[]).includes('light'));if(lightT&&mp>=7&&sk.includes('holyslash'))return {a,kind:'act',sk:'holyslash',tgt:lightT};
+  if(sk.includes('judgecut')&&mp>=16&&en.length>=3)return {a,kind:'act',sk:'judgecut',tgt:null};
+  if(B.boss&&mp>=5)return {a,kind:'act',sk:'bash',tgt};return null;};
+AUTO_EX.ing=(a,sk,mp,en,tgt)=>{if(B.boss&&mp>=6&&tgt&&!tgt.buf.def)return {a,kind:'act',sk:'meltarmor',tgt};
+  if(sk.includes('magma')&&mp>=12&&en.length>=2)return {a,kind:'act',sk:'magma',tgt:null};
+  if(mp>=4)return {a,kind:'act',sk:'redfist',tgt};return null;};
+AUTO_EX.shion=(a,sk,mp,en,tgt)=>{if(sk.includes('purify')&&mp>=10&&B.pa.some(p=>p.alive&&p.st.grey))return {a,kind:'act',sk:'purify',tgt:null};return null;};
+AUTO_EX.kael=(a,sk,mp,en,tgt)=>{const g=B.pa.find(p=>p.alive&&p.st.grey&&p.st.grey.t<=2);if(g&&has('purisalt'))return {a,kind:'item',item:'purisalt',tgt:g};
+  if(sk.includes('aim')&&mp>=7&&B.boss)return {a,kind:'act',sk:'aim',tgt};return null;};
+
+/* ======== data3.js ======== */
+/* ==== 第 3 階段數值：第 4 章（金穗城）、第 5 章（灰化荒原）——穗穗、諾瓦、新怪物、新裝備、新建築、技能書、魔女心事 ==== */
+Object.assign(SP,{
+  sui:{skin:'#f6d8b8',hair:'#8ac24a',hs:'twin',top:'#f0e0a0',bot:'#6a9a3a',shoe:'#6a4a2a',robe:1,trim:'#6a9a3a',ribbon:'#ff9ac8',kid:1},
+  nova:{skin:'#f0d2b4',hair:'#6a5ad0',hs:'long',top:'#2a2a4a',bot:'#2a2a4a',shoe:'#1a1a2a',robe:1,trim:'#ffe04a',glasses:1},
+  father:{skin:'#e8c09a',hair:'#8a8a8a',hs:'short',top:'#3a2a4a',bot:'#2a2a3a',trim:'#d8b040',beard:'#8a8a8a'},
+  cedric:{skin:'#f0caa4',hair:'#6a4a2a',hs:'short',top:'#6a2a3a',bot:'#3a2a2a',trim:'#d8b040',scarf:'#e8e0d0'},
+  king:{skin:'#f0caa4',hair:'#e8e8e8',hs:'short',top:'#8a2a2a',bot:'#4a2a2a',robe:1,trim:'#f0c040',beard:'#e8e8e8',hat:'tall',hc:'#f0c040'},
+  grey:{skin:'#e8d0b8',hair:'#c8c8d0',hs:'long',top:'#e8e8f0',bot:'#e8e8f0',robe:1,trim:'#8a8aa0',hat:'hood',hc:'#d8d8e8'},
+  noble:{skin:'#f0caa4',hair:'#3a2a1a',top:'#2a4a6a',bot:'#2a2a3a',trim:'#d8b040'},
+  lady:{skin:'#f2cfb0',hair:'#c8902a',hs:'bun',top:'#c86a9a',bot:'#c86a9a',robe:1,trim:'#ffe0f0'},
+  rguard:{skin:'#e8c09a',hair:'#3a2a1a',top:'#c83a3a',bot:'#3a3a4a',trim:'#f0c040',hat:'helmet',hc:'#d8d8e0'},
+  twinW:{skin:'#f0d8c0',hair:'#f0f0f0',hs:'long',top:'#f4f0e4',bot:'#f4f0e4',robe:1,trim:'#d8b040',hat:'hood',hc:'#f4f0e4'},
+  twinB:{skin:'#e0c0a0',hair:'#2a2a2a',hs:'long',top:'#2a2a3a',bot:'#2a2a3a',robe:1,trim:'#c83a3a',hat:'hood',hc:'#2a2a3a'},
+  nun:{skin:'#f0d0b0',hair:'#2a2a2a',top:'#2a2a3a',bot:'#2a2a3a',robe:1,trim:'#ffffff',hat:'hood',hc:'#2a2a3a'},
+  inli:{skin:'#f2cba6',hair:'#d8462a',hs:'twin',top:'#e8e0d0',bot:'#6a5a4a',kid:1,ribbon:'#e83a2a'},
+  printer:{skin:'#e0b090',hair:'#d0d0d0',hs:'bald',top:'#5a4a3a',bot:'#3a3028',apron:'#2a2a2a',glasses:1,beard:'#d0d0d0'},
+  merc:{skin:'#c89068',hair:'#5a3a1a',top:'#5a5a4a',bot:'#3a3a2a',scarf:'#8a6a2a',hat:'cap',hc:'#4a4a3a'},
+  boxer:{skin:'#b88058',hair:'#1a1a1a',hs:'bald',top:'#c83a3a',bot:'#2a2a2a'},
+  tamer:{skin:'#e0b090',hair:'#5a2a6a',hs:'long',top:'#4a2a5a',bot:'#2a1a2a',robe:1,trim:'#a8e04a'},
+  hag:{skin:'#c8a888',hair:'#d8d8d8',hs:'bun',top:'#7a7a7a',bot:'#5a5a5a',apron:'#9a9a9a'},
+});
+Object.assign(PORT,{
+  穗穗:{name:'穗穗',sp:Object.assign({bg:'#3a5a2a',eye:'#4a8a2a',blush:1},SP.sui)},
+  諾瓦:{name:'諾瓦',sp:Object.assign({bg:'#2a2a5a',eye:'#6a5ad0'},SP.nova)},
+  伯爵:{name:'霧港伯爵',sp:Object.assign({bg:'#3a2a3a'},SP.father)},
+  塞德里克:{name:'塞德里克',sp:Object.assign({bg:'#4a2a2a'},SP.cedric)},
+  國王:{name:'國王',sp:Object.assign({bg:'#5a3a1a'},SP.king)},
+  葛雷芬:{name:'審判長 葛雷芬',sp:Object.assign({bg:'#3a3a4a',eye:'#5a5a7a'},SP.grey)},
+  貴族:{name:'貴族',sp:Object.assign({bg:'#2a3a4a'},SP.noble)},
+  白:{name:'審判官「白」',sp:Object.assign({bg:'#5a5a4a'},SP.twinW)},
+  黑:{name:'審判官「黑」',sp:Object.assign({bg:'#2a2a3a',eye:'#8a2a2a'},SP.twinB)},
+  修女:{name:'修女',sp:Object.assign({bg:'#2a2a3a'},SP.nun)},
+  茵莉:{name:'茵莉',sp:Object.assign({bg:'#6a2a22',blush:1},SP.inli)},
+  老書匠:{name:'老書匠',sp:Object.assign({bg:'#4a3a2a'},SP.printer)},
+  衛兵:{name:'王宮衛兵',sp:Object.assign({bg:'#5a2a2a'},SP.rguard)},
+  老婆婆:{name:'老婆婆',sp:Object.assign({bg:'#4a4a4a'},SP.hag)},
+});
+WHO.u='穗穗';WHO.n='諾瓦';ELN.thunder='雷';
+
+/* ---- 角色 ---- */
+CH.sui={name:'穗穗',sp:SP.sui,get spr(){return SP.sui;},eq:'u',
+  base:{hp:54,mp:30,atk:8,def:7,mat:14,mdf:13,spd:12,luk:15},gr:{hp:7.2,mp:4.5,atk:1.0,def:1.1,mat:2.3,mdf:2.0,spd:1.3,luk:1.5},
+  learn:[[1,'boarcall'],[1,'bloom'],[1,'birds'],[16,'hedgehog'],[19,'stampede']],desc:'豐穰之印的魔女，11 歲，聽得懂動物和土壤。召喚動物夥伴、花語治療。'};
+CH.nova={name:'諾瓦',sp:SP.nova,get spr(){return SP.nova;},eq:'n',
+  base:{hp:50,mp:36,atk:6,def:6,mat:17,mdf:12,spd:10,luk:10},gr:{hp:6.6,mp:5,atk:0.9,def:1.0,mat:2.7,mdf:1.8,spd:1.1,luk:1},
+  learn:[[1,'spark'],[1,'analyze'],[1,'chainl'],[20,'overcharge'],[22,'thunderg']],desc:'雷鳴之印的魔女，22 歲的學者。毒舌書呆子，雷屬性大範圍星術。'};
+CH.kael.learn.push([17,'snipe']);CH.shion.learn.push([17,'deluge']);CH.rock.learn.push([18,'aegis']);CH.ing.learn.push([19,'meteor']);
+Object.assign(DEF_EQ,{sui:{w:'flowerwand',b:'robe0',f:'sandal'},nova:{w:'rodlight',b:'magerobe',f:'boots'}});
+/* 技能書、事件學到的技能：m.extra */
+{const _so=skillsOf;skillsOf=function(m){const L=_so(m);for(const s of (m.extra||[]))if(!L.includes(s))L.push(s);return L;};}
+{const _ms=mstat;mstat=function(m,k){return _ms(m,k)+((m.bonus&&m.bonus[k])||0);};}
+
+/* ---- 技能 ---- */
+Object.assign(SK,{
+  snipe:{name:'火線貫穿',mp:14,kind:'phy',tgt:'e1',pow:2.8,fx:'slash2',desc:'火繩槍全力一擊（物理 ×2.8）'},
+  deluge:{name:'潮汐之心',mp:24,kind:'heal',tgt:'pa',pow:1.5,base:30,cure:['grey','poison','confuse','seal','blind','slow'],fx:'heal',desc:'全隊大補血＋解除所有異常'},
+  aegis:{name:'聖盾',mp:14,kind:'buff',tgt:'pa',buf:{def:1.5,mdf:1.3},t:3,fx:'buff',desc:'全隊防禦大升、星防上升'},
+  meteor:{name:'鐵流星',mp:20,kind:'phy',tgt:'ea',pow:1.35,elem:'heat',fx:'fire',desc:'熔鐵化成流星砸向全體'},
+  twinflame:{name:'雙焰鍛造',mp:16,kind:'phy',tgt:'e1',pow:1.3,hits:2,elem:'heat',deb:{def:0.7},fx:'fire',desc:'跟妹妹約好的招式：兩道火焰連擊'},
+  boarcall:{name:'野豬衝撞',mp:6,kind:'mag',tgt:'e1',pow:1.7,fx:'slash2',desc:'叫野豬夥伴衝過去（星術傷害）'},
+  bloom:{name:'花語',mp:7,kind:'heal',tgt:'p1',pow:1.6,base:15,cure:['poison','sleep','stun','blind','slow','confuse','seal','grey'],fx:'heal',desc:'補一位隊友的血，解除所有異常'},
+  birds:{name:'鳥群干擾',mp:8,kind:'debuff',tgt:'ea',st:['blind',0.75,3],fx:'smoke',desc:'鳥群在敵人面前飛，命中下降'},
+  hedgehog:{name:'刺蝟護盾',mp:12,kind:'buff',tgt:'pa',buf:{def:1.3},counter:2,t:3,fx:'buff',desc:'全隊防禦上升，被打會反擊 2 回合'},
+  stampede:{name:'萬獸奔騰',mp:18,kind:'mag',tgt:'ea',pow:1.45,fx:'slash2',desc:'森林裡的動物一起衝鋒'},
+  spark:{name:'雷擊',mp:6,kind:'mag',tgt:'e1',pow:1.75,elem:'thunder',fx:'thunder',desc:'雷屬性單體'},
+  analyze:{name:'分析',mp:3,kind:'debuff',tgt:'e1',deb:{mdf:0.75},t:3,fx:'scan',desc:'看出弱點，星防下降'},
+  chainl:{name:'連鎖閃電',mp:12,kind:'mag',tgt:'ea',pow:1.2,elem:'thunder',fx:'thunder',desc:'雷屬性全體'},
+  overcharge:{name:'過載',mp:12,kind:'buff',tgt:'pa',buf:{mat:1.3},t:3,fx:'buff',desc:'全隊星術上升 3 回合'},
+  thunderg:{name:'雷霆萬鈞',mp:26,kind:'mag',tgt:'ea',pow:1.85,elem:'thunder',st:['stun',0.25,1],fx:'thunder',desc:'雷屬性全體大傷害，有機會暈眩'},
+  /* 合體技 */
+  thunderrain:{name:'雷雲落雨',kind:'combo',calc:'mag',tgt:'ea',pow:1.55,elem:'thunder',st:['stun',0.25,1],fx:'thunder',who:['shion','nova'],desc:'汐音的水升上天變成雨雲，諾瓦點火——全體雷屬性大傷害'},
+  wildguard:{name:'野性守護',kind:'combo',calc:'best',tgt:'ea',pow:1.3,fx:'slash2',who:['rock','sui'],desc:'洛克在前面擋、穗穗的動物從兩邊衝——全體傷害'},
+  /* 敵人 */
+  e_sludge:{name:'汙泥噴射',kind:'mag',tgt:'pa',pow:0.8,st:['poison',0.35,3],fx:'poison'},
+  e_split:{name:'分裂撞擊',kind:'phy',tgt:'p1',pow:1.3,fx:'slash2'},
+  e_jaw:{name:'巨顎',kind:'phy',tgt:'p1',pow:1.55,fx:'slash2'},
+  e_spearR:{name:'長槍突刺',kind:'phy',tgt:'p1',pow:1.3,fx:'slash'},
+  e_twin:{name:'雙子聖裁',kind:'mag',tgt:'pa',pow:1.2,elem:'light',fx:'light'},
+  e_ashwing:{name:'灰燼之翼',kind:'mag',tgt:'pa',pow:0.85,elem:'grey',st:['grey',0.2,4],fx:'smoke'},
+  e_wail:{name:'哀鳴',kind:'debuff',tgt:'pa',st:['confuse',0.3,2],fx:'smoke'},
+  e_zap:{name:'電漿',kind:'mag',tgt:'p1',pow:1.4,elem:'thunder',st:['stun',0.2,1],fx:'thunder'},
+  e_tail:{name:'毒尾',kind:'phy',tgt:'p1',pow:1.2,st:['poison',0.5,3],fx:'slash'},
+  e_greybreath:{name:'灰化吐息',kind:'mag',tgt:'pa',pow:1.0,elem:'grey',st:['grey',0.3,4],fx:'smoke'},
+  e_swallow:{name:'吞噬',kind:'phy',tgt:'p1',pow:2.0,drain:0.5,fx:'slash2'},
+  e_punch:{name:'重拳',kind:'phy',tgt:'p1',pow:1.4,st:['stun',0.2,1],fx:'slash2'},
+});
+COMBOS.push('thunderrain','wildguard');
+/* 合體技的新算法、雷的特效 */
+{const _ap=applyOne;applyOne=function(a,t,sk,c,mult){if(sk.kind==='combo'&&(sk.calc==='mag'||sk.calc==='best')){const p=c.partner;const A=sk.calc==='mag'?(st(a,'mat')+st(p,'mat'))*0.6:(Math.max(st(a,'atk'),st(a,'mat'))+Math.max(st(p,'atk'),st(p,'mat')))*0.6;const D=sk.calc==='mag'?st(t,'mdf'):(st(t,'def')+st(t,'mdf'))/2;
+  let d=A*A/(A+D)*(sk.pow||1)*rnd(0.9,1.1)*elemMul(t,sk.elem);if(t.guard)d*=0.5;d=Math.max(1,Math.round(d));hurt(t,d,elemMul(t,sk.elem)>1,false);if(sk.st&&t.alive)tryStatus(t,sk.st);return;}
+  _ap(a,t,sk,c,mult);if(sk.deb&&sk.kind==='phy'&&t.alive)for(const k in sk.deb)t.buf[k]={m:sk.deb[k],t:3};};}
+{const _pf=playFx;playFx=function(kind,T,a){if(kind==='thunder'){flash(0.3);se('light');kind='light';}return _pf(kind,T,a);};}
+
+/* ---- 道具、裝備 ---- */
+Object.assign(IT,{
+  rod:{name:'釣竿',type:'key',desc:'漁夫送的竹釣竿。面向海邊調查就能釣魚'},
+  sardine:{name:'沙丁魚',type:'heal',val:60,price:0,sell:8,desc:'補 60 HP'},
+  snapper:{name:'紅鯛',type:'heal',val:160,price:0,sell:30,desc:'補 160 HP'},
+  tuna:{name:'鮪魚',type:'heal',val:300,all:0.5,price:0,sell:80,desc:'補 300 HP，全隊也分一半'},
+  starfish:{name:'星光海星',type:'mp',val:60,price:0,sell:200,desc:'很稀有。補 60 星力，或拿去賣很多錢'},
+  pudding:{name:'布丁',type:'mp',val:35,price:0,desc:'凱爾的前世甜點。補 35 星力'},
+  milk:{name:'牛奶',type:'mat',price:12,sell:12,desc:'牧場的鮮奶，可以做布丁'},
+  part:{name:'印刷機零件',type:'key',desc:'老書匠的印刷機零件。收集 6 個'},
+  invite:{name:'舞會邀請函',type:'key',desc:'霧港伯爵家的邀請函'},
+  report:{name:'諾瓦的觀測紀錄',type:'key',desc:'灰化從聖燈塔周圍開始擴散的證據'},
+  tomeA:{name:'力量之書',type:'tome',st:'atk',val:2,price:600,desc:'讀完永久攻擊 +2'},
+  tomeD:{name:'守護之書',type:'tome',st:'def',val:2,price:600,desc:'讀完永久防禦 +2'},
+  tomeM:{name:'星辰之書',type:'tome',st:'mat',val:2,price:600,desc:'讀完永久星術 +2'},
+  tomeS:{name:'疾風之書',type:'tome',st:'spd',val:1,price:700,desc:'讀完永久速度 +1'},
+  tomeH:{name:'生命之書',type:'tome',st:'hp',val:15,price:600,desc:'讀完永久 HP +15'},
+  mythsword:{name:'秘銀劍',type:'eq',slot:'w',who:'k',st:{atk:32},price:980},
+  ancient:{name:'星脈古劍',type:'eq',slot:'w',who:'k',st:{atk:42,mat:6},price:0},
+  tidesc:{name:'潮汐權杖',type:'eq',slot:'w',who:'s',st:{mat:31,mp:25},price:1100},
+  kingsword:{name:'王國騎士劍',type:'eq',slot:'w',who:'r',st:{atk:33},price:1000},
+  steelfist:{name:'鋼鐵拳套',type:'eq',slot:'w',who:'i',st:{atk:36,mat:8},price:1100},
+  flowerwand:{name:'花枝杖',type:'eq',slot:'w',who:'u',st:{mat:16},price:300},
+  forestwand:{name:'森林之杖',type:'eq',slot:'w',who:'u',st:{mat:28,mp:15},price:980},
+  rodlight:{name:'雷導杖',type:'eq',slot:'w',who:'n',st:{mat:20},price:320},
+  starrod:{name:'星雷杖',type:'eq',slot:'w',who:'n',st:{mat:35,mp:20},price:0},
+  court:{name:'宮廷禮服',type:'eq',slot:'b',who:'*',st:{def:14,mdf:14},price:900},
+  mythchain:{name:'秘銀鎖甲',type:'eq',slot:'b',who:'kr',st:{def:28},price:1300},
+  magerobe:{name:'法師長袍',type:'eq',slot:'b',who:'siun',st:{def:12,mdf:22},price:1000},
+  stormcloak:{name:'雷光斗篷',type:'eq',slot:'b',who:'*',st:{def:18,mdf:24,spd:3},price:0},
+  mythhelm:{name:'秘銀盔',type:'eq',slot:'h',who:'kr',st:{def:15},price:850},
+  magehat:{name:'魔法帽',type:'eq',slot:'h',who:'siun',st:{def:6,mdf:14,mp:10},price:820},
+  mythboots:{name:'秘銀靴',type:'eq',slot:'f',who:'*',st:{def:8,spd:6},price:900},
+  champbelt:{name:'冠軍腰帶',type:'eq',slot:'a',who:'*',st:{atk:8,def:8,hp:40},price:0},
+  compass:{name:'星之羅盤',type:'eq',slot:'a',who:'*',st:{spd:6,luk:8},price:0,desc:'凱爾送汐音的禮物'},
+  ingring:{name:'鍛鐵戒指',type:'eq',slot:'a',who:'*',st:{atk:6,def:6},price:0,desc:'茵格親手打的戒指'},
+  crown:{name:'花冠',type:'eq',slot:'a',who:'*',st:{mdf:10,hp:30},immune:'poison',price:0,desc:'穗穗編的花冠；不會中毒'},
+  lens:{name:'星辰透鏡',type:'eq',slot:'a',who:'*',st:{mat:9,mp:15},price:0,desc:'諾瓦的觀星鏡片'},
+});
+for(const k in IT){const it=IT[k];if(it.type==='eq'&&!it._d){const L=[];for(const s in it.st)L.push(STATN[s]+(it.st[s]>0?'+':'')+it.st[s]);it.desc=L.join('、')+'（'+whoName(it.who)+'）'+(it.desc?'；'+it.desc:'');it._d=1;}}
+
+/* ---- 怪物 ---- */
+Object.assign(EN,{
+  srat:{name:'下水道巨鼠',img:'rat',tint:'#5a5a48',hp:200,atk:52,def:34,mat:12,mdf:24,spd:26,luk:10,exp:92,gold:40,drop:[['herb',0.3]],weak:['thunder'],ai:[['attack',2],['e_venom',2]]},
+  sludge:{name:'汙泥史萊姆',img:'slime',tint:'#5a8a3a',hp:230,atk:40,def:30,mat:50,mdf:40,spd:10,luk:6,exp:96,gold:38,drop:[['clear',0.15]],weak:['thunder','heat'],res:['water'],ai:[['attack',1],['e_sludge',2]]},
+  gator:{name:'下水道鱷魚',img:'gator',hp:280,atk:58,def:44,mat:10,mdf:20,spd:12,luk:6,exp:118,gold:50,drop:[['meat',0.4]],weak:['thunder'],ai:[['attack',2],['e_jaw',2]]},
+  rguard:{name:'王宮衛兵',human:SP.rguard,hp:250,atk:56,def:42,mat:20,mdf:30,spd:16,luk:10,exp:110,gold:70,drop:[['salve',0.3]],ai:[['attack',2],['e_spearR',2]]},
+  inq:{name:'教會審問官',human:SP.lampS,hp:220,atk:40,def:34,mat:56,mdf:44,spd:18,luk:10,exp:120,gold:80,drop:[['ether',0.15]],weak:['water'],res:['light'],ai:[['e_holy',2],['e_seal',1],['e_heal',1]]},
+  ashbird:{name:'灰燼鳥',img:'bird',tint:'#8a8a8a',hp:260,atk:60,def:36,mat:46,mdf:34,spd:30,luk:12,eva:0.15,exp:150,gold:46,drop:[['purisalt',0.3]],weak:['light','thunder'],ai:[['attack',2],['e_ashwing',1]]},
+  wisp:{name:'灰魂',img:'wisp',hp:240,atk:30,def:40,mat:60,mdf:56,spd:22,luk:10,exp:150,gold:44,drop:[['ether',0.1]],weak:['light'],ai:[['e_wail',1],['e_ashwing',2]]},
+  scorp:{name:'荒原毒蠍',img:'scorp',hp:320,atk:66,def:52,mat:14,mdf:30,spd:18,luk:8,exp:160,gold:52,drop:[['clear',0.2]],weak:['water'],ai:[['attack',2],['e_tail',2]]},
+  orb:{name:'遺跡電漿球',img:'orb',hp:260,atk:30,def:46,mat:64,mdf:52,spd:24,luk:8,exp:165,gold:50,drop:[['ether',0.15]],weak:['water'],res:['thunder'],ai:[['e_zap',3]]},
+  sentry:{name:'遺跡守衛',img:'golem',tint:'#5a6a8a',hp:380,atk:68,def:60,mat:30,mdf:40,spd:10,luk:4,exp:180,gold:60,drop:[['ore',0.5]],weak:['thunder'],ai:[['attack',2],['e_punch',2]]},
+  greyb:{name:'灰化甲蟲',img:'beetle',tint:'#8a8a8a',hp:300,atk:62,def:62,mat:20,mdf:30,spd:12,luk:6,exp:155,gold:48,drop:[['ore',0.4]],weak:['light','heat'],ai:[['attack',2],['e_greybite',1],['e_harden',1]]},
+  /* 競技場 */
+  merc:{name:'傭兵',human:SP.merc,hp:260,atk:58,def:40,mat:10,mdf:26,spd:18,luk:10,exp:100,gold:60,drop:[],ai:[['attack',2],['e_double',1]]},
+  boxer:{name:'拳師',human:SP.boxer,hp:300,atk:64,def:36,mat:8,mdf:24,spd:22,luk:10,exp:110,gold:60,drop:[],ai:[['attack',2],['e_punch',2]]},
+  tamer:{name:'魔獸使',human:SP.tamer,hp:240,atk:40,def:32,mat:52,mdf:40,spd:18,luk:12,exp:110,gold:60,drop:[],ai:[['e_flame',2],['e_howl',1],['attack',1]]},
+  /* 魔王 */
+  slimeking:{name:'史萊姆王',img:'slime',tint:'#4a9a3a',scale:2.6,boss:1,hp:2000,atk:52,def:40,mat:54,mdf:40,spd:12,luk:6,exp:900,gold:500,drop:[['part',1]],weak:['thunder','heat'],res:['water'],
+    ai:[['e_split',2],['e_sludge',2],['attack',1]],ph2:{at:0.5,msg:'史萊姆王膨脹了一倍！',mul:{atk:1.2,mat:1.2},ai:[['e_split',3],['e_sludge',2]]}},
+  twinW:{name:'審判官「白」',human:SP.twinW,scale:2.6,boss:1,hp:1250,atk:40,def:38,mat:60,mdf:50,spd:20,luk:10,exp:700,gold:400,drop:[['tidesc',1]],weak:['water'],res:['light'],ai:[['e_twin',2],['e_holy',2],['e_heal',1],['e_seal',1]],pray:1},
+  twinB:{name:'審判官「黑」',human:SP.twinB,scale:2.6,boss:1,hp:1250,atk:62,def:44,mat:40,mdf:40,spd:22,luk:10,exp:700,gold:400,drop:[['mythhelm',1]],weak:['water'],ai:[['e_twin',2],['e_double',2],['attack',1]]},
+  colossus:{name:'灰化巨像',img:'golem',tint:'#7a7a80',scale:2.6,boss:1,hp:2500,atk:66,def:56,mat:40,mdf:44,spd:10,luk:4,exp:1200,gold:600,drop:[['starrod',1]],weak:['thunder','light'],
+    ai:[['e_quake',2],['e_punch',2],['e_greybreath',1]],ph2:{at:0.5,msg:'巨像身上的裂縫冒出灰色的煙！',mul:{atk:1.15},ai:[['e_quake',2],['e_greybreath',2],['e_punch',1]]}},
+  devourer:{name:'荒原吞噬者',img:'devourer',scale:2,boss:1,hp:3000,atk:70,def:52,mat:62,mdf:48,spd:14,luk:6,exp:2000,gold:900,drop:[['ancient',1]],weak:['light','thunder'],
+    ai:[['e_swallow',2],['e_greybreath',2],['attack',1]],ph2:{at:0.5,msg:'吞噬者張開巨大的嘴，把四周的灰都吸了進去！',mul:{atk:1.2,mat:1.2},ai:[['e_swallow',2],['e_greybreath',3]]}},
+});
+/* 雙子：兩個都活著才會放「雙子聖裁」 */
+{const _ec=enemyCmd;enemyCmd=function(e){const c=_ec(e);if(c.sk==='e_twin'&&!(B.en.filter(x=>x.alive&&(x.id==='twinW'||x.id==='twinB')).length>=2))return {a:e,kind:'act',sk:e.id==='twinW'?'e_holy':'e_double',tgt:pick(B.pa.filter(p=>p.alive))};return c;};}
+Object.assign(TR,{
+  sw1:['srat','srat'],sw2:['sludge','srat'],sw3:['gator'],sw4:['sludge','sludge','srat'],sw5:['gator','sludge'],rg2:['rguard','rguard'],ri:['rguard','inq'],
+  boss_slime:['sludge','slimeking','sludge'],boss_twins:['twinW','twinB'],
+  wa1:['ashbird','ashbird'],wa2:['scorp','wisp'],wa3:['greyb','ashbird'],wa4:['wisp','wisp','ashbird'],wa5:['scorp','scorp'],ru1:['orb','sentry'],ru2:['orb','orb'],ru3:['sentry','sentry'],ru4:['orb','sentry','orb'],
+  boss_colossus:['colossus'],boss_devourer:['devourer'],
+  ar1:['merc','merc'],ar2:['boxer'],ar3:['tamer','wolf','wolf'],ar4:['merc','boxer'],ar5:['gator','tamer'],ar6:['boxer','boxer','merc'],ar7:['rguard','inq','rguard'],ar8:['boxer','tamer','merc'],
+});
+/* ---- 商店、工坊 ---- */
+Object.assign(SHOP,{
+  cap:{name:'金穗城・王都商店街',items:['salve','ether','purisalt','clear','feather','repel','mythsword','tidesc','kingsword','steelfist','forestwand','court','mythchain','magerobe','mythhelm','magehat','mythboots']},
+  books:{name:'霧鹽灣書店（印刷所）',items:['tomeA','tomeD','tomeM','tomeS','tomeH','ether']},
+});
+SHOP.mico.items.push('forestwand','magehat');
+RECIPE.push({id:'pudding',n:2,mat:{milk:1},gold:5,need:'b_pasture',desc:'牛奶 → 布丁 ×2（補星力）'});
+/* ---- 領地 ---- */
+Object.assign(BLD,{
+  crop:{name:'輪作田',max:2,show:'t_rotation',need:'t_rotation',cost:[{gold:300,wood:12,stone:4},{gold:600,wood:20,stone:10,iron:6}],desc:['人口上限 +30、每天人口多長 2、鹽田收入 +10%','人口上限再 +30、鹽田收入再 +10%']},
+  pasture:{name:'牧場',max:1,show:'t_rotation',need:'t_rotation',cost:[{gold:400,wood:20,stone:8}],desc:['民心 +10；每天送 1 瓶牛奶；工坊可以做布丁（補星力）']},
+  power:{name:'發電所',max:1,show:'t_power',need:'t_power',cost:[{gold:900,wood:10,stone:20,iron:12}],desc:['晚上有電燈（民心 +10）；黑暗的地方看得比較遠；可以蓋電報站、天文台']},
+  telegraph:{name:'電報站',max:1,show:'t_telegraph',need:'b_power',cost:[{gold:600,wood:10,iron:8}],desc:['遠方的訂單直接打電報來：每天收入 +40']},
+  observatory:{name:'天文台',max:1,show:'t_power',need:'b_power',cost:[{gold:800,stone:20,iron:10}],desc:['進到新地圖會告訴你還有幾個寶箱（暗的地方寶箱會發光）']},
+  balloon:{name:'熱氣球',max:1,show:'t_balloon',need:'t_balloon',cost:[{gold:700,wood:16}],desc:['隨時可以打開大地圖飛過去（迷宮、室內也行）']},
+  print:{name:'印刷所',max:1,show:'press_ok',need:'press_ok',cost:[{gold:500,wood:10,stone:10,iron:4}],desc:['書店開張：賣技能書（永久提升能力）；民心 +10']},
+});
+Object.assign(TECH,{
+  t_rotation:{name:'輪作',hide:'s_ch4',desc:'麥子、豆子、牧草輪流種，讓土地休息——穗穗說「土地終於不哭了」。'},
+  t_power:{name:'發電機',hide:'s_ch5',desc:'線圈在磁鐵旁邊轉，就會生出電。諾瓦的雷鳴之印可以當最初的電源。'},
+  t_telegraph:{name:'電報',hide:'s_ch5',desc:'電線一通一斷，長短組合代表字母——幾百里外的消息一瞬間就到。'},
+  t_balloon:{name:'熱氣球',hide:'s_ch5',desc:'熱空氣比較輕。把風箏的經驗放大一百倍，人也能飛上天。'},
+});
+{const _pc=popCap;popCap=function(){return _pc()+(S.dom.b.crop||0)*30;};}
+{const _dg=dailyGold;dailyGold=function(){const b=S.dom.b;let g=_dg();g=Math.round(g*(1+0.1*(b.crop||0)));if(b.telegraph)g+=40;return g;};}
+{const _sd=sleepDay;sleepDay=async function(){const d=S.dom,b=d.b;await _sd();if(b.crop&&d.pop<popCap()){d.pop=Math.min(popCap(),d.pop+2);}if(b.pasture)give('milk',1);};}
+
+/* ---- 新角色的自動戰鬥 ---- */
+AUTO_EX.sui=(a,sk,mp,en,tgt,hurt)=>{if(hurt&&php(hurt)/pmax(hurt,'hp')<0.5&&mp>=7)return {a,kind:'act',sk:'bloom',tgt:hurt};
+  if(sk.includes('stampede')&&mp>=18&&en.length>=2)return {a,kind:'act',sk:'stampede',tgt:null};if(B.boss&&mp>=8&&!tgt.st.blind&&en.length>=1&&Math.random()<0.3)return {a,kind:'act',sk:'birds',tgt:null};
+  if(mp>=6)return {a,kind:'act',sk:'boarcall',tgt};return null;};
+AUTO_EX.nova=(a,sk,mp,en,tgt)=>{if(sk.includes('thunderg')&&mp>=26&&en.length>=2)return {a,kind:'act',sk:'thunderg',tgt:null};if(mp>=12&&en.length>=2)return {a,kind:'act',sk:'chainl',tgt:null};if(mp>=6)return {a,kind:'act',sk:'spark',tgt};return null;};
+{const _r=AUTO_EX.rock;AUTO_EX.rock=(a,sk,mp,en,tgt,hurt)=>{if(sk.includes('aegis')&&mp>=14&&B.boss&&!a.buf.mdf)return {a,kind:'act',sk:'aegis',tgt:null};return _r(a,sk,mp,en,tgt,hurt);};}
+{const _i=AUTO_EX.ing;AUTO_EX.ing=(a,sk,mp,en,tgt,hurt)=>{if(sk.includes('twinflame')&&mp>=16&&B.boss)return {a,kind:'act',sk:'twinflame',tgt};if(sk.includes('meteor')&&mp>=20&&en.length>=2)return {a,kind:'act',sk:'meteor',tgt:null};return _i(a,sk,mp,en,tgt,hurt);};}
+{const _k=AUTO_EX.kael;AUTO_EX.kael=(a,sk,mp,en,tgt,hurt)=>{if(sk.includes('snipe')&&mp>=14&&B.boss)return {a,kind:'act',sk:'snipe',tgt};return _k(a,sk,mp,en,tgt,hurt);};}
+{const _s=AUTO_EX.shion;AUTO_EX.shion=(a,sk,mp,en,tgt,hurt)=>{if(sk.includes('deluge')&&mp>=24&&B.pa.filter(p=>p.alive&&php(p)/pmax(p,'hp')<0.5).length>=2)return {a,kind:'act',sk:'deluge',tgt:null};return _s(a,sk,mp,en,tgt,hurt);};}
 
 /* ======== menu.js ======== */
 /* ==== 選單、商店、工坊、領地、存檔、設定、標題畫面 ==== */
@@ -2686,23 +3125,28 @@ const hpBar=(v,m,c)=>`<div class="hp"><i style="width:${m?cl(v/m*100,0,100):0}%;
 function faceURL(id,ex){return portrait(PORT[id].sp,ex||'n').toDataURL();}
 
 /* ---- 主選單 ---- */
-const TABS=[['st','📜 狀態'],['it','🎒 道具'],['eq','🗡️ 裝備'],['sk','✨ 技能'],['dom','🏰 領地'],['qs','📌 任務'],['sv','💾 存檔'],['set','⚙️ 設定']];
+const TABS=[['pt','👥 隊伍'],['st','📜 狀態'],['it','🎒 道具'],['eq','🗡️ 裝備'],['sk','✨ 技能'],['dom','🏰 領地'],['qs','📌 任務'],['sv','💾 存檔'],['set','⚙️ 設定']];
 function openMenu(tab){if(!S)return;se('menu');PAN.tab=tab||PAN.tab||'st';const draw=()=>{
   panOpen(`<h3>☰ 選單<span class="muted" style="font-size:14px">　💰 ${S.gold}　第 ${S.dom.day} 天　⏱ ${fmtTime(S.time)}</span><button class="x" data-cancel>✕</button></h3>
     <div class="tabs">${TABS.map(t=>`<button data-t="${t[0]}" class="${PAN.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div><div id="tabBody"></div>`);
   $('pan').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{se('ok');PAN.tab=b.dataset.t;draw();});
-  ({st:tabStatus,it:tabItems,eq:tabEquip,sk:tabSkills,dom:tabDomain,qs:tabQuests,sv:tabSave,set:tabSettings})[PAN.tab]($('tabBody'),draw);};
+  ({pt:tabParty,st:tabStatus,it:tabItems,eq:tabEquip,sk:tabSkills,dom:tabDomain,qs:tabQuests,sv:tabSave,set:tabSettings})[PAN.tab]($('tabBody'),draw);};
   MENU_REDRAW=draw;draw();}
 let MENU_REDRAW=null;
 const fmtTime=s=>{s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} 小時 ${m} 分`:`${m} 分`;};
+function tabParty(el,redraw){const act=activeParty();
+  el.innerHTML=`<p class="muted">戰鬥最多 3 個人上場（凱爾一定上場）。休息的人戰鬥後拿一半經驗。</p>`+S.party.filter(m=>!m.away).map((m,i)=>{const on=act.includes(m);
+    return `<div class="row"><img class="face" src="${faceURL(m.id==='kael'?'凱爾':CH[m.id].name)}"><div class="n"><b>${CH[m.id].name}</b>　Lv ${m.lv}　${on?'<span class="up">上場</span>':'<span class="muted">休息</span>'}<small>HP ${m.hp}/${mstat(m,'hp')}　星力 ${m.mp}/${mstat(m,'mp')}</small></div>${m.id==='kael'?'':`<button data-m="${m.id}">${on?'休息':'上場'}</button>`}</div>`;}).join('');
+  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=S.party.find(x=>x.id===b.dataset.m);const act2=activeParty();
+    if(act2.includes(m)){if(act2.length<=1)return;m.bench=1;}else{if(act2.length>=3){const out=act2.filter(x=>x.id!=='kael').pop();if(out)out.bench=1;}m.bench=0;}se('ok');if(G.pl)G.trail=G.trail.map(t=>t);redraw();});}
 function tabStatus(el){el.innerHTML=S.party.map(m=>{const c=CH[m.id];const id=m.id==='kael'?(S.f.modern?'林知遠':'凱爾'):c.name;
-  return `<div class="row" style="align-items:flex-start"><img class="face" src="${faceURL(id)}"><div class="n"><b>${id}</b>　Lv ${m.lv}<small>${c.desc}</small>
+  return `<div class="row" style="align-items:flex-start"><img class="face" src="${faceURL(id)}"><div class="n"><b>${id}</b>　Lv ${m.lv}${S.aff&&S.aff[m.id]!=null&&m.id!=='kael'&&m.id!=='rock'?'　<span style="color:#ff8aa8">'+'♥'.repeat(Math.min(5,1+Math.floor((S.aff[m.id]||0)/2)))+'</span>':''}<small>${c.desc}</small>
     HP ${m.hp}/${mstat(m,'hp')}${hpBar(m.hp,mstat(m,'hp'),'#5ad06a')}星力 ${m.mp}/${mstat(m,'mp')}${hpBar(m.mp,mstat(m,'mp'),'#5aa8ff')}
     <small>下一級還要 ${needExp(m.lv)-m.exp} 經驗</small>
     <div class="gd">${['atk','def','mat','mdf','spd','luk'].map(k=>`<span>${STATN[k]} <b>${mstat(m,k)}</b></span>`).join('')}</div></div></div>`;}).join('');}
 function useTargets(it){return S.party.filter(m=>it.type==='revive'?m.hp<=0:m.hp>0);}
 function tabItems(el,redraw){const ks=Object.keys(S.bag).filter(k=>IT[k]);const order={heal:0,mp:1,cure:2,revive:3,repel:4,inv:5,eq:6,mat:7,key:8};ks.sort((a,b)=>(order[IT[a].type]||9)-(order[IT[b].type]||9));
-  el.innerHTML=ks.length?ks.map(k=>{const it=IT[k];const use=['heal','mp','cure','revive','repel'].includes(it.type);return `<div class="row"><div class="n">${it.name} ×${S.bag[k]}<small>${it.desc||''}${it.type==='key'?'（重要物品）':it.type==='mat'?'（材料）':''}</small></div>${use?`<button data-u="${k}">使用</button>`:''}</div>`;}).join(''):'<p class="muted">什麼都沒有。</p>';
+  el.innerHTML=ks.length?ks.map(k=>{const it=IT[k];const use=['heal','mp','cure','revive','repel','tome'].includes(it.type);return `<div class="row"><div class="n">${it.name} ×${S.bag[k]}<small>${it.desc||''}${it.type==='key'?'（重要物品）':it.type==='mat'?'（材料）':''}</small></div>${use?`<button data-u="${k}">使用</button>`:''}</div>`;}).join(''):'<p class="muted">什麼都沒有。</p>';
   el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u,it=IT[k];
     if(it.type==='repel'){take(k);S.repel=it.val;se('item');tip('🌫️ 驅霧香：一陣子不會遇到怪物');redraw();return;}
     const L=useTargets(it);if(!L.length){tip('現在用不到');return;}
@@ -2710,12 +3154,13 @@ function tabItems(el,redraw){const ks=Object.keys(S.bag).filter(k=>IT[k]);const 
     el.querySelector('[data-back]').onclick=redraw;
     el.querySelectorAll('[data-m]').forEach(bb=>bb.onclick=()=>{const m=L[+bb.dataset.m],k2=m.id==='kael'?1.5:1;take(k);se('heal');
       if(it.type==='heal'){const v=Math.round(it.val*1);m.hp=Math.min(mstat(m,'hp'),m.hp+v);if(it.all)for(const o of S.party)if(o!==m&&o.hp>0)o.hp=Math.min(mstat(o,'hp'),o.hp+Math.round(v*it.all));}
+      if(it.type==='tome'){m.bonus=m.bonus||{};m.bonus[it.st]=(m.bonus[it.st]||0)+it.val;tip(`📖 ${CH[m.id].name} 的${STATN[it.st]}永久 +${it.val}`);}
       if(it.type==='mp')m.mp=Math.min(mstat(m,'mp'),m.mp+it.val);if(it.type==='cure')m.stx={};if(it.type==='revive')m.hp=Math.max(1,Math.round(mstat(m,'hp')*it.val));
       tip(`${CH[m.id].name} 用了 ${it.name}`);redraw();});});}
 function tabEquip(el,redraw){const SL=[['w','武器'],['h','頭'],['b','身體'],['f','腳'],['a','飾品']];
   el.innerHTML=S.party.map((m,mi)=>`<div class="row" style="flex-direction:column;align-items:stretch"><b>${CH[m.id].name}</b>${SL.map(([s,n])=>{const e=m.eq[s]&&IT[m.eq[s]];return `<div class="row" style="margin:4px 0 0;background:#262f4c"><div class="n"><small>${n}</small>${e?e.name:'（沒有）'}</div><button data-m="${mi}" data-s="${s}">換</button></div>`;}).join('')}</div>`).join('');
   el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const m=S.party[+b.dataset.m],s=b.dataset.s,who=CH[m.id].eq;
-    const cand=Object.keys(S.bag).filter(k=>{const it=IT[k];return it&&it.type==='eq'&&it.slot===s&&(it.who==='*'||it.who===who);});
+    const cand=Object.keys(S.bag).filter(k=>{const it=IT[k];return it&&it.type==='eq'&&it.slot===s&&(it.who==='*'||it.who.includes(who));});
     const cur=m.eq[s];const diff=k=>{const a=k?IT[k].st:{},c0=cur?IT[cur].st:{};const ks=new Set([...Object.keys(a),...Object.keys(c0)]);return [...ks].map(x=>{const d=(a[x]||0)-(c0[x]||0);return d?`<span class="${d>0?'up':'dn'}">${STATN[x]}${d>0?'+':''}${d}</span>`:'';}).join(' ');};
     el.innerHTML=`<p><b>${CH[m.id].name}</b> 的${SL.find(x=>x[0]===s)[1]}：現在 ${cur?IT[cur].name:'沒有'}</p>`+cand.map(k=>`<div class="row"><div class="n">${IT[k].name} ×${S.bag[k]}<small>${diff(k)||'沒有變化'}</small></div><button data-k="${k}">裝上</button></div>`).join('')+
       (cur&&s!=='w'?`<div class="row"><div class="n">卸下<small>${diff(null)}</small></div><button data-k="">卸下</button></div>`:'')+(cand.length?'':'<p class="muted">沒有可以換的裝備。</p>')+'<button class="bb" data-back>↩ 返回</button>';
@@ -2724,7 +3169,7 @@ function tabEquip(el,redraw){const SL=[['w','武器'],['h','頭'],['b','身體']
 function tabSkills(el,redraw){el.innerHTML=S.party.map((m,mi)=>`<div class="row" style="flex-direction:column;align-items:stretch"><b>${CH[m.id].name}</b>　<span class="muted">星力 ${m.mp}/${mstat(m,'mp')}</span>${skillsOf(m).map(id=>{const s=SK[id];const can=s.kind==='heal'&&m.mp>=s.mp&&m.hp>0;
     return `<div class="row" style="margin:4px 0 0;background:#262f4c"><div class="n">${s.name}${s.mp?`　<b>${s.mp}</b> 星力`:''}<small>${s.desc||''}</small></div>${can?`<button data-m="${mi}" data-k="${id}">使用</button>`:''}</div>`;}).join('')}
     ${CH[m.id].learn.filter(l=>l[0]>m.lv).slice(0,1).map(l=>`<small class="muted">Lv ${l[0]} 會學到「${SK[l[1]].name}」</small>`).join('')}</div>`).join('')+
-    (S.party.length>1?`<div class="row"><div class="n">🔗 合體技「蒸汽爆發」<small>${SK.steam.desc}。戰鬥中合體氣（畫面上方的橘色條）滿了才能用。</small></div></div>`:'');
+    ['steam','tideshield','forgecannon'].filter(id=>SK[id].who.every(x=>S.party.some(m=>m.id===x))).map(id=>`<div class="row"><div class="n">🔗 合體技「${SK[id].name}」（${SK[id].who.map(x=>CH[x].name).join('＋')}）<small>${SK[id].desc}。兩個人都上場、合體氣（畫面上方的橘色條）滿了才能用。</small></div></div>`).join('');
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const u=S.party[+b.dataset.m],sk=SK[b.dataset.k];const v=Math.round(mstat(u,'mat')*sk.pow+(sk.base||0));
     if(sk.tgt==='pa'){u.mp-=sk.mp;for(const o of S.party)if(o.hp>0)o.hp=Math.min(mstat(o,'hp'),o.hp+v);se('heal');tip(`${sk.name}：全隊回復 ${v}`);redraw();return;}
     el.innerHTML=`<p>${sk.name}：要補誰？</p>`+S.party.filter(o=>o.hp>0).map((o,i)=>`<div class="row"><div class="n">${CH[o.id].name}<small>HP ${o.hp}/${mstat(o,'hp')}</small></div><button data-o="${o.id}">補</button></div>`).join('')+'<button class="bb" data-back>↩ 返回</button>';
@@ -2734,34 +3179,37 @@ function tabQuests(el){const Q=questList();el.innerHTML=`<div class="row"><div c
 function tabSettings(el,redraw){const row=(k,label,opts)=>`<div class="row"><div class="n">${label}</div>${opts.map((o,i)=>`<button data-k="${k}" data-v="${i}" style="${SET[k]===i?'background:#7a5a1a;border-color:#ffd45a':''}">${o}</button>`).join('')}</div>`;
   el.innerHTML=row('bgm','🎵 音樂',['關','開'])+row('sfx','🔊 音效',['關','開'])+row('diff','⚔️ 難度',['🌱 劇情','普通','🔥 困難'])+row('enc','👣 遇敵',['少','普通','多'])+row('txt','💬 文字速度',['慢','普通','快'])+row('flash','⚡ 閃白特效',['弱','開'])+row('run','🏃 走路',['走','一直跑'])+
     `<p class="muted">難度隨時可以換。「劇情」：敵人比較弱、輸了可以馬上再打。電腦：方向鍵／WASD 走、空白鍵調查、Esc 選單、Shift 跑步。手機：點地圖就會自己走過去。</p>
-    <button class="bb" data-home>🏠 回我家漫遊（會先自動存檔）</button><button class="bb" data-title>⏏️ 回標題畫面</button>`;
+    ${S.f.ch1_end?'<button class="bb" data-world>🗺️ 打開大地圖</button>':''}<button class="bb" data-home>🏠 回我家漫遊（會先自動存檔）</button><button class="bb" data-title>⏏️ 回標題畫面</button>`;
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{SET[b.dataset.k]=+b.dataset.v;saveSet();syncRun();applyAudioSet();se('ok');redraw();});
   el.querySelector('[data-home]').onclick=()=>{autoSave();goHome();};
+  {const w=el.querySelector('[data-world]');if(w)w.onclick=()=>{if(!G.map||(!G.map.d.world&&!S.dom.b.balloon)){tip('在城鎮或野外才能打開大地圖（蓋好熱氣球就隨時都能飛）');return;}panClose();run(async()=>{await openWorld();});};}
   el.querySelector('[data-title]').onclick=async()=>{panClose();const i=await ask('','回標題畫面？沒存的進度會不見（最後一次自動存檔還在）。',['回標題','取消']);if(i===0)toTitle();};}
 
 /* ---- 領地 ---- */
-function domLevel(){const b=S.dom.b;const tot=b.salt+b.work+b.well;return tot>=5?4:tot>=3?3:tot>=2?2:1;}
-function popCap(){return 100+S.dom.b.well*40;}
+function domLevel(){const b=S.dom.b;let tot=0;for(const k in b)tot+=b[k];return tot>=12?6:tot>=9?5:tot>=6?4:tot>=3?3:tot>=2?2:1;}
+function popCap(){return 100+S.dom.b.well*40+(S.dom.b.kiln>=2?40:0)+(S.dom.b.kiln?20:0);}
 function tabDomain(el,redraw){const d=S.dom,here=G.map&&G.map.d.region==='bay';
   if(!S.f.domOpen){el.innerHTML='<p class="muted">（還沒有正式接手領地。）</p>';return;}
-  el.innerHTML=`<div class="row"><div class="n"><b>霧鹽灣</b>　領地等級 ${domLevel()}<small>第 ${d.day} 天　👥 人口 ${d.pop}/${popCap()}　😊 民心 ${d.mood}　🪵 木材 ${d.wood}　🪨 石材 ${d.stone}　💰 ${S.gold}</small>
-      <small>每天收入：💰 ${dailyGold()}（在領主館床上睡覺＝過一天）</small></div></div>
+  el.innerHTML=`<div class="row"><div class="n"><b>霧鹽灣</b>　領地等級 ${domLevel()}<small>第 ${d.day} 天　👥 人口 ${d.pop}/${popCap()}　😊 民心 ${d.mood}　🪵 木材 ${d.wood}　🪨 石材 ${d.stone}${d.iron||S.f.t_steel?'　⛓️ 鐵 '+(d.iron||0):''}　💰 ${S.gold}</small>
+      <small>每天收入：💰 ${dailyGold()}　🪵 ${dailyRes().wood}　🪨 ${dailyRes().stone}${dailyRes().iron?'　⛓️ '+dailyRes().iron:''}（在領主館床上睡覺＝過一天）</small></div></div>
     <h4 style="margin:10px 0 4px;color:#ffd77a">🏗️ 建築${here?'':'<span class="muted" style="font-size:13px">（回霧鹽灣才能下令蓋）</span>'}</h4>`+
-    Object.keys(BLD).map(k=>{const b=BLD[k],lv=d.b[k],ok=!b.need||S.f[b.need];const c=lv<b.max?b.cost[lv]:null;
-      const can=here&&ok&&c&&S.gold>=(c.gold||0)&&d.wood>=(c.wood||0)&&d.stone>=(c.stone||0);
-      return `<div class="row"><div class="n">${b.name}　${lv?'Lv '+lv:'<span class="muted">還沒蓋</span>'}<small>${lv?b.desc[lv-1]:''}${!ok?'需要前世記憶「'+TECH[b.need].name+'」':c?`　下一級：${b.desc[lv]}<br>需要 💰${c.gold||0}${c.wood?' 🪵'+c.wood:''}${c.stone?' 🪨'+c.stone:''}`:'（已經最高級）'}</small></div>${c&&ok?`<button data-b="${k}" ${can?'':'disabled'}>${lv?'升級':'蓋'}</button>`:''}</div>`;}).join('')+
-    `<h4 style="margin:10px 0 4px;color:#ffd77a">💡 前世記憶</h4>`+Object.keys(TECH).map(k=>`<div class="row"><div class="n">${S.f[k]?'💡 '+TECH[k].name:'❔ ？？？'}<small>${S.f[k]?TECH[k].desc:'還沒想起來'}</small></div></div>`).join('')+
+    Object.keys(BLD).filter(k=>!BLD[k].show||S.f[BLD[k].show]).map(k=>{const b=BLD[k],lv=d.b[k]||0,ok=!b.need||S.f[b.need];const c=lv<b.max?b.cost[lv]:null;
+      const can=here&&ok&&c&&S.gold>=(c.gold||0)&&d.wood>=(c.wood||0)&&d.stone>=(c.stone||0)&&(d.iron||0)>=(c.iron||0);
+      return `<div class="row"><div class="n">${b.name}　${lv?'Lv '+lv:'<span class="muted">還沒蓋</span>'}<small>${lv?b.desc[lv-1]:''}${!ok?needText(b.need):c?`　下一級：${b.desc[lv]}<br>需要 💰${c.gold||0}${c.wood?' 🪵'+c.wood:''}${c.stone?' 🪨'+c.stone:''}${c.iron?' ⛓️'+c.iron:''}`:'（已經最高級）'}</small></div>${c&&ok?`<button data-b="${k}" ${can?'':'disabled'}>${lv?'升級':'蓋'}</button>`:''}</div>`;}).join('')+
+    `<h4 style="margin:10px 0 4px;color:#ffd77a">💡 前世記憶</h4>`+Object.keys(TECH).filter(k=>S.f[k]||!TECH[k].hide||S.f[TECH[k].hide]).map(k=>`<div class="row"><div class="n">${S.f[k]?'💡 '+TECH[k].name:'❔ ？？？'}<small>${S.f[k]?TECH[k].desc:'還沒想起來'}</small></div></div>`).join('')+
     `<p class="muted">木材、石材：打怪、開寶箱、村民每天會送一點。</p>`;
   el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{if(!build(b.dataset.b))redraw();});}
-function build(k){const d=S.dom,b=BLD[k],lv=d.b[k],c=b.cost[lv];if(!c)return;S.gold-=c.gold||0;d.wood-=c.wood||0;d.stone-=c.stone||0;d.b[k]++;d.mood=Math.min(100,d.mood+5+(k==='well'?10:0));se('build');
+function needText(n){if(TECH[n])return '需要前世記憶「'+TECH[n].name+'」';if(n.startsWith('b_')&&BLD[n.slice(2)])return '要先蓋「'+BLD[n.slice(2)].name+'」';return {press_ok:'要先找齊印刷機零件',lumber_ok:'要先拿到松針村的木頭',rock_join:'要洛克加入'}[n]||'條件還沒達成';}
+function build(k){const d=S.dom,b=BLD[k],lv=d.b[k]||0,c=b.cost[lv];if(!c)return;S.gold-=c.gold||0;d.wood-=c.wood||0;d.stone-=c.stone||0;d.iron=(d.iron||0)-(c.iron||0);d.b[k]=lv+1;d.mood=Math.min(100,d.mood+5+(k==='well'?10:0));se('build');
   tip(`🏗️ ${b.name}${d.b[k]>1?' 升到 Lv '+d.b[k]:' 蓋好了'}！`);if(G.map&&G.map.d.region==='bay'&&MAPS[G.map.id].mod){const p=G.pl;loadMap(G.map.id,p.x,p.y,p.dir,{quiet:1,keepBgm:1,noEnter:1});}
   if(typeof onBuild==='function'&&onBuild(k)){panClose();return true;}return false;}
-function dailyGold(){const d=S.dom;let g=BLD.salt.inc[d.b.salt]||0;if(S.f.contract)g=Math.round(g*1.5);return g;}
+function dailyGold(){const d=S.dom;let g=BLD.salt.inc[d.b.salt]||0;if(S.f.contract)g=Math.round(g*1.5);if(S.f.t_tools)g=Math.round(g*1.2);if(S.f.trade)g+=25;return g;}
+function dailyRes(){const d=S.dom,b=d.b,tl=S.f.t_tools?1.25:1;return {wood:Math.round(((BLD.lumber&&BLD.lumber.inc[b.lumber||0])||0)*tl)+1+Math.floor(d.pop/60),stone:Math.round(((BLD.kiln&&BLD.kiln.inc[b.kiln||0])||0)*tl)+1+Math.floor(d.pop/80),iron:Math.round(((BLD.furnace&&BLD.furnace.inc[b.furnace||0])||0)*tl)};}
 /* 睡覺：過一天 */
-async function sleepDay(){await fadeTo(1,0.6);healAll();const d=S.dom,g=dailyGold();S.gold+=g;const w=1+Math.floor(d.pop/60),s=1+Math.floor(d.pop/80);d.wood+=w;d.stone+=s;
+async function sleepDay(){await fadeTo(1,0.6);healAll();const d=S.dom,g=dailyGold();S.gold+=g;const rs=dailyRes(),w=rs.wood,s=rs.stone;d.wood+=w;d.stone+=s;d.iron=(d.iron||0)+rs.iron;
   const cap=popCap();let gain=0;if(d.mood>=40&&d.pop<cap){gain=Math.min(cap-d.pop,1+Math.floor(d.mood/30)+(d.b.well?2:0));d.pop+=gain;}
   d.day++;se('sleep');await wait(0.6);await fadeTo(0,0.6);
-  await nar(`☀️ 第 ${d.day} 天早上。\n${g?`鹽田收入 💰 ${g}${S.f.contract?'（馬洛商會的合約 ×1.5）':''}　`:''}村民送來 🪵 ${w}、🪨 ${s}${gain?`　人口 +${gain}`:''}`);
+  await nar(`☀️ 第 ${d.day} 天早上。\n${g?`鹽田收入 💰 ${g}${S.f.contract?'（馬洛商會的合約 ×1.5）':''}　`:''}村民送來 🪵 ${w}、🪨 ${s}${rs.iron?'、⛓️ '+rs.iron:''}${gain?`　人口 +${gain}`:''}`);
   autoSave();}
 
 /* ---- 商店 ---- */
@@ -2778,15 +3226,15 @@ function openShop(id){const sh=SHOP[id];let mode='buy';se('menu');const draw=()=
   draw();}
 function price(k){let p=IT[k].price;if(k==='anti'&&S.dom.b.well)p=Math.ceil(p/2);return p;}
 function sellPrice(k){const it=IT[k];return it.sell||Math.max(1,Math.floor(it.price/2));}
-function eqCompare(k){const it=IT[k],out=[];for(const m of S.party){const who=CH[m.id].eq;if(it.who!=='*'&&it.who!==who)continue;const cur=m.eq[it.slot]?IT[m.eq[it.slot]].st:{};const ks=new Set([...Object.keys(it.st),...Object.keys(cur)]);
+function eqCompare(k){const it=IT[k],out=[];for(const m of S.party){const who=CH[m.id].eq;if(it.who!=='*'&&!it.who.includes(who))continue;const cur=m.eq[it.slot]?IT[m.eq[it.slot]].st:{};const ks=new Set([...Object.keys(it.st),...Object.keys(cur)]);
   const d=[...ks].map(x=>{const v=(it.st[x]||0)-(cur[x]||0);return v?`<span class="${v>0?'up':'dn'}">${STATN[x]}${v>0?'+':''}${v}</span>`:'';}).filter(Boolean).join(' ');out.push(`${CH[m.id].name}：${d||'一樣'}`);}
   return out.length?'<br>'+out.join('　'):'';}
 /* ---- 工坊 ---- */
-function openWorkshop(){const draw=()=>{const L=RECIPE.filter(r=>(!r.need||S.f[r.need])&&!(r.once&&S.f['made_'+r.id]));
+function openWorkshop(){const draw=()=>{const L=RECIPE.filter(r=>(!r.need||S.f[r.need])&&!(r.once&&S.f['made_'+r.id]));const ironTxt=r=>r.iron?`、鐵 ${S.dom.iron||0}/${r.iron}`:'';
   panOpen(`<h3>🔧 工坊<span class="muted" style="font-size:14px">　💰 ${S.gold}　🪵 ${S.dom.wood}</span><button class="x" data-cancel>✕</button></h3><p class="muted">凱爾照前世的記憶動手做。發明讓凱爾用，效果 ×1.5。</p>`+
-    L.map((r,i)=>{const ok=Object.keys(r.mat).every(k=>has(k,r.mat[k]))&&S.gold>=(r.gold||0)&&S.dom.wood>=(r.wood||0);const haveTxt=Object.keys(r.mat).map(k=>`${IT[k].name} ${S.bag[k]||0}/${r.mat[k]}`).join('、');
-      return `<div class="row"><div class="n">${IT[r.id].name}${r.n>1?' ×'+r.n:''}<small>${r.desc}${r.gold?'　💰'+r.gold:''}<br>有：${haveTxt}</small></div><button data-r="${i}" ${ok?'':'disabled'}>做</button></div>`;}).join(''));
-  $('pan').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=L[+b.dataset.r];for(const k in r.mat)take(k,r.mat[k]);S.gold-=r.gold||0;S.dom.wood-=r.wood||0;give(r.id,r.n);if(r.once)S.f['made_'+r.id]=1;se('build');tip(`🔧 做好了：${IT[r.id].name}${r.n>1?' ×'+r.n:''}`);draw();});};
+    L.map((r,i)=>{const ok=Object.keys(r.mat).every(k=>has(k,r.mat[k]))&&S.gold>=(r.gold||0)&&S.dom.wood>=(r.wood||0)&&(S.dom.iron||0)>=(r.iron||0);const haveTxt=Object.keys(r.mat).map(k=>`${IT[k].name} ${S.bag[k]||0}/${r.mat[k]}`).join('、');
+      return `<div class="row"><div class="n">${IT[r.id].name}${r.n>1?' ×'+r.n:''}<small>${r.desc}${r.gold?'　💰'+r.gold:''}<br>有：${haveTxt}${ironTxt(r)}</small></div><button data-r="${i}" ${ok?'':'disabled'}>做</button></div>`;}).join(''));
+  $('pan').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=L[+b.dataset.r];for(const k in r.mat)take(k,r.mat[k]);S.gold-=r.gold||0;S.dom.wood-=r.wood||0;S.dom.iron=(S.dom.iron||0)-(r.iron||0);give(r.id,r.n);if(r.once)S.f['made_'+r.id]=1;se('build');tip(`🔧 做好了：${IT[r.id].name}${r.n>1?' ×'+r.n:''}`);draw();});};
   draw();}
 
 /* ---- 存檔 ---- */
@@ -2795,7 +3243,7 @@ function snapshot(){const p=G.pl;return Object.assign({},S,{map:G.map?G.map.id:S
 function saveGame(slot){if(!S||!G.map)return false;try{localStorage.setItem(SKEY(slot),JSON.stringify(snapshot()));return true;}catch(e){tip('存檔失敗（手機空間不夠？）');return false;}}
 function autoSave(){if(S&&G.map&&!S.f.noSave)saveGame('auto');}
 function readSlot(slot){try{const o=JSON.parse(localStorage.getItem(SKEY(slot))||'null');return o&&o.v===1&&Array.isArray(o.party)?o:null;}catch(_){return null;}}
-function fixSave(o){o.f=o.f||{};o.bag=o.bag||{};o.chest=o.chest||{};o.tide=o.tide||{};o.dom=Object.assign({day:1,pop:83,mood:40,wood:0,stone:0,b:{salt:0,work:0,well:0}},o.dom||{});o.dom.b=Object.assign({salt:0,work:0,well:0},o.dom.b);o.q=o.q||{};o.kills=o.kills||{};
+function fixSave(o){o.f=o.f||{};o.bag=o.bag||{};o.chest=o.chest||{};o.tide=o.tide||{};o.dom=Object.assign({day:1,pop:83,mood:40,wood:0,stone:0,iron:0,b:{}},o.dom||{});o.dom.b=Object.assign({salt:0,work:0,well:0,lumber:0,kiln:0,camp:0,furnace:0},o.dom.b);o.lever=o.lever||{};o.wv=o.wv||{};o.q=o.q||{};o.kills=o.kills||{};o.aff=o.aff||{};if(o.f&&o.f.aff_shion&&o.aff.shion==null)o.aff.shion=o.f.aff_shion;
   for(const m of o.party){m.eq=Object.assign({w:null,h:null,b:null,f:null,a:null},m.eq||{});m.stx=m.stx||{};}return o;}
 function loadGame(slot){const o=readSlot(slot);if(!o)return false;G.gen++;G.timers=[];G.busy=0;G.lock=false;dlgClose();$('pan').hidden=true;$('btUI').hidden=true;B.on=false;$('card').hidden=true;
   S=fixSave(o);$('title').hidden=true;G.fade.a=0;G.fade.to=0;$('fade').style.opacity=0;G.pl=null;loadMap(S.map,S.x,S.y,S.dir);if(S.f.modern==null)S.f.modern=0;return true;}
@@ -2812,8 +3260,8 @@ function tabSave(el,redraw){const canSave=!G.busy||PAN.saveOK;
 function openSave(fromPoint){PAN.saveOK=!!fromPoint;openMenu('sv');PAN.onClose=()=>{PAN.saveOK=false;};}
 
 /* ---- 新遊戲／標題 ---- */
-function newGame(){S={v:1,map:'factory',x:4,y:8,dir:3,party:[],bag:{herb:3},gold:30,f:{modern:1},chest:{},tide:{},q:{},kills:{},time:0,steps:0,repel:0,chap:'序章',
-  dom:{day:1,pop:83,mood:40,wood:0,stone:0,b:{salt:0,work:0,well:0}}};S.party.push(newMember('kael',1));G.gen++;G.timers=[];G.busy=0;G.pl=null;}
+function newGame(){S={v:1,map:'factory',x:4,y:8,dir:3,party:[],bag:{herb:3},gold:30,f:{modern:1},chest:{},tide:{},lever:{},wv:{},q:{},kills:{},aff:{},time:0,steps:0,repel:0,chap:'序章',
+  dom:{day:1,pop:83,mood:40,wood:0,stone:0,iron:0,b:{salt:0,work:0,well:0,lumber:0,kiln:0,camp:0,furnace:0}}};S.party.push(newMember('kael',1));G.gen++;G.timers=[];G.busy=0;G.pl=null;}
 function toTitle(){G.gen++;G.timers=[];G.busy=0;G.lock=false;dlgClose();$('pan').hidden=true;$('btUI').hidden=true;B.on=false;$('card').hidden=true;G.mode='title';G.map=null;S=null;G.fade.a=0;G.fade.to=0;$('fade').style.opacity=0;
   $('title').hidden=false;$('titleVer').textContent='版本 '+VER;offlineInfo();const auto=readSlot('auto'),any=auto||readSlot(1)||readSlot(2)||readSlot(3);
   $('titleBt').innerHTML=`<button data-a="new">✨ 新的旅程</button><button data-a="cont" ${auto?'':'disabled'}>▶️ 繼續（自動存檔）</button><button data-a="load" ${any?'':'disabled'}>📂 讀取存檔</button><button data-a="home">🏠 回我家漫遊</button>`;
@@ -3382,6 +3830,936 @@ async function takenScene(){await fadeTo(1,0.6);healAll();S.dom.day++;const sh=S
   delObj('heT');bgm('hero');tip('⚔️ 現在只有凱爾一個人。鹽沼和燈塔裡都是教會的兵，記得用藥膏、閃光彈',7);autoSave();}
 
 function startPrologue(){loadMap('factory',4,8,3);}
+
+/* ======== art2.js ======== */
+/* ==== 第 2 階段美術：黑松林、灰化地、礦坑、鎮上的房子、新怪物、新建築（一樣全部用程式畫） ==== */
+function buildTiles2(){
+  const dark=(g,r)=>{R(g,0,0,16,16,'#3f6e37');speck(g,r,['#355f2e','#4a7c40','#2f5629'],36);};
+  defTile('g',{v:3,enc:1},(g,r)=>{dark(g,r);for(let k=0;k<5;k++){const x=(r()*15)|0,y=(r()*8+6)|0;R(g,x,y-3,1,4,'#2c5226');}});
+  defTile('N',{solid:1,v:2},(g,r,f,i)=>{dark(g,r);R(g,7,12,2,4,'#4a3220');g.fillStyle=i?'#1f4a2a':'#24522e';for(let k=0;k<3;k++){g.beginPath();g.moveTo(8,1+k*4);g.lineTo(2+k,8+k*3);g.lineTo(14-k,8+k*3);g.fill();}R(g,6,4,2,1,'#3a7a46');R(g,9,8,2,1,'#3a7a46');});
+  defTile('V',{solid:1},(g,r)=>{dark(g,r);ell(g,8,10,7,5,'#2a5a2a');ell(g,6,8,4,3,'#3a7238');R(g,10,7,1,1,'#c83a3a');R(g,5,11,1,1,'#c83a3a');});
+  defTile('9',{v:3,enc:1},(g,r)=>{R(g,0,0,16,16,'#7a7a76');speck(g,r,['#6a6a66','#8a8a86','#5e5e5a'],40);});   /* 灰化地 */
+  defTile('8',{solid:1,v:2},(g,r)=>{R(g,0,0,16,16,'#7a7a76');speck(g,r,['#6a6a66','#8a8a86'],20);R(g,7,5,2,11,'#5a5a58');R(g,4,4,8,2,'#5a5a58');R(g,3,2,2,3,'#5a5a58');R(g,11,1,2,4,'#5a5a58');});   /* 灰化枯樹 */
+  defTile('^',{solid:1,v:2},(g,r)=>{R(g,0,0,16,16,'#6a5e52');speck(g,r,['#5a4e44','#7a6e60','#4e443a'],50);R(g,0,14,16,2,'#4a3e34');R(g,(r()*10)|0,3,5,2,'#857868');});   /* 山壁 */
+  defTile('h',{v:3},(g,r)=>{R(g,0,0,16,16,'#8a8278');for(let y=0;y<16;y+=5)for(let x=(y/5)%2?0:4;x<16;x+=8){R(g,x,y,7,4,'#9a9286');R(g,x,y+4,7,1,'#6a6258');}speck(g,r,['#7a7268'],10);});   /* 石板路 */
+  defTile('K',{solid:1},(g,r)=>{R(g,0,0,16,16,'#a8503a');for(let y=0;y<16;y+=4){R(g,0,y+3,16,1,'#7a3a2a');for(let x=(y/4)%2?0:4;x<16;x+=8)R(g,x,y,1,3,'#7a3a2a');}speck(g,r,['#b8604a','#984838'],12);});   /* 紅磚牆 */
+  defTile('Y',{solid:1},(g,r)=>{R(g,0,0,16,16,'#4a4a56');for(let y=0;y<16;y+=4){R(g,0,y+3,16,1,'#32323c');const o=(y/4)%2?0:4;for(let x=o;x<16;x+=8)R(g,x,y,1,3,'#3a3a46');}speck(g,r,['#5a5a68'],8);});   /* 石板屋頂 */
+  defTile('1',{solid:1},(g,r)=>{R(g,0,0,16,16,'#8a5a32');for(let y=0;y<16;y+=4){R(g,0,y,16,3,'#9a6a3c');R(g,0,y+3,16,1,'#5a3a1e');R(g,(y*3)%14,y+1,2,1,'#6a4424');}});   /* 原木牆 */
+  defTile('3',{solid:1},(g,r)=>{R(g,0,0,16,16,'#8a5a32');R(g,3,1,10,15,'#5a3a1e');R(g,4,2,8,14,'#7a4e2a');R(g,10,9,1,2,'#d8b040');});   /* 原木門 */
+  defTile('U',{solid:1,v:3},(g,r)=>{R(g,0,0,16,16,'#3e342c');speck(g,r,['#4e423a','#2e2620','#56483e'],60);if(r()<.3)R(g,(r()*12)|0,(r()*12)|0,2,2,'#c8a050');});   /* 礦坑牆（偶爾有礦） */
+  defTile('O',{v:3,enc:1},(g,r)=>{R(g,0,0,16,16,'#5e5246');speck(g,r,['#52483e','#6a5e52','#4a4038'],36);});   /* 礦坑地 */
+  defTile('J',{v:1},(g,r)=>{R(g,0,0,16,16,'#5e5246');speck(g,r,['#52483e','#6a5e52'],20);for(let y=1;y<16;y+=4)R(g,1,y,14,2,'#6a4a2a');R(g,4,0,1,16,'#9a9aa4');R(g,11,0,1,16,'#9a9aa4');});   /* 鐵軌 */
+  defTile('E',{solid:1},(g,r)=>{R(g,0,0,16,16,'#0a0806');speck(g,r,['#161210'],10);});   /* 深淵 */
+  const bridge=(g)=>{R(g,0,0,16,16,'#0a0806');for(let x=0;x<16;x+=4){R(g,x,1,3,14,'#7a5634');R(g,x,1,3,1,'#9a7448');}R(g,0,3,16,1,'#9a9aa4');R(g,0,12,16,1,'#9a9aa4');};
+  defTile('[',{},(g)=>bridge(g));defTile(']',{},(g)=>bridge(g));   /* 拉桿控制的吊橋（收起來時是深淵） */
+  defTile('A',{solid:1,fr:2},(g,r,f)=>{R(g,0,0,16,16,'#3a3030');R(g,1,2,14,14,'#5a4a42');R(g,3,6,10,8,'#1a0a06');R(g,4,8,8,6,f?'#ff8a2a':'#ffb03a');R(g,5,10,6,3,'#fff0a0');R(g,1,2,14,2,'#6a5a52');});   /* 熔爐 */
+  defTile('i',{solid:1,fr:4},(g,r,f)=>{R(g,0,0,16,16,'#c83a1a');R(g,(f*4)%16,4,6,2,'#ff8a2a');R(g,(f*4+8)%16,11,5,2,'#ffc04a');R(g,(f*3+3)%14,8,2,2,'#fff0a0');});   /* 岩漿 */
+  defTile('5',{},(g,r)=>{R(g,0,0,16,16,'#4a4440');speck(g,r,['#3e3834','#56504a'],30);});   /* 熔爐室地板 */
+}
+{const _bt=buildTiles;buildTiles=function(){_bt();buildTiles2();};}
+
+/* ---- 怪物 ---- */
+Object.assign(MON_DRAW,{
+  wolf(fr,t){const c=mkC(38,26),g=c.getContext('2d'),b=t||'#6a5a4a',d=shade(b,-0.35),l=shade(b,0.25);const s=fr?1:0;
+    R(g,6,18,3,7,d);R(g,12,18,3,7-s,d);R(g,22,18,3,7,d);R(g,28,18,3,7-s,d);ell(g,18,15,13,6,b);ell(g,16,13,9,3,l);
+    g.fillStyle=b;g.beginPath();g.moveTo(5,12);g.lineTo(0,6-s);g.lineTo(4,15);g.fill();
+    ell(g,30,10,6,5,b);g.fillStyle=b;g.beginPath();g.moveTo(33,9);g.lineTo(38,12);g.lineTo(33,13);g.fill();R(g,27,3,2,4,d);R(g,31,3,2,4,d);R(g,31,8,2,2,'#ffda4a');R(g,35,12,3,1,'#fff');return c;},
+  mush(fr,t){const c=mkC(26,28),g=c.getContext('2d'),b=t||'#b84aa0';const s=fr?1:0;R(g,9,14,8,12,'#efe2c8');R(g,9,14,8,2,'#d8c8a8');
+    g.fillStyle=b;g.beginPath();g.ellipse(13,12+s,12,9,0,Math.PI,0);g.fill();R(g,1,11+s,24,3,shade(b,-0.3));for(const [x,y] of [[6,7],[13,4],[19,8],[10,9]])ell(g,x,y+s,2,1.6,'#fff');R(g,10,18,2,2,'#2a1a2a');R(g,15,18,2,2,'#2a1a2a');R(g,12,22,3,1,'#2a1a2a');return c;},
+  sapling(fr,t){const c=mkC(30,36),g=c.getContext('2d'),b=t||'#5a4028';const s=fr?1:0;R(g,11,12,8,22,b);R(g,9,32,12,3,shade(b,-0.3));
+    g.strokeStyle=b;g.lineWidth=3;g.beginPath();g.moveTo(12,18);g.lineTo(3,11-s);g.moveTo(18,16);g.lineTo(27,9+s);g.stroke();
+    ell(g,15,8,12,8,'#2f6a2e');ell(g,8,10,6,5,'#3a7a36');ell(g,23,9,6,5,'#3a7a36');ell(g,3,10-s,4,3,'#3a7a36');ell(g,27,8+s,4,3,'#3a7a36');R(g,12,18,2,2,'#ffe04a');R(g,16,18,2,2,'#ffe04a');R(g,13,23,4,1,'#2a1a10');return c;},
+  bees(fr,t){const c=mkC(32,24),g=c.getContext('2d');const P=[[8,8],[20,5],[14,15],[25,16],[5,18]];P.forEach(([x,y],i)=>{const o=(fr+i)%2;ell(g,x,y+o,4,3,'#ffc83a');R(g,x-1,y-3+o,1,6,'#2a2a2a');R(g,x+2,y-3+o,1,6,'#2a2a2a');ell(g,x-1,y-4+o,3,2,'rgba(220,240,255,.8)');R(g,x+4,y+o,2,1,'#2a2a2a');});return c;},
+  boar(fr,t){const c=mkC(38,28),g=c.getContext('2d'),b=t||'#6a4a32',d=shade(b,-0.35);const s=fr?1:0;
+    R(g,7,20,4,7,d);R(g,13,20,4,7-s,d);R(g,23,20,4,7,d);R(g,29,20,4,7-s,d);ell(g,19,15,15,9,b);for(let x=8;x<28;x+=3)R(g,x,6+((x/3)%2),2,4,d);
+    ell(g,32,15,6,6,b);R(g,35,14,4,4,shade(b,0.3));R(g,36,15,1,1,'#2a1a1a');R(g,33,19,4,1,'#f0e8d0');R(g,36,17,2,3,'#f0e8d0');R(g,30,11,2,2,'#c82a2a');return c;},
+  rat(fr,t){const c=mkC(32,20),g=c.getContext('2d'),b=t||'#6a6060';const s=fr?1:0;g.strokeStyle=shade(b,0.2);g.lineWidth=1.5;g.beginPath();g.moveTo(6,13);g.quadraticCurveTo(0,8+s,3,3);g.stroke();
+    ell(g,15,12,10,6,b);ell(g,25,11,6,5,b);R(g,29,11,3,2,'#e8a0a0');R(g,24,5,3,3,'#c88080');R(g,26,9,2,2,'#e82a2a');R(g,9,17,3,3,shade(b,-0.3));R(g,19,17,3,3-s,shade(b,-0.3));return c;},
+  rockling(fr,t){const c=mkC(32,30),g=c.getContext('2d'),b=t||'#7a6e62';const s=fr?1:0;ell(g,16,18+s,14,11,shade(b,-0.3));ell(g,15,16+s,13,10,b);ell(g,11,11+s,5,3,shade(b,0.25));
+    R(g,4,20,4,8,shade(b,-0.2));R(g,25,20,4,8,shade(b,-0.2));R(g,10,17+s,3,3,'#ffb03a');R(g,19,17+s,3,3,'#ffb03a');R(g,12,23+s,8,1,'#2a2220');R(g,22,8+s,3,2,'#c8a050');return c;},
+  beetle(fr,t){const c=mkC(34,24),g=c.getContext('2d'),b=t||'#5a6a7a';const s=fr?1:0;for(let k=0;k<3;k++){R(g,8+k*7,17,2,6-(k+s)%2,'#2a2a2a');}
+    ell(g,16,13,13,8,shade(b,-0.3));ell(g,15,11,12,7,b);R(g,15,4,1,15,shade(b,-0.4));ell(g,11,9,4,2,shade(b,0.4));ell(g,29,13,5,4,'#3a3a40');R(g,32,8,1,4,'#3a3a40');R(g,30,12,2,2,'#e8e04a');return c;},
+  slime(fr,t){const c=mkC(30,24),g=c.getContext('2d'),b=t||'#e8602a';const s=fr?2:0;g.fillStyle=b;g.beginPath();g.ellipse(15,16+s/2,13,8-s/2,0,Math.PI,0);g.fill();R(g,2,16,26,6,b);
+    R(g,2,21,26,2,shade(b,-0.3));ell(g,10,10+s,4,2,'#ffd08a');R(g,9,15,3,3,'#3a1a0a');R(g,18,15,3,3,'#3a1a0a');R(g,7,5+s,2,3,'#ffe04a');return c;},
+  spider(fr,t){const c=mkC(36,26),g=c.getContext('2d'),b=t||'#4a3a3a';g.strokeStyle=shade(b,-0.2);g.lineWidth=2;
+    for(let k=0;k<4;k++){const y=10+k*3,o=(fr+k)%2;g.beginPath();g.moveTo(14,y);g.lineTo(5-k,y-4+o*2);g.lineTo(2-k,y+8);g.stroke();g.beginPath();g.moveTo(22,y);g.lineTo(31+k,y-4+(1-o)*2);g.lineTo(34+k,y+8);g.stroke();}
+    ell(g,18,14,8,7,b);ell(g,18,20,6,5,shade(b,-0.2));ell(g,16,11,3,2,shade(b,0.3));for(const x of [14,17,20,23])R(g,x-1,9,2,2,'#e82a2a');R(g,16,20,4,2,'#d8b040');return c;},
+  salam(fr,t){const c=mkC(40,22),g=c.getContext('2d'),b=t||'#c84a2a';const s=fr?1:0;g.fillStyle=b;g.beginPath();g.moveTo(10,12);g.quadraticCurveTo(2,6+s,0,14);g.lineTo(10,15);g.fill();
+    ell(g,20,13,11,5,b);ell(g,32,11,6,4,b);R(g,34,9,2,2,'#ffe04a');R(g,13,16,3,5-s,shade(b,-0.3));R(g,25,16,3,5,shade(b,-0.3));for(let x=13;x<28;x+=4)R(g,x,8,2,2,'#ffb03a');
+    R(g,0,8+s,3,3,'#ffd84a');R(g,1,6+s,2,2,'#fff0a0');return c;},
+  golem(fr,t){const c=mkC(36,42),g=c.getContext('2d'),b=t||'#8a8478',d=shade(b,-0.3);const s=fr?1:0;
+    R(g,9,30,7,11,d);R(g,20,30,7,11,d);R(g,7,12,22,19,b);R(g,7,12,22,3,shade(b,0.2));R(g,1,13+s,6,15,b);R(g,29,13-s,6,15,b);R(g,0,26+s,8,5,d);R(g,28,24-s,8,5,d);
+    R(g,11,2,14,11,b);R(g,13,6,3,2,'#ffe880');R(g,20,6,3,2,'#ffe880');ell(g,18,20,4,4,'#fff6c0');ell(g,18,20,2.5,2.5,'#ffd84a');R(g,9,17,2,8,d);R(g,25,17,2,8,d);return c;},
+});
+
+/* ---- 地圖上的小物件 ---- */
+{const _oi=objImg;objImg=function(kind,a){const key=kind+(a||'');if(OBJC[key])return OBJC[key];
+  if(!['mark','lever','cart','logs','web','torch','anvil','cage','chain'].includes(kind))return _oi(kind,a);
+  const c=mkC(16,16),g=c.getContext('2d');
+  if(kind==='mark'){R(g,6,6,4,10,'#5a3a20');R(g,4,13,8,3,'#4a3018');g.fillStyle='#ffe880';g.beginPath();for(let k=0;k<5;k++){const an=-Math.PI/2+k*Math.PI*0.8;g.lineTo(8+Math.cos(an)*3.5,4+Math.sin(an)*3.5);}g.fill();}
+  else if(kind==='lever'){R(g,3,11,10,4,'#4a4a52');R(g,4,12,8,2,'#6a6a72');g.strokeStyle='#8a6a3a';g.lineWidth=2;g.beginPath();g.moveTo(8,12);g.lineTo(a?13:3,3);g.stroke();ell(g,a?13:3,3,2,2,a?'#5ad06a':'#e84a3a');}
+  else if(kind==='cart'){R(g,1,5,14,8,'#6a5a4a');R(g,1,5,14,2,'#8a7a6a');R(g,2,7,12,4,'#3a3028');ell(g,4,14,2,2,'#2a2a2a');ell(g,12,14,2,2,'#2a2a2a');R(g,3,6,10,2,'#c8a050');}
+  else if(kind==='logs'){for(let k=0;k<3;k++){R(g,1,10-k*4,14,4,'#8a5a32');ell(g,2,12-k*4,2,2,'#c8a070');ell(g,14,12-k*4,2,2,'#c8a070');}}
+  else if(kind==='web'){g.strokeStyle='rgba(235,235,240,.9)';g.lineWidth=1;for(let k=0;k<8;k++){const an=k/8*6.283;g.beginPath();g.moveTo(8,8);g.lineTo(8+Math.cos(an)*9,8+Math.sin(an)*9);g.stroke();}for(const r of [3,6])g.strokeRect(8-r,8-r,r*2,r*2);}
+  else if(kind==='torch'){R(g,7,6,2,9,'#6a4a2a');ell(g,8,5,3,4,'#ff9a2a');ell(g,8,5,1.5,2.5,'#fff0a0');}
+  else if(kind==='anvil'){R(g,3,7,10,3,'#4a4a52');R(g,6,10,4,4,'#3a3a42');R(g,4,14,8,2,'#2a2a32');R(g,1,7,3,2,'#4a4a52');R(g,4,8,6,1,'#ff8a2a');}
+  else if(kind==='cage'){for(let x=1;x<16;x+=3)R(g,x,1,1,15,'#8a8a96');R(g,0,1,16,2,'#6a6a76');R(g,0,14,16,2,'#6a6a76');}
+  else if(kind==='chain'){for(let y=0;y<16;y+=3)R(g,7,y,2,2,'#8a8a96');}
+  return OBJC[key]=c;};}
+/* ---- 領地新建築 ---- */
+{const _bi=bldImg;bldImg=function(kind,lv){if(!['lumber','kiln','camp','furnace'].includes(kind))return _bi(kind,lv);const key='b'+kind+lv;if(OBJC[key])return OBJC[key];let c,g;
+  if(kind==='lumber'){c=mkC(48,36);g=c.getContext('2d');R(g,4,14,40,4,'#6a4424');R(g,6,8,2,26,'#5a3a1e');R(g,40,8,2,26,'#5a3a1e');g.fillStyle='#7a5a3a';g.beginPath();g.moveTo(2,10);g.lineTo(24,2);g.lineTo(46,10);g.fill();
+    for(let k=0;k<3;k++){R(g,10,30-k*5,26,5,'#8a5a32');ell(g,10,32-k*5,2.5,2.5,'#c8a070');ell(g,36,32-k*5,2.5,2.5,'#c8a070');}ell(g,40,22,6,6,'#9a9aa4');ell(g,40,22,2,2,'#5a5a62');if(lv>=2)R(g,2,30,6,6,'#8a5a32');}
+  else if(kind==='kiln'){c=mkC(40,40);g=c.getContext('2d');ell(g,18,28,16,12,'#8a3a2a');ell(g,18,26,15,11,'#a8503a');for(let y=18;y<36;y+=4)R(g,4,y,28,1,'#7a3a2a');R(g,13,28,10,8,'#2a1a10');R(g,15,30,6,6,'#ff8a2a');R(g,28,4,6,18,'#8a3a2a');R(g,27,2,8,3,'#5a2a1a');
+    ell(g,31,0,4,3,'rgba(200,200,200,.7)');if(lv>=2){R(g,0,34,8,6,'#a8503a');R(g,1,35,6,1,'#7a3a2a');}}
+  else if(kind==='camp'){c=mkC(48,36);g=c.getContext('2d');g.fillStyle='#8a7a5a';g.beginPath();g.moveTo(2,34);g.lineTo(16,8);g.lineTo(30,34);g.fill();R(g,14,24,4,10,'#3a3020');R(g,15,2,2,8,'#5a3a1e');R(g,17,2,8,5,'#c83a3a');
+    R(g,38,16,2,18,'#6a4424');R(g,33,20,12,2,'#6a4424');ell(g,39,13,4,4,'#c8a870');if(lv>=2){R(g,32,30,14,4,'#7a7a80');}}
+  else if(kind==='furnace'){c=mkC(36,56);g=c.getContext('2d');g.fillStyle='#5a4a42';g.beginPath();g.moveTo(4,54);g.lineTo(10,6);g.lineTo(26,6);g.lineTo(32,54);g.fill();for(let y=12;y<54;y+=6)R(g,6,y,24,1,'#4a3a34');R(g,8,2,20,5,'#3a302c');
+    R(g,13,40,10,10,'#1a0a06');R(g,15,42,6,8,'#ff8a2a');R(g,16,44,4,4,'#fff0a0');ell(g,18,0,5,3,'rgba(255,160,80,.5)');R(g,30,34,6,8,'#6a4424');if(lv>=2)R(g,0,46,5,8,'#8a8a96');}
+  return OBJC[key]=c;};}
+
+/* ======== story2.js ======== */
+/* ==== 第 2 階段劇情：第 2 章「黑松林的叛騎士」、第 3 章「鐵脊礦山的熔爐」（全部原創） ==== */
+Object.assign(BGMID,{forest:'MB-09',pine:'MB-06',town:'MB-03',mansion:'MB-02',mine:'MB-04',forge:'MB-05'});
+
+/* ---------------- 大地圖 ---------------- */
+const WORLD=[
+  {k:'bay',n:'霧鹽灣',e:'🏘️',x:24,y:54,go:()=>tele('bay',36,1,0),open:()=>true,here:['bay','manor1','manor2','pier']},
+  {k:'marsh',n:'鹽沼・燈塔',e:'🗼',x:21,y:82,go:()=>tele('marsh',42,12,1),open:()=>true,here:['marsh','lh1','lh2','lh3']},
+  {k:'forest',n:'黑松林',e:'🌲',x:42,y:34,go:()=>tele('forest1',17,26,3),open:()=>!!S.f.s_ch2,here:['forest1','maze','den']},
+  {k:'pinev',n:'松針村',e:'🪓',x:50,y:13,go:()=>tele('pinev',14,20,3),open:()=>!!S.wv.pinev,here:['pinev']},
+  {k:'iron',n:'鐵脊鎮',e:'⛏️',x:78,y:40,go:()=>tele('ironv',15,22,3),open:()=>!!S.f.s_ch3,here:['ironv','mansion','mine1','mine2','forge']},
+  {k:'cap',n:'金穗城',e:'🏰',x:84,y:80,lock:'第 4 章',open:()=>false,here:[]},
+];
+let WMC=null;
+function worldCanvas(){if(WMC)return WMC;const c=mkC(320,220),g=c.getContext('2d'),r=srng(42);
+  g.fillStyle='#d8c890';g.fillRect(0,0,320,220);
+  g.fillStyle='#3a6aa0';g.beginPath();g.moveTo(0,0);g.lineTo(46,0);for(let y=0;y<=220;y+=10)g.lineTo(46+Math.sin(y*0.07)*10+(y>120?-8:0),y);g.lineTo(0,220);g.fill();
+  for(let i=0;i<40;i++){g.fillStyle='rgba(255,255,255,.35)';g.fillRect((r()*38)|0,(r()*220)|0,4,1);}
+  g.fillStyle='#8ab060';g.fillRect(56,0,264,220);g.fillStyle='#9ab868';for(let i=0;i<120;i++)g.fillRect(56+((r()*260)|0),(r()*220)|0,3,2);
+  g.fillStyle='#a8a07a';g.beginPath();g.ellipse(46,176,28,26,0,0,7);g.fill();   /* 鹽沼 */
+  g.fillStyle='#2f5a2e';g.beginPath();g.ellipse(150,62,70,48,0,0,7);g.fill();for(let i=0;i<70;i++){const x=90+r()*120,y=24+r()*80;if(Math.hypot((x-150)/70,(y-62)/48)>1)continue;g.fillStyle=i%2?'#24502a':'#3a6a36';g.beginPath();g.moveTo(x,y-6);g.lineTo(x-4,y+3);g.lineTo(x+4,y+3);g.fill();}
+  g.fillStyle='#7a7a76';g.beginPath();g.ellipse(176,92,16,10,0,0,7);g.fill();   /* 灰化地 */
+  for(let i=0;i<16;i++){const x=220+r()*90,y=40+r()*90;g.fillStyle='#7a6a5a';g.beginPath();g.moveTo(x,y-16);g.lineTo(x-14,y+8);g.lineTo(x+14,y+8);g.fill();g.fillStyle='#e8e8f0';g.beginPath();g.moveTo(x,y-16);g.lineTo(x-4,y-9);g.lineTo(x+4,y-9);g.fill();}
+  g.fillStyle='#e8d070';g.fillRect(230,150,80,60);g.fillStyle='#d8c060';for(let i=0;i<30;i++)g.fillRect(232+((r()*76)|0),152+((r()*56)|0),2,4);   /* 麥田 */
+  g.setLineDash([4,4]);g.strokeStyle='#7a5a3a';g.lineWidth=2;const P=WORLD.map(w=>[w.x*3.2,w.y*2.2]);
+  [[0,1],[0,2],[2,3],[0,4],[4,5]].forEach(([a,b])=>{g.beginPath();g.moveTo(P[a][0],P[a][1]);g.lineTo(P[b][0],P[b][1]);g.stroke();});g.setLineDash([]);
+  return WMC=c;}
+function openWorld(){return new Promise(res=>{let done=false;const cur=WORLD.find(w=>w.here.includes(G.map.id));se('menu');
+  panOpen(`<h3>🗺️ 大地圖<button class="x" data-cancel>✕</button></h3><div style="position:relative"><canvas id="wmc" width="320" height="220" style="width:100%;border-radius:10px;display:block"></canvas>
+    ${WORLD.map((w,i)=>`<button data-w="${i}" style="position:absolute;left:${w.x}%;top:${w.y}%;transform:translate(-50%,-50%);white-space:nowrap;padding:5px 8px;border-radius:10px;font-size:14px;font-weight:800;border:2px solid ${w===cur?'#ffd45a':'rgba(255,255,255,.6)'};background:${w.open()?'rgba(30,30,50,.85)':'rgba(60,60,60,.7)'};${w.open()?'':'opacity:.65'}">${w.open()?w.e+' '+w.n:'🔒 '+(w.lock||'？？？')}</button>`).join('')}</div>
+    <p class="muted" style="margin:8px 0 0">點地名就會過去。${cur?'現在在：'+cur.n:''}</p>`,()=>{if(!done)res(false);});
+  $('wmc').getContext('2d').drawImage(worldCanvas(),0,0);
+  $('pan').querySelectorAll('[data-w]').forEach(b=>b.onclick=async()=>{const w=WORLD[+b.dataset.w];if(!w.open()){tip(w.lock?`🔒 ${w.lock}製作中`:'還沒去過');return;}done=true;panClose();se('step');S.wv[w.k]=1;await w.go();res(true);});});}
+/* 城鎮、野外才能打開大地圖 */
+['bay','marsh','pier'].forEach(k=>{MAPS[k].world=1;});
+
+/* ---------------- 戰鬥背景 ---------------- */
+{const _bb=battleBg;battleBg=function(kind){if(!['forest','mine','forge'].includes(kind))return _bb(kind);const key=kind+V.W+'x'+V.H;if(BGC[key])return BGC[key];for(const k in BGC)delete BGC[k];
+  const W=V.W,H=V.H,c=mkC(W,H),g=c.getContext('2d'),r=srng(kind.length*77+3),hz=Math.round(H*(V.port?0.34:0.42));
+  const grad=(y0,y1,a,b)=>{const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(0,y0,W,y1-y0);};
+  if(kind==='forest'){grad(0,hz,'#1a3a2a','#3a5a3a');for(let i=0;i<W/10;i++){const x=r()*W,h=hz*(0.5+r()*0.6);g.fillStyle=i%2?'#14301e':'#1c3c26';g.beginPath();g.moveTo(x,hz-h);g.lineTo(x-14,hz);g.lineTo(x+14,hz);g.fill();}
+    grad(hz,H,'#3a5a30','#26401e');for(let i=0;i<W/3;i++){g.fillStyle=r()<.5?'#2e4e26':'#4a6a3a';g.fillRect((r()*W)|0,hz+((r()*(H-hz))|0),2,3);}}
+  else if(kind==='mine'){grad(0,hz,'#1a1410','#2e241c');for(let x=10;x<W;x+=Math.max(60,W/4)){g.fillStyle='#5a3e22';g.fillRect(x,8,6,hz);g.fillRect(x-20,8,46,6);}
+    grad(hz,H,'#4a3e32','#2a221a');g.fillStyle='#6a4a2a';for(let x=0;x<W;x+=10)g.fillRect(x,Math.round(H*0.8),6,3);g.fillStyle='#8a8a94';g.fillRect(0,Math.round(H*0.8)-1,W,1);g.fillRect(0,Math.round(H*0.8)+3,W,1);
+    for(let i=0;i<14;i++){g.fillStyle='#c8a050';g.fillRect((r()*W)|0,(r()*hz)|0,2,2);}}
+  else{grad(0,hz,'#2a1010','#5a2216');grad(hz,H,'#3a2a26','#1a1210');for(let i=0;i<6;i++){const x=r()*W,y=hz+r()*(H-hz);g.fillStyle='#c83a1a';g.beginPath();g.ellipse(x,y,20+r()*20,4+r()*3,0,0,7);g.fill();g.fillStyle='#ffb03a';g.beginPath();g.ellipse(x,y,8,2,0,0,7);g.fill();}}
+  return BGC[key]=c;};}
+
+/* ---------------- 主線目標、任務清單 ---------------- */
+{const _mg=mainGoal;mainGoal=function(){const f=S.f;if(!f.ch1_end)return _mg();
+  if(!f.s_ch2)return '到村子裡看看（好像有客人來了）';
+  if(!f.s_c2_pine)return '走村子北邊的大路打開大地圖，去黑松林北邊的松針村';
+  if(!f.beat_boss_wolf)return '穿過松針村東邊的迷途松林（跟著刻了星星的樹），趕走狼穴的狼王';
+  if(!f.ch2_end)return '回松針村';
+  if(!f.s_ch3)return '回霧鹽灣看看（可以先蓋伐木場、磚窯、民兵營）';
+  if(!f.s_c3_town)return '打開大地圖，去東邊山裡的鐵脊鎮';
+  if(!f.s_c3_mansion)return '假扮鐵商，去礦主多斯的宅邸（鎮上東邊的大房子）';
+  if(!f.s_c3_night)return '離開宅邸，在鎮上打聽礦坑的事';
+  if(!f.beat_boss_queen)return '從鎮西邊山壁的廢坑道潛進礦坑（礦工燈讓你看得比較遠）';
+  if(!f.ch3_end)return '到礦坑最深處的熔爐室';
+  return '第 3 章完成！第 4 章製作中。可以蓋高爐、做火繩槍、做支線、練功。';};}
+{const _ql=questList;questList=function(){const f=S.f,q=S.q,L=_ql();
+  if(f.q_trade)L.push({name:'金牙米可的商路',done:(q.trade||0)>=3,desc:(q.trade||0)>=3?'商路打通了：米可的商隊開張，每天多 25 金幣':`護送商隊 ${q.trade||0}/3 次（到霧鹽灣找米可）`});
+  if(f.q_food)L.push({name:'前世食譜',done:!!f.q_food_done,desc:f.q_food_done?'村裡的人都學會了凱爾的料理':`在工坊做：炸魚排${f.cook_fish?'✅':''}、松子烤餅${f.cook_pinecake?'✅':''}、野豬排${f.cook_steak?'✅':''}，做完回去找老賀`});
+  if(f.q_letter)L.push({name:'老鐵的家書',done:!!f.q_letter_done,desc:f.q_letter_done?'信送到了':'把信交給松針村的阿松嫂'});
+  if(f.q_sister)L.push({name:'茵格的妹妹',done:false,desc:'線索：金穗城的「白薔薇商會」（第 4 章）'});
+  return L;};}
+
+/* ---------------- 霧鹽灣：北邊大路、新建築空地、紅磚房、米可 ---------------- */
+MAPS.bay.exits.unshift({x:36,y:0,w:2,world:true,cond:()=>!!S.f.ch1_end});
+{const _m=MAPS.bay.mod;MAPS.bay.mod=m=>{_m(m);const f=S.f,b=S.dom.b;
+  if(f.ch1_end)for(let y=0;y<=11;y++){m.t[y][36]=':';m.t[y][37]=':';}
+  const plot=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)m.t[y][x]='p';};
+  if(f.s_ch2)plot(6,14,8,15);if(f.t_brick)plot(26,15,28,16);if(f.rock_join)plot(14,15,16,16);if(f.t_steel)plot(33,14,35,15);
+  if(b.kiln)for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.t[y][x]==='H')m.t[y][x]='K';};}
+{const _o=MAPS.bay.objs;MAPS.bay.objs=()=>{const L=_o(),f=S.f,b=S.dom.b;
+  if(b.lumber)L.push({id:'lumber',x:6,y:15,w:3,h:2,bld:'lumber',lv:b.lumber,act:async()=>{await nar('伐木場。松針村送來的松木在這裡鋸成木板。');}});
+  if(b.kiln)L.push({id:'kiln',x:26,y:16,w:3,h:2,bld:'kiln',lv:b.kiln,act:async()=>{await nar('紅磚窯。窯火日夜不停，一批批紅磚冒著熱氣。');}});
+  if(b.camp)L.push({id:'camp',x:14,y:16,w:3,h:2,bld:'camp',lv:b.camp,act:async()=>{await say('洛克','（大聲）一、二！一、二！……村民們進步很快，領主大人！','h');}});
+  if(b.furnace)L.push({id:'furnace',x:33,y:15,w:3,h:2,bld:'furnace',lv:b.furnace,act:async()=>{await say('茵格','高爐今天也很燙。……喂，別靠太近，眉毛會燒掉。','n');}});
+  if(f.s_ch2)L.push(NPC('mico',22,11,'mico',micoTalk,{dir:0}));
+  if(f.ch1_end)L.push(sign(35,2,'↑ 大路（打開大地圖）'));
+  return L;};}
+{const _e=MAPS.bay.enter;MAPS.bay.enter=m=>{const f=S.f;
+  if(f.ch1_end&&!f.s_ch2){run(ch2Intro);return;}
+  if(f.ch2_end&&!f.s_ch3){run(ch3Intro);return;}
+  _e(m);};}
+async function ch2Intro(){const p=P_();bgm('bay');const mi=addObj(NPC('micoI',p.x+2,p.y,'mico',null,{dir:1}));await emote(mi,'!');
+  await say('米可','哎呀呀！這裡就是傳說中「燈塔重新亮起來」的霧鹽灣？在下是流浪商人，大家都叫我金牙米可！','h');
+  await say('凱爾','（真的是金牙。笑起來會反光。）','t');
+  await say('米可','領主大人，您的雪鹽在王都可紅了！我想在這裡擺個攤，順便收購。','h');
+  const jo=addObj(NPC('jiaoI',p.x-1,p.y,'jiao',null,{dir:2}));
+  await say('老礁','領主大人，最近屋頂漏得厲害，木頭都爛了。鹽田要擴大也要木頭……','s');
+  await say('米可','要好木頭，得去北邊黑松林的松針村，那裡的松木是全王國最好的。不過……','t');
+  await say('米可','聽說最近林子裡出現了「灰色的狼」。被咬到的地方會變灰，像石頭一樣硬。教會說那是魔女的詛咒。','t');
+  await say('汐音','……魔女的詛咒？','s');
+  await say('凱爾','（灰色的狼？聽起來不像詛咒……比較像某種病，或是某種「東西」把生命抽走了。）','t');
+  await say('凱爾','好，我去松針村談木頭的生意。順便看看那個「灰色」到底是什麼。','n');
+  await say('米可','村子北邊的大路通往外面，走出去就能看到大地圖了！對了，這幾包「淨化鹽」送您——聽說灰化可以用鹽治。','h');
+  give('purisalt',3);se('item');await nar('得到 {y}淨化鹽 ×3{/}（解除灰化）');
+  await say('米可','另外，要是領主大人願意幫我護送商隊，我會給您好處的！我就在廣場這邊。','h');
+  delObj('micoI');delObj('jiaoI');S.f.s_ch2=1;S.wv.forest=1;S.chap='第 2 章';
+  await card('第 2 章','黑松林的叛騎士');tip('🗺️ 村子東北邊多了一條往北的大路，走出去就是大地圖',7);tip('🧂 莎拉的雜貨攤開始賣「淨化鹽」',6);autoSave();}
+async function micoTalk(){const f=S.f,q=S.q;
+  if((q.trade||0)>=3){await say('米可','領主大人，商隊今天也很平安！要看看好貨嗎？','h');openShop('mico');return;}
+  if(!f.q_trade){await say('米可','領主大人！我的商隊要往松針村送貨，路上常常有野獸……能不能請您護送一趟？報酬絕對讓您滿意！','h');f.q_trade=1;tip('📌 支線「金牙米可的商路」：護送 3 次',5);}
+  const n=(q.trade||0)+1;const i=await ask('米可',`第 ${n} 趟護送${n===3?'（聽說路上有灰化狼……）':''}，現在出發嗎？`,['出發！','等一下']);if(i!==0)return;
+  await nar('商隊的馬車喀啦喀啦地往北走——');
+  const tr=['escort1','escort2','escort3'][n-1];let r=await fight(tr,{bg:'forest',noRun:1});if(r!=='win')return;
+  await nar('又有野獸從林子裡衝出來了！');r=await fight(n===1?'w2':n===2?'bb':'gw2',{bg:'forest',noRun:1});if(r!=='win')return;
+  q.trade=n;const g=[150,220,320][n-1];S.gold+=g;se('coin');await nar(`護送成功！得到 {y}${g} 金幣{/}`);
+  if(n===3){f.trade=1;await say('米可','三趟都平安！霧鹽灣到松針村的商路打通了！以後我的商隊固定經過這裡，每天會分您一點利潤——還有，我壓箱底的好貨也給您看看！','h');tip('✅ 支線完成：每天收入 +25 金幣；米可開始賣稀有裝備',6);}
+  autoSave();}
+/* 老賀：前世食譜 */
+{const _ht=heTalk;heTalk=async function(){const f=S.f;
+  if(f.s_ch2&&!f.q_food&&!night()){await say('老賀','少爺，村裡的人都說，少爺那天做的炸魚排好吃得不得了……能不能多教大家幾道菜？','h');
+    await say('凱爾','（前世一個人住，只會做幾道簡單的……不過在這個世界，大概算是「宮廷料理」了吧。）','t');f.q_food=1;tip('📌 支線「前世食譜」：工坊多了料理（炸魚排、松子烤餅、野豬排）',6);return;}
+  if(f.q_food&&!f.q_food_done&&f.cook_fish&&f.cook_pinecake&&f.cook_steak){await say('老賀','三道菜都學會了！村裡的大嬸們說要開一間「領主食堂」呢。','h');
+    await say('老賀','這件圍裙，是老奴拜託大嬸們縫的。請少爺收下。','h');give('chef',1);S.dom.mood=Math.min(100,S.dom.mood+10);f.q_food_done=1;se('item');await nar('得到 {y}凱爾的圍裙{/}（飾品）。民心上升了。');return;}
+  return _ht();};}
+/* 工坊做料理時記錄 */
+{const _ow=openWorkshop;openWorkshop=function(){_ow();const mark=()=>{$('pan').querySelectorAll('[data-r]').forEach(b=>{const old=b.onclick;b.onclick=()=>{const name=b.closest('.row').innerText;old();for(const id of ['fish','pinecake','steak'])if(name.startsWith(IT[id].name))S.f['cook_'+id]=1;setTimeout(mark,0);};});};mark();};}
+
+/* 蓋新建築的演出 */
+{const _ob=onBuild;onBuild=function(k){const f=S.f;
+  if(k==='kiln'&&!f.s_kilnb){f.s_kilnb=1;run(async()=>{await wait(0.3);await nar('第一窯紅磚出爐了。村民們搬著磚，把漏水的木屋一間間改成紅磚房。');S.dom.mood=Math.min(100,S.dom.mood+10);
+    await say('老礁','這、這是……磚頭？比石頭還整齊！屋頂再也不會漏了！','o');await say('凱爾','（從木屋進化到紅磚房，霧鹽灣的科技樹往前跳了好幾百年。）','t');autoSave();});return true;}
+  if(k==='camp'&&!f.s_campb){f.s_campb=1;run(async()=>{await wait(0.3);await say('洛克','民兵營蓋好了！我會把騎士團的訓練方法教給村民。','h');await say('洛克','……不過我會先教「怎麼保護人」，不是「怎麼燒村子」。','n');tip('🛡️ 民兵營：戰鬥中全隊防禦 +5%',5);});return true;}
+  if(k==='furnace'&&!f.s_furnb){f.s_furnb=1;run(async()=>{await wait(0.3);await say('茵格','高爐點火！……退後，我來。','a');se('fire');flash(0.3);await nar('茵格把手貼上爐壁，爐膛「轟」地一聲燒得通紅。');
+    await say('凱爾','有了穩定的鐵，就能做那個了——前世在博物館看過好幾次的東西。','t');tip('🔧 工坊可以做「火繩槍」（鐵 6＋💰200）；葛倫的鐵匠鋪開始賣鋼製裝備',7);});return true;}
+  if(k==='lumber'&&!f.s_lumb){f.s_lumb=1;run(async()=>{await wait(0.3);await nar('伐木場蓋好了。松針村的木頭一車車送進霧鹽灣。');tip('🪵 每天木材 +4',4);});return true;}
+  return _ob(k);};}
+
+/* ---------------- 第 2 章：黑松林 ---------------- */
+const isGrey=()=>G.map&&tileAt(G.pl.x,G.pl.y)==='9';
+MAPS.forest1={name:'黑松林・林道',world:1,bgm:'forest',enc:{bg:'forest',troops:()=>isGrey()?[['gw1',3],['gw2',1]]:[['w2',3],['wm',3],['bs',2],['bb',2],['bo1',1]]},
+  tiles:(()=>{const g=grid(36,28,'g');fill(g,0,0,35,0,'N');fill(g,0,27,35,27,'N');fill(g,0,0,0,27,'N');fill(g,35,0,35,27,'N');
+    scatter(g,1,1,34,26,'N',0.14,31,['g']);scatter(g,1,1,34,26,'V',0.03,32,['g']);scatter(g,1,1,34,26,'.',0.08,33,['g']);
+    fill(g,1,13,34,14,'w');fill(g,26,16,33,22,'9');scatter(g,26,16,33,22,'8',0.16,34,['9']);
+    fill(g,17,20,18,27,':');fill(g,10,19,18,20,':');fill(g,10,8,11,19,':');fill(g,10,7,25,8,':');fill(g,24,0,25,7,':');fill(g,10,13,11,14,'b');
+    fill(g,29,3,31,5,'g');fill(g,3,22,5,24,'g');fill(g,15,21,16,22,'g');fill(g,19,21,26,21,'g');fill(g,30,19,32,21,'9');return rows(g);})(),
+  exits:[{x:17,y:27,w:2,world:true},{x:24,y:0,w:2,to:'pinev',tx:14,ty:20,dir:3}],
+  objs:()=>[chest('f1',30,4,[['huntcap',1]]),chest('f2',4,23,[['pine',3]],30),chest('f3',31,20,[['purisalt',2]]),savePt(16,21),sign(19,22,'↑ 松針村　　← 霧鹽灣（大地圖）')],
+  enter:()=>{if(!S.f.s_c2_f1){S.f.s_c2_f1=1;tip('🐺 灰化狼咬到會「灰化」：4 回合內沒治好就會倒下。用淨化鹽、清心草可以治',8);}},
+  steps:(x,y)=>(!S.f.s_c2_grey&&tileAt(x,y)==='9')?async()=>{S.f.s_c2_grey=1;await say('汐音','這裡的樹……全都變成灰色了。','s');
+    await say('凱爾','摸起來像灰燼，又像石頭。好像整片土地的「生命」被抽乾了一樣。','t');await say('凱爾','（不是詛咒。詛咒不會只發生在某一塊地方——這比較像有什麼東西在「吸」。）','t');}:null};
+function lhouse(g,x,y,w){fill(g,x,y,x+w-1,y+1,'Y');fill(g,x,y+2,x+w-1,y+3,'1');put(g,x+(w>>1),y+3,'3');}
+MAPS.pinev={name:'松針村',world:1,bgm:'pine',
+  tiles:(()=>{const g=grid(30,22,'.');scatter(g,1,1,28,20,'"',0.03,41);fill(g,0,0,29,0,'N');fill(g,0,21,29,21,'N');fill(g,0,0,0,21,'N');fill(g,29,0,29,21,'N');scatter(g,1,1,28,20,'N',0.03,42,['.']);
+    lhouse(g,3,2,5);lhouse(g,11,2,7);lhouse(g,21,2,5);lhouse(g,3,12,5);
+    fill(g,10,8,19,13,':');fill(g,14,6,14,7,':');fill(g,14,14,15,21,':');fill(g,20,9,29,10,':');fill(g,5,6,5,7,':');fill(g,23,6,23,7,':');fill(g,5,16,5,17,':');
+    fill(g,22,17,25,19,'m');put(g,8,9,'n');fill(g,21,12,27,16,'.');fill(g,6,8,9,10,'.');put(g,8,9,'n');return rows(g);})(),
+  exits:[{x:14,y:21,w:2,to:'forest1',tx:24,ty:1,dir:0},{x:29,y:9,h:2,block:1,who:'林伯',msg:'東邊是伐木路，現在被狼群佔了，不能過去！',cond:()=>!S.f.s_c2_task},
+    {x:29,y:9,h:2,fn:()=>{if(S.f.maze_done)return tele('den',13,18,3);S.f.mz=0;return tele('maze',1,8,2);}}],
+  look:(x,y,t)=>{if(t==='3')return async()=>{await nar(pick(['原木門關著。裡面傳來鋸木頭的聲音。','門上掛著一串松果，聞起來香香的。']));};if(t==='m')return async()=>{await nar('黏黏的紅土。村裡的人拿來燒陶罐。');};return null;},
+  objs:()=>{const f=S.f,L=[];
+    L.push(NPC('linbo',14,7,'linbo',linboTalk));
+    L.push(NPC('pshop',8,8,'pvil',async()=>{await say('松村民','松木做的法杖、獵人穿的衣服，我們村子什麼都有！','h');openShop('pine');},{fixed:1,dir:0}));
+    L.push(NPC('shu',17,12,'shu',async()=>{await say('小樹',f.ch2_end?'汐音姊姊的水好冰好舒服！我長大也要當騎士，保護魔女！':'外地人！你們是來買木頭的嗎？爸爸說林子裡的狼變得好可怕……','h');},{wander:1}));
+    L.push(NPC('asong',24,7,'pvil2',asongTalk,{dir:0}));
+    L.push(NPC('pv1',11,15,'pvil',async()=>{await say('松村民',f.ch2_end?'磚頭？用我們的紅土燒的？……下次教教我們！':'教會的騎士來了好幾天，說要找「詛咒的源頭」。唉，大家都很怕。','n');},{wander:2}));
+    if(f.s_c2_pine&&!f.rock_join){L.push(NPC('rockN',19,12,'rockC',async()=>{await say('騎士','督戰官大人很快就會到。……你們最好別在村子裡待太久。','n');},{dir:1}),NPC('cg1',18,13,'guard',null,{dir:0}),NPC('cg2',20,13,'guard',null,{dir:0}));}
+    [[22,13],[24,13],[22,15],[25,15]].forEach(([x,y])=>L.push({x,y,img:'logs'}));L.push(sign(21,17,'黏土坑：燒陶罐用的紅土。'),savePt(12,14));
+    return L;},
+  enter:()=>{if(!S.f.s_c2_pine)run(pineArrive);else if(S.f.beat_boss_wolf&&!S.f.ch2_end)run(ch2Climax);}};
+async function pineArrive(){bgm('pine');await nar('松針村。高大的松樹包圍著木造的小屋，空氣裡有松脂的香味——可是村民的臉上都沒有笑容。');
+  const lb=obj('linbo');await walk(lb,'DD',3);
+  await say('林伯','外地人？……您是霧鹽灣的領主？我是村長，大家叫我林伯。','n');
+  await say('凱爾','我想跟松針村買木頭。價錢好談。','n');
+  await say('林伯','木頭的生意……現在不是時候。東邊的伐木路被一群灰色的狼佔了，帶頭的是一頭巨大的狼王。','s');
+  await say('林伯','上個月有兩個伐木工被咬，傷口變成灰色……一個已經……','s');
+  const rk=addObj(NPC('rockT',19,11,'rockC',null,{dir:1}));await walk(rk,'LLL');
+  await say('騎士','聖燈教會見習騎士，洛克。奉督戰官大人之命，調查灰化的源頭。','n');
+  await emote(rk,'?');await say('騎士','……那位小姐是？','o');
+  const i=await ask('凱爾','',['我的書記。','我的……呃，表妹。']);
+  await say('凱爾',i===0?'我的書記，幫我記帳的。':'我的……表妹。','n');await say('汐音','（小聲）表、表妹……？','o');
+  await say('騎士','原來如此。打擾了。','n');
+  await say('騎士','督戰官大人說，灰化是魔女的詛咒。只要燒掉窩藏魔女的地方，灰化就會停止。','n');
+  await say('凱爾','你相信嗎？','n');
+  await say('騎士','我……我是騎士。只要服從命令就好。','t');
+  await walk(rk,'RRR',3);delObj('rockT');
+  await say('凱爾','（那個騎士的眼神在猶豫。）','t');
+  await say('林伯','領主大人，要是您能把狼王趕走，松針村的木頭隨您拉！','h');
+  await say('凱爾','成交。','h');
+  await say('林伯','狼穴在東邊伐木路的盡頭，要先穿過「迷途松林」——那片林子會讓人一直繞圈圈。記住：{y}跟著刻了星星的樹走{/}。','n');
+  S.f.s_c2_pine=1;S.f.s_c2_task=1;S.wv.pinev=1;tip('⭐ 迷途松林：往「刻了星星的樹」那一邊的出口走',8);autoSave();}
+async function linboTalk(){const f=S.f;
+  if(f.ch2_end){await say('林伯','松針村的木頭，霧鹽灣要多少拿多少！還有那位騎士小哥……他是好人。','h');return;}
+  if(f.beat_boss_wolf){await say('林伯','狼王被趕走了？！太好了……','h');return;}
+  await say('林伯','迷途松林在東邊。跟著刻了星星的樹走，就不會迷路。','n');}
+async function asongTalk(){const f=S.f;
+  if(f.q_letter&&!f.q_letter_done&&has('letter')){take('letter');f.q_letter_done=1;await say('松村民|阿松嫂','這是……爹的字！他還好嗎？礦坑的事，我都聽說了……','s');
+    await nar('阿松嫂讀著信，眼淚一滴滴落下來。');await say('松村民|阿松嫂','謝謝您，領主大人。這是爹年輕時的徽章，他說要留給我……我想送給您。','h');give('badge',1);se('item');await nar('得到 {y}礦工徽章{/}（飾品，不會混亂）');tip('✅ 支線完成：老鐵的家書',5);return;}
+  await say('松村民|阿松嫂','我爹在東邊山裡的鐵脊鎮挖礦。好幾年沒收到他的信了……','s');}
+
+/* 迷途松林：跟著星星走（北→東→北），走錯就回到起點 */
+const MZ_SEQ=['N','E','N'],MZ_ARR={N:[11,16,3],E:[1,8,2],W:[22,8,1],S:[11,1,0]},MZ_MARK={N:[13,1],E:[22,10],W:[1,10],S:[13,16]};
+async function mazeStep(d){const f=S.f;f.mz=f.mz||0;
+  if(d===MZ_SEQ[f.mz]){f.mz++;if(f.mz>=MZ_SEQ.length){f.mz=0;f.maze_done=1;await tele('den',13,18,3);await nar('林子忽然變亮了——前面就是狼穴。');return;}const a=MZ_ARR[d];await tele('maze',a[0],a[1],a[2],{quiet:1});tip(`🌲 好像走對了（${f.mz}/${MZ_SEQ.length}）`,3);return;}
+  if(f.mz===0&&d==='W'){await tele('pinev',28,9,1);return;}
+  f.mz=0;const a=MZ_ARR[d];await tele('maze',a[0],a[1],a[2],{quiet:1});await nar('……怎麼又回到同一個地方了？');}
+MAPS.maze={name:'迷途松林',world:0,bgm:'forest',enc:{bg:'forest',troops:[['w2',2],['ms',2],['bs',2],['w3',1],['gw1',1]]},
+  tiles:(()=>{const g=grid(24,18,'g');fill(g,0,0,23,0,'N');fill(g,0,17,23,17,'N');fill(g,0,0,0,17,'N');fill(g,23,0,23,17,'N');scatter(g,1,1,22,16,'N',0.24,51,['g']);scatter(g,1,1,22,16,'V',0.05,52,['g']);
+    fill(g,9,1,14,16,'g');fill(g,1,6,22,11,'g');scatter(g,9,1,14,16,'N',0.06,53,['g']);scatter(g,1,6,22,11,'N',0.06,54,['g']);fill(g,11,0,12,17,'g');fill(g,0,8,23,9,'g');
+    for(const k in MZ_MARK){const [x,y]=MZ_MARK[k];put(g,x,y,'g');}return rows(g);})(),
+  exits:[{x:11,y:0,w:2,fn:()=>mazeStep('N')},{x:11,y:17,w:2,fn:()=>mazeStep('S')},{x:0,y:8,h:2,fn:()=>mazeStep('W')},{x:23,y:8,h:2,fn:()=>mazeStep('E')}],
+  objs:()=>{const d=MZ_SEQ[S.f.mz||0],[x,y]=MZ_MARK[d];return [{id:'mark',x,y,img:'mark',act:async()=>{await nar('樹幹上刻著一顆星星。');}}];},
+  enter:()=>{if(!S.f.s_maze){S.f.s_maze=1;tip('⭐ 找刻了星星的樹，從它旁邊的出口出去',6);}}};
+/* 狼穴 */
+MAPS.den={name:'狼穴',bgm:'cave',tint:'rgba(20,20,30,.25)',enc:{bg:'cave',troops:[['w2',2],['gw1',3],['gw2',2],['w3',1]]},
+  tiles:(()=>{const g=grid(28,20,'C');fill(g,12,15,15,19,'o');fill(g,4,10,23,15,'o');fill(g,3,3,6,10,'o');fill(g,21,3,25,10,'o');fill(g,9,2,18,8,'o');fill(g,13,8,14,10,'o');fill(g,7,12,9,13,'=');fill(g,19,13,21,14,'=');return rows(g);})(),
+  exits:[{x:12,y:19,w:4,to:'pinev',tx:28,ty:9,dir:1}],
+  objs:()=>{const L=[chest('d1',4,4,[['salve',2]]),chest('d2',24,4,[['huntboots',1]]),chest('d3',22,14,[['ore',2]],60),savePt(16,12)];
+    if(!S.f.beat_boss_wolf)L.push({id:'wolfB',x:13,y:4,img:'rock',solid:1,act:wolfBoss});return L;},
+  steps:(x,y)=>(!S.f.beat_boss_wolf&&y<=8&&x>=9&&x<=18)?wolfBoss:null};
+{const _d=drawObj;drawObj=function(o,ox,oy){const big={wolfB:['wolf','#7a7a80',2],queenB:['spider','#5a3a6a',2],golemS:['golem',null,2]}[o.id];
+  if(big){const c=bigImg(monImg(big[0],Math.floor(G.t*2)%2,big[1]),big[2]);cx.drawImage(c,Math.round(o.px-ox+8-c.width/2),Math.round(o.py-oy+16-c.height));return;}return _d(o,ox,oy);};}
+async function wolfBoss(){if(S.f.beat_boss_wolf)return;await emote(P_(),'!');bgm(null);
+  await nar('洞穴最深處，一頭比馬還大的狼慢慢站了起來。牠半邊身體是灰色的，眼睛像兩團冷火。');
+  await say('汐音','牠……好痛苦的樣子。','s');await say('凱爾','（脖子上掛著什麼發光的東西？）','t');
+  const r=await fight('boss_wolf',{bg:'cave',boss:1});
+  delObj('wolfB');await nar('狼王倒下時，脖子上的項圈「喀」地裂開，一塊發光的碎片掉了出來——跟歐文的聖燈結晶一模一樣。');
+  await say('汐音','灰色……是從這塊碎片擴散出去的。','o');
+  await say('凱爾','（教會的東西，為什麼會掛在狼王身上？有人故意讓牠灰化、讓牠發狂……）','a');
+  await say('凱爾','回松針村。狼王的事，得讓林伯知道。','n');autoSave();await tele('pinev',27,9,1);}
+async function ch2Climax(){bgm('sad');healAll();await nar('林伯讓大家在村子裡喝了碗熱湯、休息了一下。（HP、星力全滿）');await nar('可是沒多久，村子就一片騷動——');
+  const shu=obj('shu');if(shu){shu.x=shu.tx=16;shu.y=shu.ty=11;shu.px=16*TS;shu.py=11*TS;shu.wander=0;shu.dir=0;}
+  const mom=addObj(NPC('mom2',17,11,'pvil2',null,{dir:1}));
+  await say('松村民','小樹在林子邊被灰狼咬了！手臂……手臂變成灰色了！','s');
+  const rk=obj('rockN');await say('騎士','灰化……已經沒救了。督戰官大人說，被詛咒的人要隔離……','s');
+  await say('汐音','讓我試試！','a');await say('凱爾','汐音，大家都在看——','o');await say('汐音','我不能看著他變成石頭！','a');
+  await nar('汐音雙手捧起井水，手腕上淡藍色的印記亮了起來。水流像一條小蛇，纏上小樹的手臂——灰色一點一點褪去。');se('heal');flash(0.3);
+  await say('小樹','……不痛了？手……可以動了！','h');
+  await say('松村民','魔、魔女……？可是……她救了小樹……','o');
+  await say('騎士','印記……她是魔女……可是，魔女的力量，不是詛咒嗎……？','o');
+  bgm(null);const bd=addObj(NPC('baldoN',14,19,'baldo',null,{dir:3})),s1=addObj(NPC('bs1',13,20,'guard',null,{dir:3})),s2=addObj(NPC('bs2',16,20,'guard',null,{dir:3}));await walk(bd,'UUUU',3);
+  await say('巴爾德','找到了。窩藏魔女的村子！','a');
+  await say('巴爾德','洛克，燒了這個村子。連同魔女，還有那個霧港家的少爺。','a');
+  await say('騎士','督戰官大人……她剛剛救了一個孩子。灰化，被她治好了。','s');
+  await say('巴爾德','住口！那是魔女的把戲！你要違抗命令嗎？','a');
+  await say('凱爾','洛克。你親眼看到了。你要相信命令，還是相信你的眼睛？','n');
+  await say('騎士','……','s');await nar('洛克慢慢摘下了頭盔。');
+  if(rk){rk.spr=SP.rock;}
+  await say('洛克','我是騎士。騎士的劍，是用來保護人的。','a');
+  await say('洛克','我不燒。','a');
+  await say('巴爾德','叛徒！……也好，就讓你們一起見識聖燈真正的力量！','a');
+  await nar('巴爾德舉起一顆發光的結晶。灰色的霧從林子裡湧出來，凝成一頭比房子還高的灰狼——');se('roar');flash(0.5);
+  await say('凱爾','（他在「使喚」灰化的狼？！狼王身上的碎片……原來是這樣！）','o');
+  delObj('rockN');join('rock');S.f.rock_join=1;await nar('{g}洛克加入了隊伍！{/}');tip('🛡️ 洛克：挑釁（讓敵人打自己）、盾擊、聖騎斬（光屬性，灰化怪的弱點）',7);
+  const r=await fight('boss_baldo',{bg:'forest',boss:1});
+  await nar('灰化巨狼化成灰霧散去。巴爾德手上的結晶裂開了一道縫。');
+  await say('巴爾德','不可能……聖燈的力量……！','o');
+  await say('巴爾德','你們等著……審判長大人會親自來的！你們全都得死！','a');await walk(bd,'DDDD',5);delObj('baldoN');delObj('bs1');delObj('bs2');
+  await say('洛克','我……背叛了教會。','s');
+  await say('凱爾','你沒有背叛任何人。你只是選了對的事。','n');
+  await say('洛克','凱爾大人，請讓我跟著您。我想知道，灰化到底是怎麼回事——還有教會到底在做什麼。','n');
+  await say('凱爾','叫我凱爾就好。歡迎加入。','h');
+  delObj('mom2');const lb=obj('linbo');
+  await say('林伯','霧鹽灣的領主……松針村欠您一條命。木頭儘管拿！','h');
+  await say('林伯','對了，村子後面的紅土很好，可惜我們只會燒陶罐……','n');
+  await nar('💡 凱爾想起了前世的知識——{y}「紅磚窯」{/}！');
+  await say('凱爾','林伯，這種紅土可以燒成「磚」。用連續燒的窯，一次能燒幾千塊。房子再也不怕漏水、不怕火。','h');
+  await say('林伯','磚……？','o');
+  S.f.lumber_ok=1;S.f.t_brick=1;tip('💡 想起前世記憶「紅磚窯」！可以蓋磚窯了',6);tip('🪵 松針村的木頭：可以蓋伐木場；🛡️ 洛克：可以蓋民兵營',7);
+  await card('第 2 章　黑松林的叛騎士','— 完 —',3.2);
+  await nar('同一時間，東邊的鐵脊山——');
+  await say('多斯|礦主','霧港家的小子？哼……鐵價，再漲三成。','h');
+  S.f.ch2_end=1;S.chap='第 2 章 完';healAll();bgm('pine');autoSave();
+  await nar('回霧鹽灣看看吧（大地圖）。');}
+
+/* ---------------- 第 3 章：鐵脊鎮 ---------------- */
+async function ch3Intro(){const p=P_();bgm('bay');const mi=addObj(NPC('micoJ',p.x+2,p.y,'mico',null,{dir:1}));await emote(mi,'!');
+  await say('米可','領主大人！鐵脊鎮那邊出事了。礦主多斯把鐵價又抬高三成，還說「霧鹽灣的人來買，再加一倍」！','a');
+  await say('洛克','多斯……我在教會聽過這個名字。他跟教會走得很近，教會還借了「聖燈石魔像」給他看守礦坑。','n');
+  await say('凱爾','又是聖燈。','t');
+  await say('米可','還有傳聞，說礦坑深處每天晚上都會發紅光。礦工們說，那是「火焰魔女」在打鐵……','t');
+  await say('汐音','魔女……被關在礦坑裡？','o');
+  await say('凱爾','去鐵脊鎮。這次我們換個身分——當個有錢的鐵商。','h');
+  delObj('micoJ');S.f.s_ch3=1;S.wv.iron=1;S.chap='第 3 章';await card('第 3 章','鐵脊礦山的熔爐');tip('🗺️ 大地圖多了「鐵脊鎮」',5);autoSave();}
+function bhouse(g,x,y,w,h){fill(g,x,y,x+w-1,y+1,'Y');fill(g,x,y+2,x+w-1,y+1+(h||2),'K');put(g,x+(w>>1),y+1+(h||2),'d');}
+const c3night=()=>S.f.s_c3_night&&!S.f.ch3_end;
+MAPS.ironv={name:'鐵脊鎮',world:1,bgm:()=>c3night()?'hero':'town',tint:()=>c3night()?'rgba(10,16,48,.45)':'',
+  tiles:(()=>{const g=grid(32,24,'h');fill(g,0,0,31,3,'^');fill(g,0,0,1,23,'^');fill(g,31,0,31,23,'^');fill(g,0,23,31,23,'^');fill(g,15,23,16,23,'h');
+    put(g,15,3,'y');put(g,1,8,'y');fill(g,13,4,17,6,'J');
+    bhouse(g,3,6,6);bhouse(g,19,5,9,3);put(g,23,9,'D');bhouse(g,3,15,6);bhouse(g,10,15,8);bhouse(g,24,15,5);put(g,5,11,'n');put(g,6,11,'n');return rows(g);})(),
+  exits:[{x:15,y:23,w:2,world:true},{x:23,y:9,to:'mansion',tx:7,ty:8,dir:3},{x:1,y:8,block:1,who:'凱爾',msg:'（黑漆漆的廢坑道。白天礦場的打手在附近巡邏……先別亂來。）',cond:()=>!S.f.s_c3_night},{x:1,y:8,to:'mine1',tx:3,ty:3,dir:0}],
+  look:(x,y,t)=>{if(t==='d')return async()=>{await nar(pick(['門鎖著。裡面傳來咳嗽聲。','礦工宿舍。門上貼著「欠債者不得外出」。','門關著。']));};if(t==='y')return async()=>{await nar('礦坑的大門。');};return null;},
+  objs:()=>{const f=S.f,L=[];
+    if(!f.ch3_end)L.push(NPC('oversee',15,4,'overseer',async()=>{await say('監工','站住！沒有多斯老爺的許可，誰都不准進礦坑！','a');},{dir:0,fixed:1}));
+    L.push(NPC('ishop',5,10,'miner2',async()=>{await say('礦工|店老闆','礦工燈、鋼劍、鐵槌……鐵脊鎮的貨可是硬梆梆的！不過——多斯老爺定的價錢，我也沒辦法。','n');openShop('iron');},{fixed:1,dir:0}));
+    L.push(NPC('oldtie',9,12,'miner2',oldTieTalk,{dir:0}));
+    L.push(NPC('m1',20,13,'miner',async()=>{await say('礦工',f.ch3_end?'工錢加倍了！今天晚上可以吃肉了！':'一天挖十二個時辰……工錢全被多斯老爺拿去抵債了……','s');},{wander:2}));
+    L.push(NPC('m2',27,12,'miner',async()=>{await say('礦工',f.ch3_end?'那個紅頭髮的姑娘……原來一直被關在下面。真是對不起她。':'晚上礦坑深處會發紅光。有人說那是火焰魔女……噓，別讓監工聽到。','n');},{wander:2}));
+    [[13,7],[18,7]].forEach(([x,y])=>L.push({x,y,img:'cart'}));L.push({x:12,y:5,img:'crate'},{x:18,y:5,img:'crate'},sign(16,20,'鐵脊鎮　↑ 礦坑　→ 多斯宅邸'),savePt(8,20));
+    if(f.ch3_end)L.push(NPC('ingT',22,11,'ing',async()=>{await say('茵格','……這個鎮，我第一次從上面看。原來天空這麼大。','s');},{dir:0}));
+    return L;},
+  enter:()=>{const f=S.f;if(!f.s_c3_town){f.s_c3_town=1;run(async()=>{await nar('鐵脊鎮。山壁上開著一個個礦坑口，空氣裡都是煤灰的味道。礦工們低著頭走路，沒有人說話。');tip('🕯️ 店裡賣「礦工燈」：黑暗的礦坑裡看得比較遠',6);});}
+    else if(f.s_c3_mansion&&!f.s_c3_night)run(nightScene);}};
+MAPS.mansion={name:'多斯宅邸',bgm:'mansion',
+  tiles:(()=>{const g=grid(16,10,'I');fill(g,1,1,14,8,'f');fill(g,5,2,10,7,'k');put(g,7,3,'t');put(g,8,3,'t');fill(g,1,1,2,1,'B');fill(g,13,1,14,1,'B');put(g,7,9,'D');return rows(g);})(),
+  exits:[{x:7,y:9,to:'ironv',tx:23,ty:10,dir:0}],
+  objs:()=>{const L=[{id:'golemS',x:11,y:3,img:'rock',solid:1,act:async()=>{await nar('一座巨大的石像，胸口嵌著一顆發光的結晶。……它的眼睛好像動了一下。');}}];
+    if(!S.f.ch3_end)L.push(NPC('dosN',7,2,'dos',dosTalk,{dir:0}));L.push({x:3,y:7,img:'crate'},{x:12,y:7,img:'salt'});return L;}};
+async function dosTalk(){const f=S.f;if(f.s_c3_mansion){await say('多斯','還沒走？鐵價不會降的，請回吧。','n');return;}
+  await say('多斯','哦？金穗城來的鐵商？我是多斯，這座山的主人。','h');
+  await say('凱爾','（壓低嗓子）在下凱文，聽說鐵脊鎮的鐵是全王國最好的，特地來看看。','n');
+  await say('多斯','哈哈哈，有眼光！我的鐵，是用「特別的爐子」熔的——又快又純，別的地方絕對做不出來。','h');
+  await say('凱爾','特別的爐子？可以讓我參觀礦坑嗎？','n');
+  await say('多斯','那可不行。商業機密。','n');
+  await say('多斯','而且我有最好的看門狗——看到那座石像了嗎？教會借我的「聖燈石魔像」。闖進礦坑的老鼠，都會被它壓成肉餅。呵呵呵。','h');
+  await say('洛克','（小聲）……教會的魔像，竟然拿來替商人看門。','a');
+  await say('多斯','對了，霧鹽灣那個多管閒事的小領主——你聽說過嗎？聽說他身邊有魔女。哼，要是讓我碰到……','a');
+  await say('凱爾','（咳）……沒聽說過。告辭了。','t');
+  f.s_c3_mansion=1;autoSave();}
+async function nightScene(){bgm('night');await nar('離開宅邸時，天已經黑了。一個駝背的老礦工在巷子裡朝他們招手。');
+  const ot=obj('oldtie');if(ot){ot.x=ot.tx=P_().x+1;ot.y=ot.ty=P_().y;ot.px=ot.x*TS;ot.py=ot.y*TS;ot.dir=1;}
+  await say('老鐵','你們……不是鐵商吧？我在宅邸外面聽到了。','n');
+  await say('老鐵','我叫老鐵，在這座山挖了四十年礦。……礦坑最深處，關著一個紅頭髮的女孩。','s');
+  await say('老鐵','多斯逼她用手把鐵熔掉，從早到晚，已經三年了。我們這些老骨頭……什麼都不敢做。','s');
+  await say('老鐵','鎮西邊山壁上有一條廢坑道，可以繞過大門通到裡面。只是那裡黑得伸手不見五指，還有東西在爬……','n');
+  await say('凱爾','謝謝你，老鐵。我們今晚就去。','n');
+  S.f.s_c3_night=1;tip('🌙 鎮西邊山壁上的廢坑道打開了（地圖左邊）',6);
+  if(!S.f.q_letter){await say('老鐵','……還有一件事。我有個女兒，嫁到北邊的松針村了。這封信，能不能幫我帶給她？我已經好幾年出不了這座山……','s');give('letter',1);S.f.q_letter=1;se('item');await nar('得到 {y}老鐵的家書{/}');tip('📌 支線「老鐵的家書」：交給松針村的阿松嫂',5);}
+  autoSave();}
+async function oldTieTalk(){const f=S.f;if(f.ch3_end){await say('老鐵','礦坑的工錢加倍了……多虧你們。我能活著看到這一天。','h');return;}
+  if(f.s_c3_night){await say('老鐵','廢坑道在鎮西邊的山壁上。小心那些會吐絲的東西。','n');return;}
+  await say('老鐵','……年輕人，別在這裡待太久。','n');}
+
+/* ---------------- 廢礦坑（黑漆漆，拉桿控制吊橋、礦車） ---------------- */
+const mineEnc=t=>({bg:'mine',troops:t});
+async function leverEvent(){const on=!S.lever[G.map.id];S.lever[G.map.id]=on?1:0;se('switch');await wait(0.3);se('push');
+  await nar(on?'喀啦——遠處的吊橋放了下來（上面那座），下面那座收起來了。':'喀啦——上面的吊橋收起來，下面那座放了下來。');}
+const cartTo=(map,x,y,d,msg)=>async()=>{const i=await ask('','坐上礦車嗎？',['坐！','不要']);if(i!==0)return;se('run');await fadeTo(1,0.3);await nar(msg||'礦車喀啦喀啦地沿著鐵軌衝了出去——');await tele(map,x,y,d);};
+MAPS.mine1={name:'廢礦坑 B1',bgm:'mine',dark:1,enc:mineEnc([['r2',3],['rk1',2],['bt2',2],['cb3',2],['th2',1]]),
+  tiles:(()=>{const g=grid(32,24,'U');fill(g,1,1,6,6,'O');put(g,2,1,'x');fill(g,7,3,14,4,'J');fill(g,15,0,17,23,'E');fill(g,15,3,17,4,'[');fill(g,3,7,4,15,'O');fill(g,1,15,12,21,'O');fill(g,13,18,14,19,'J');fill(g,15,18,17,19,']');
+    fill(g,18,15,30,22,'O');fill(g,18,3,24,4,'J');fill(g,22,1,30,9,'O');put(g,28,8,'y');fill(g,19,20,21,21,'J');return rows(g);})(),
+  exits:[{x:2,y:1,to:'ironv',tx:2,ty:8,dir:2},{x:28,y:8,to:'mine2',tx:2,ty:3,dir:0}],
+  objs:()=>[{id:'lev',x:24,y:16,img:'lever',get state(){return S.lever.mine1?1:0;},act:leverEvent},
+    {id:'cartE',x:19,y:21,img:'cart',act:cartTo('mine1',5,5,1,'礦車沿著鐵軌往回衝，一路衝回入口那一頭！')},{id:'cartW',x:1,y:6,img:'cart',act:cartTo('mine1',20,20,2,'礦車穿過一條窄窄的坑道，衝到深淵的另一邊！')},
+    chest('k1',2,20,[['minelamp',1]]),chest('k2',29,21,[['ether',1]]),chest('k3',29,2,[['ore',3]]),chest('k4',11,16,[['salve',2]]),savePt(5,2),
+    {x:6,y:1,img:'torch',glow:44,solid:1},{x:12,y:16,img:'torch',glow:44,solid:1},{x:18,y:16,img:'torch',glow:44,solid:1},{x:22,y:2,img:'torch',glow:44,solid:1}],
+  enter:()=>{if(!S.f.s_mine1){S.f.s_mine1=1;run(async()=>{await say('茵格|？？？','（遠處傳來「噹……噹……」的打鐵聲）','n');await say('凱爾','（深淵把礦坑切成兩半。吊橋、拉桿、礦車……得想辦法過去。）','t');tip('🔧 拉桿會讓一座吊橋放下、另一座收起；礦車可以載你到另一頭',8);});}}};
+MAPS.mine2={name:'廢礦坑 B2',bgm:'mine',dark:1,enc:mineEnc([['sp2',3],['sl2',2],['cb3',2],['rb',1],['to',1]]),
+  tiles:(()=>{const g=grid(30,22,'U');fill(g,1,1,6,6,'O');put(g,2,1,'x');fill(g,7,3,20,4,'O');fill(g,18,1,28,9,'O');fill(g,24,10,25,12,'O');fill(g,6,12,26,20,'O');put(g,8,19,'y');fill(g,10,15,12,16,'i');fill(g,21,17,23,18,'i');return rows(g);})(),
+  exits:[{x:2,y:1,to:'mine1',tx:27,ty:8,dir:1},{x:8,y:19,to:'forge',tx:10,ty:11,dir:3,cond:()=>!!S.f.beat_boss_queen}],
+  objs:()=>{const f=S.f,L=[chest('n1',27,2,[['ore',4]]),chest('n2',2,5,[['clear',2]]),chest('n3',7,13,[['salve',2]],80),savePt(25,10),savePt(10,19),
+    {id:'torchP',x:5,y:1,img:'torch',glow:44,solid:1,act:async()=>{if(f.torch){await nar('牆上的火把座，空的。');return;}f.torch=1;se('item');await nar('拿起牆上的火把。熊熊的火光把四周照亮了。');}}];
+    if(!f.web1)L.push({id:'web1',x:12,y:3,img:'web',act:webEvent('web1')},{id:'web1b',x:12,y:4,img:'web',act:webEvent('web1')});
+    if(!f.beat_boss_queen)L.push({id:'queenB',x:16,y:14,img:'rock',solid:1,act:queenBoss});
+    for(const [x,y] of [[7,12],[26,12],[6,20]])L.push({x,y,img:'web',solid:1});
+    return L;},
+  steps:(x,y)=>(!S.f.beat_boss_queen&&y>=13&&x>=6&&x<=26)?queenBoss:null,
+  enter:()=>{if(!S.f.s_mine2){S.f.s_mine2=1;tip('🕸️ 蜘蛛網用刀砍不斷——要用火燒',5);}}};
+const webEvent=k=>async()=>{if(!S.f.torch&&!has('bomb')){await nar('黏黏的蜘蛛網，刀砍不斷……要是有火就好了。');return;}
+  if(S.f.torch){await nar('用火把一燒，蜘蛛網「滋」地一聲縮成一團。');}else{take('bomb');await nar('丟出一個燒瓶炸彈——蜘蛛網燒掉了。');}se('fire');S.f[k]=1;delObj(k);delObj(k+'b');};
+async function queenBoss(){if(S.f.beat_boss_queen)return;await emote(P_(),'!');bgm(null);
+  await nar('天花板上垂下好幾條白絲。一隻比牛還大的蜘蛛，八隻眼睛在黑暗裡閃著紅光。');
+  await say('洛克','好、好大……我最怕這種東西了……！','o');await say('凱爾','（洛克，你是騎士吧？）','t');
+  await fight('boss_queen',{bg:'mine',boss:1});delObj('queenB');
+  await say('汐音','打鐵的聲音……就在下面。','n');tip('⬇️ 往左下角的坑道走，就是熔爐室',5);autoSave();}
+MAPS.forge={name:'熔爐室',bgm:()=>S.f.ch3_end?'town':'forge',
+  tiles:(()=>{const g=grid(20,14,'U');fill(g,1,1,18,12,'5');fill(g,1,1,4,5,'i');fill(g,15,1,18,4,'i');fill(g,8,1,11,2,'A');put(g,10,12,'x');fill(g,1,10,2,12,'i');return rows(g);})(),
+  exits:[{x:10,y:12,to:'mine2',tx:9,ty:19,dir:2}],
+  objs:()=>{const L=[{x:8,y:4,img:'anvil'},{x:12,y:5,img:'crate'},{x:13,y:5,img:'crate'}];if(!S.f.ch3_end)L.push(NPC('ingF',10,4,'ingC',null,{dir:0}),{x:11,y:3,img:'chain',solid:0});return L;},
+  enter:()=>{if(!S.f.ch3_end)run(forgeScene);}};
+async function forgeScene(){bgm('forge');await nar('熔爐室裡熱得喘不過氣。一個紅頭髮的少女背對著他們，用「手」把一塊燒紅的鐵捏成長條。');
+  const ig=obj('ingF');se('fire');await wait(0.3);ig.dir=0;
+  await say('茵格|？？？','又是來要鐵的？今天的份已經打完了，滾！','a');
+  await say('凱爾','我不是來要鐵的。我是來帶妳出去的。','n');
+  await say('茵格|？？？','……出去？','o');
+  await say('茵格|？？？','哼，多斯派來試探我的吧。上一個說要帶我走的人，被石頭怪物打斷了腿。','a');
+  const i=await ask('凱爾','',['我是霧鹽灣的領主。我身邊也有跟妳一樣的人。','妳的手……不燙嗎？']);
+  if(i===1){await say('凱爾','妳的手……不燙嗎？','o');await say('茵格|？？？','……三年來，你是第一個問這個問題的人。','s');}
+  await say('汐音','我也是……有印記的人。','n');await nar('汐音捲起袖子，淡藍色的印記在火光下閃了一下。');
+  await say('汐音','凱爾沒有把我交給教會，還讓我住在他家。這位是洛克——他本來是教會的騎士，可是他選擇保護我們。','n');
+  await say('茵格','……我叫茵格。','s');
+  await say('茵格','三年前，多斯從教會手上「買」了我。他說只要我替他熔鐵，就不會把我妹妹茵莉交給審判官。','s');
+  await say('茵格','可是上個月，我在一個打手身上看到這條髮帶……茵莉的髮帶。他早就把茵莉賣掉了！','a');
+  bgm(null);const ds=addObj(NPC('dosF',8,10,'dos',null,{dir:3})),gm=addObj({id:'golemS',x:12,y:10,img:'rock',solid:1});
+  await say('多斯','哼哼，果然是老鼠。「金穗城的鐵商凱文」？——霧港家的小子！','h');
+  await say('多斯','我的寶貝熔爐，可不能讓你偷走。石魔像，把他們壓扁！','a');
+  await say('茵格','多斯！我妹妹在哪裡？！','a');
+  await say('多斯','早就賣掉啦！賣了個好價錢呢，呵呵呵。','h');
+  await say('茵格','……我要把你連同那塊石頭，一起熔掉！','a');
+  delObj('ingF');join('ing');const rk=S.party.find(m=>m.id==='rock');if(rk&&activeParty().length>=3&&!activeParty().some(m=>m.id==='ing'))rk.bench=1;
+  await nar('{g}茵格加入了隊伍！{/}');tip('🔥 茵格：紅熱拳、熔甲（大降防禦）。凱爾＋茵格的合體技「赤熱鍛造砲」！',7);tip('👥 戰鬥最多 3 人上場，選單「隊伍」可以換人',6);
+  await fight('boss_dos',{bg:'forge',boss:1,cg:50});
+  delObj('golemS');await nar('石魔像轟然倒下，碎成一地石塊。胸口的結晶滾到茵格腳邊。');
+  await say('茵格','……這是什麼？','o');await nar('茵格撿起結晶，用手一捏——結晶變軟、裂開，裡面有灰色的紋路像血管一樣流動。');
+  await say('茵格','這塊石頭裡……有灰色的東西在流。跟外面那些變灰的樹，一樣的顏色。','o');
+  give('crystal2',1);se('item');await nar('得到 {y}裂開的聖燈結晶{/}');
+  await say('凱爾','（聖燈結晶、灰化、教會……全部連在一起了。聖燈不是在「驅走」灰化——它在「製造」灰化。）','a');
+  const ds2=obj('dosF');await say('多斯','饒、饒命！礦坑還給大家！鐵價恢復原價！','s');
+  await say('凱爾','不只。礦工的工錢加倍。還有——你把茵莉賣給誰了？','a');
+  await say('多斯','金、金穗城的……「白薔薇商會」……','s');
+  await say('茵格','……金穗城。','a');await walk(ds2,'DD',4);delObj('dosF');
+  S.f.q_sister=1;give('hope',1);
+  await fadeTo(1,0.5);await tele('ironv',16,12,3,{quiet:1});await fadeTo(0,0.5);bgm('town');
+  await nar('天亮了。礦工們走出礦坑，在陽光下伸懶腰。有人哭，有人笑。');
+  await say('老鐵','三年了……終於能好好睡一覺了。年輕人，鐵脊鎮的鐵，以後照原價賣給霧鹽灣！','h');
+  give('ore',10);se('item');await nar('得到 {y}鐵 +10{/}');
+  await nar('💡 凱爾想起了前世的知識——{y}「高爐煉鋼」{/}和{y}「鐵製農具」{/}！');
+  await say('凱爾','茵格，妳的力量可以讓高爐一直維持在最高溫——不用再用手捏鐵了。我們用「高爐」一次煉出幾噸的鋼。','h');
+  await say('茵格','……幾噸？你在說什麼夢話？','o');await say('茵格','不過……好啊，我跟你走。說好了，找到茵莉之前，我不會停下來。','n');
+  await say('凱爾','我們一起找。','h');
+  S.f.t_steel=1;S.f.t_tools=1;tip('💡 想起前世記憶「高爐煉鋼」「鐵製農具」！可以蓋高爐；鹽田收入、資源產量提高',8);
+  await card('第 3 章　鐵脊礦山的熔爐','— 完 —',3.2);
+  await nar('幾天後，霧鹽灣的領主館收到一封蓋著火漆的信——');
+  await say('？？？|霧港伯爵','凱爾。收穫祭，回金穗城。——霧港伯爵','n');
+  await say('凱爾','（父親……？）','o');
+  await card('第 4 章　金穗城的收穫祭','製作中，敬請期待',3);
+  S.f.ch3_end=1;S.chap='第 3 章 完';healAll();autoSave();
+  await nar('第 3 章完成！可以回霧鹽灣蓋高爐、做火繩槍、做支線、練功。');}
+/* 茵格在領主館：妹妹的事 */
+{const _o=MAPS.manor1.objs;MAPS.manor1.objs=()=>{const L=_o();if(S.f.ch3_end)L.push(NPC('ingM',14,5,'ing',async()=>{await say('茵格','茵莉今年應該十四歲了。她最喜歡紅色的髮帶……金穗城，我一定會去。','s');},{dir:0}));
+  if(S.f.rock_join)L.push(NPC('rockM',12,6,'rock',async()=>{await say('洛克',pick(['凱爾，民兵的訓練要不要加一點……夜間巡邏？','我還是會怕鬼。可是比起鬼，教會現在更讓我害怕。','聖燈……我從小對它祈禱。原來它一直在……']),'n');},{dir:0}));return L;};}
+
+/* ======== art3.js ======== */
+/* ==== 第 3 階段美術：王都、下水道、荒原、古代遺跡、新怪物、新建築 ==== */
+function buildTiles3(){
+  defTile('6',{v:3,enc:1},(g,r)=>{R(g,0,0,16,16,'#3a4a5e');R(g,0,0,16,1,'#2a3648');R(g,0,0,1,16,'#2a3648');speck(g,r,['#46566c','#34425a'],20);if(r()<.3)R(g,6,6,4,4,'#4a6a8a');});   /* 古代遺跡地板 */
+  defTile('7',{solid:1,v:2},(g,r)=>{R(g,0,0,16,16,'#2a3446');for(let y=0;y<16;y+=8){R(g,0,y+7,16,1,'#1a2232');for(let x=(y/8)%2?0:8;x<16;x+=16)R(g,x,y,1,8,'#1a2232');}R(g,4,4,8,1,'#5ad0ff');R(g,7,4,2,6,'#3a8ab0');});   /* 遺跡牆（藍色紋路） */
+  defTile('4',{},(g,r)=>{R(g,0,0,16,16,'#3a4a5e');R(g,0,7,16,2,'#2a6a8a');R(g,0,7,16,1,'#6ae0ff');});   /* 能量導管 */
+  defTile('Z',{v:3},(g,r,f,i)=>{R(g,0,0,16,16,'#7a5a32');for(let y=1;y<16;y+=5){R(g,0,y,16,2,'#5a4024');for(let x=1;x<16;x+=3)R(g,x,y-1,1,2,['#6ab040','#e8c040','#4a9a3a'][i]);}});   /* 輪作田 */
+  defTile('0',{solid:1},(g,r)=>{R(g,0,0,16,16,'#5e9b47');speck(g,r,['#4e8b3b','#6dad53'],20);R(g,0,6,16,2,'#e8e0d0');R(g,0,11,16,2,'#e8e0d0');R(g,2,4,2,11,'#d8d0c0');R(g,12,4,2,11,'#d8d0c0');});   /* 白色牧場柵欄 */
+  defTile('Ω',{solid:1,fr:4},(g,r,f)=>{R(g,0,0,16,16,'#3f86c8');R(g,(f*4)%16,4,6,1,'#8ac8f0');R(g,(f*4+8)%16,11,5,1,'#8ac8f0');if(f%2)R(g,(f*5)%13+1,(f*3)%12+2,1,1,'#ffffff');});   /* 噴水池 */
+}
+{const _bt=buildTiles;buildTiles=function(){_bt();buildTiles3();};}
+
+Object.assign(MON_DRAW,{
+  gator(fr,t){const c=mkC(44,22),g=c.getContext('2d'),b=t||'#4a6a3a',d=shade(b,-0.35);const s=fr?1:0;g.fillStyle=b;g.beginPath();g.moveTo(0,12);g.lineTo(12,8);g.lineTo(12,16);g.fill();
+    ell(g,20,13,11,5,b);for(let x=12;x<30;x+=4)R(g,x,7,2,2,d);g.fillStyle=b;g.beginPath();g.moveTo(28,10);g.lineTo(44,11-s*2);g.lineTo(44,13);g.lineTo(28,16);g.fill();R(g,32,12,12,1,d);for(let x=33;x<43;x+=3)R(g,x,12-s,1,2,'#f0f0e0');R(g,30,9,2,2,'#ffe04a');R(g,14,17,3,4,d);R(g,24,17,3,4-s,d);return c;},
+  bird(fr,t){const c=mkC(36,26),g=c.getContext('2d'),b=t||'#8a6a4a',d=shade(b,-0.35);const w=fr?6:0;g.fillStyle=d;g.beginPath();g.moveTo(16,12);g.lineTo(2,4+w);g.lineTo(8,16);g.fill();g.beginPath();g.moveTo(20,12);g.lineTo(34,4+w);g.lineTo(28,16);g.fill();
+    ell(g,18,14,7,6,b);ell(g,25,10,4,4,b);g.fillStyle='#e8a83a';g.beginPath();g.moveTo(28,10);g.lineTo(33,11);g.lineTo(28,12);g.fill();R(g,25,9,2,2,'#e83a2a');g.fillStyle=d;g.beginPath();g.moveTo(11,15);g.lineTo(4,22);g.lineTo(13,19);g.fill();return c;},
+  wisp(fr,t){const c=mkC(26,30),g=c.getContext('2d');const s=fr?2:0;g.globalAlpha=0.85;g.fillStyle='#b8b8c0';g.beginPath();g.moveTo(13,2+s);g.quadraticCurveTo(25,10,20,22);g.quadraticCurveTo(13,30,6,22);g.quadraticCurveTo(1,10,13,2+s);g.fill();g.globalAlpha=1;
+    R(g,8,12+s,3,4,'#2a2a3a');R(g,15,12+s,3,4,'#2a2a3a');ell(g,13,20+s,2,2,'#2a2a3a');ell(g,13,8+s,3,2,'#e8e8f0');return c;},
+  orb(fr,t){const c=mkC(26,26),g=c.getContext('2d');ell(g,13,13,11,11,'#2a4a8a');ell(g,13,13,8,8,'#5ac0ff');ell(g,11,10,3,2,'#e0f8ff');g.strokeStyle='#e0f8ff';g.lineWidth=1;for(let k=0;k<4;k++){const an=k*1.57+fr*0.6;g.beginPath();g.moveTo(13+Math.cos(an)*8,13+Math.sin(an)*8);g.lineTo(13+Math.cos(an+0.3)*13,13+Math.sin(an+0.3)*13);g.stroke();}return c;},
+  scorp(fr,t){const c=mkC(40,28),g=c.getContext('2d'),b=t||'#8a5a2a',d=shade(b,-0.35);const s=fr?1:0;for(let k=0;k<3;k++){R(g,10+k*6,18,2,7-(k+s)%2,d);R(g,13+k*6,18,2,7-(k+s+1)%2,d);}
+    ell(g,20,15,11,6,b);for(let x=12;x<30;x+=4)R(g,x,11,2,2,d);g.strokeStyle=b;g.lineWidth=4;g.beginPath();g.moveTo(10,14);g.quadraticCurveTo(0,4,10,2+s);g.stroke();R(g,9,0+s,4,4,'#c83a2a');
+    ell(g,33,13,4,3,b);ell(g,37,9,3,3,b);ell(g,37,18,3,3,b);R(g,30,12,2,2,'#2a1a1a');return c;},
+  devourer(fr,t){const c=mkC(56,52),g=c.getContext('2d');const s=fr?2:0;for(let k=0;k<5;k++){ell(g,10+k*4,46-k*7,11-k,7,k%2?'#6a6a66':'#7a7a76');}
+    ell(g,32,18,20,16,'#7a7a76');ell(g,34,20+s,15,11+s,'#2a0a0a');for(let k=0;k<8;k++){const an=k/8*6.28;R(g,34+Math.cos(an)*13,20+s+Math.sin(an)*9,2,3,'#f0f0e0');}R(g,22,8,3,3,'#e8402a');R(g,40,6,3,3,'#e8402a');ell(g,34,22+s,6,4,'#8a2a2a');return c;},
+});
+{const _oi=objImg;objImg=function(kind,a){const key=kind+(a||'');if(OBJC[key])return OBJC[key];
+  if(!['node','star','throne','cage2','telescope','cow','balloonO','flag','fishspot','hay'].includes(kind))return _oi(kind,a);const c=mkC(16,16),g=c.getContext('2d');
+  if(kind==='node'){R(g,3,4,10,11,'#2a3446');R(g,4,5,8,9,'#3a4a5e');ell(g,8,9,3,3,a?'#ffe04a':'#3a3a4a');if(a)ell(g,8,9,1.5,1.5,'#fff');R(g,7,1,2,4,'#6a7a8a');}
+  else if(kind==='star'){R(g,1,1,14,14,'#2a3446');g.fillStyle=a?'#ffe880':'#5a6a8a';g.beginPath();for(let k=0;k<5;k++){const an=-Math.PI/2+k*Math.PI*0.8;g.lineTo(8+Math.cos(an)*6,8+Math.sin(an)*6);}g.fill();}
+  else if(kind==='throne'){R(g,2,1,12,15,'#a8803a');R(g,3,2,10,6,'#c83a3a');R(g,3,9,10,4,'#c83a3a');R(g,6,0,4,2,'#f0c040');}
+  else if(kind==='cage2'){for(let x=1;x<16;x+=3)R(g,x,2,1,14,'#c8a040');R(g,0,1,16,2,'#a8803a');R(g,0,14,16,2,'#a8803a');ell(g,8,1,6,2,'#c8a040');}
+  else if(kind==='telescope'){R(g,7,9,2,7,'#5a4a3a');R(g,4,14,8,2,'#3a3a3a');g.save();g.translate(8,8);g.rotate(-0.6);R(g,-7,-2,14,4,'#c8a040');R(g,5,-3,3,6,'#8a6a2a');g.restore();}
+  else if(kind==='cow'){R(g,2,6,12,6,'#f0f0f0');R(g,4,7,3,3,'#2a2a2a');R(g,9,9,3,2,'#2a2a2a');R(g,12,4,4,5,'#f0f0f0');R(g,14,6,2,2,'#e8a0a0');R(g,3,12,2,3,'#d0d0d0');R(g,10,12,2,3,'#d0d0d0');}
+  else if(kind==='flag'){R(g,3,1,1,15,'#6a4a2a');R(g,4,1,10,6,'#e8c040');R(g,5,3,8,2,'#c83a3a');}
+  else if(kind==='fishspot'){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1;g.beginPath();g.ellipse(8,9,5,2,0,0,7);g.stroke();g.beginPath();g.ellipse(8,9,2.5,1,0,0,7);g.stroke();}
+  else if(kind==='hay'){ell(g,8,11,7,5,'#d8b860');ell(g,8,9,6,4,'#e8d080');R(g,3,9,10,1,'#b89840');}
+  return OBJC[key]=c;};}
+{const _bi=bldImg;bldImg=function(kind,lv){if(!['power','telegraph','observatory','balloon','print'].includes(kind))return _bi(kind,lv);const key='b'+kind+lv;if(OBJC[key])return OBJC[key];let c,g;
+  if(kind==='power'){c=mkC(48,44);g=c.getContext('2d');R(g,4,16,40,26,'#8a8a96');R(g,4,16,40,3,'#6a6a76');R(g,8,24,10,8,'#2a3a5a');R(g,28,24,10,8,'#2a3a5a');R(g,36,2,6,16,'#5a5a66');for(let k=0;k<3;k++){g.strokeStyle='#ffe04a';g.lineWidth=2;g.beginPath();g.moveTo(20+k*4,4);g.lineTo(23+k*4,10);g.lineTo(19+k*4,12);g.lineTo(22+k*4,18);g.stroke();}R(g,20,32,8,10,'#3a3a46');}
+  else if(kind==='telegraph'){c=mkC(32,48);g=c.getContext('2d');R(g,14,4,4,44,'#6a4a2a');R(g,4,8,24,3,'#6a4a2a');R(g,6,6,3,3,'#e8e8f0');R(g,23,6,3,3,'#e8e8f0');g.strokeStyle='#2a2a2a';g.beginPath();g.moveTo(0,10);g.lineTo(32,10);g.stroke();R(g,2,34,14,14,'#8a6a4a');R(g,4,36,10,6,'#c8d8e8');}
+  else if(kind==='observatory'){c=mkC(40,48);g=c.getContext('2d');R(g,6,24,28,24,'#d8d0c0');R(g,6,24,28,2,'#a8a090');ell(g,20,24,15,14,'#9aa8c0');g.fillStyle='#5a6a8a';g.fillRect(18,10,4,14);R(g,16,36,8,12,'#5a4a3a');g.save();g.translate(20,14);g.rotate(-0.7);R(g,-2,-12,5,14,'#c8a040');g.restore();}
+  else if(kind==='balloon'){c=mkC(36,56);g=c.getContext('2d');ell(g,18,16,15,16,'#e85a3a');for(let k=0;k<5;k++)R(g,6+k*6,4,2,26,k%2?'#f0c040':'#e85a3a');ell(g,18,16,15,16,'rgba(0,0,0,0)');g.strokeStyle='#5a3a2a';g.beginPath();g.moveTo(8,28);g.lineTo(13,42);g.moveTo(28,28);g.lineTo(23,42);g.stroke();R(g,12,42,12,9,'#8a5a2a');R(g,10,52,16,4,'rgba(0,0,0,.25)');}
+  else if(kind==='print'){c=mkC(48,44);g=c.getContext('2d');R(g,4,18,40,24,'#a8503a');for(let y=20;y<42;y+=4)R(g,4,y,40,1,'#7a3a2a');g.fillStyle='#4a4a56';g.beginPath();g.moveTo(0,20);g.lineTo(24,6);g.lineTo(48,20);g.fill();R(g,8,26,10,8,'#e8e0c0');R(g,30,26,10,8,'#e8e0c0');R(g,19,30,10,12,'#5a3a20');R(g,16,8,16,8,'#e8e0c0');R(g,18,10,12,1,'#2a2a2a');R(g,18,13,9,1,'#2a2a2a');}
+  return OBJC[key]=c;};}
+
+/* ======== story3.js ======== */
+/* ==== 第 3 階段劇情：第 4 章「金穗城的收穫祭」、第 5 章「灰化荒原」＋競技場、釣魚、印刷機、魔女心事（全部原創） ==== */
+Object.assign(BGMID,{capital:'MB-03',palace:'MB-02',sewer:'MB-04',waste:'MB-07',obs:'MB-10',ruins:'MB-06'});
+
+/* ---------------- 大地圖：新地點 ---------------- */
+{const cap=WORLD.find(w=>w.k==='cap');Object.assign(cap,{n:'金穗城',e:'🏰',lock:null,open:()=>!!S.f.s_ch4,go:()=>tele('capital',19,30,3),here:['capital','estate','palace','greenhouse','sewer1','sewer2','arena']});}
+WORLD.push({k:'waste',n:'灰化荒原',e:'🌫️',x:64,y:66,go:()=>tele('waste1',1,14,2),open:()=>!!S.f.s_ch5,here:['waste1','ghostv']},
+  {k:'obs',n:'古代天文台',e:'🔭',x:74,y:60,go:()=>tele('obs',1,9,2),open:()=>!!S.wv.obs,here:['obs','ruins1','ruins2']});
+{const _wc=worldCanvas;WMC=null;worldCanvas=function(){if(WMC)return WMC;const c=_wc(),g=c.getContext('2d');if(S.f.s_ch5){g.fillStyle='rgba(122,122,118,.9)';g.beginPath();g.ellipse(212,146,40,22,0,0,7);g.fill();g.fillStyle='#6a6a66';for(let i=0;i<10;i++)g.fillRect(180+i*7,140+(i%3)*5,2,6);}return c;};}
+
+/* ---------------- 主線目標、任務 ---------------- */
+{const _mg=mainGoal;mainGoal=function(){const f=S.f;if(!f.ch3_end)return _mg();
+  if(!f.s_ch4)return '回霧鹽灣（父親寄信來了）';
+  if(!f.s_c4_estate)return '打開大地圖去金穗城，到城西的霧港伯爵府見父親';
+  if(!f.s_c4_ball)return '舞會在晚上。逛完城裡（商店、競技場、白薔薇商會……）就回伯爵府找父親出發';
+  if(!f.s_c4_sui)return '溜出舞會，從大廳東邊的門去王宮溫室';
+  if(!f.beat_boss_twins)return '從溫室的排水口逃進地下水道，離開王都';
+  if(!f.ch4_end)return '回霧鹽灣';
+  if(!f.s_ch5)return '回霧鹽灣看看（好像有難民來了）';
+  if(!f.s_c5_ghost)return '打開大地圖去灰化荒原，到北邊消失的村莊看看';
+  if(!f.s_c5_nova)return '往荒原東邊走，找古代天文台';
+  if(!f.beat_boss_colossus)return '跟諾瓦進天文台下面的星脈遺跡（電路機關要諾瓦在隊伍裡）';
+  if(!f.ch5_end)return '到遺跡最深處的星脈之核';
+  return '第 5 章完成！第 6 章製作中。可以蓋發電所、熱氣球、做支線、練功。';};}
+{const _ql=questList;questList=function(){const f=S.f,q=S.q,L=_ql().filter(x=>!(x.name==='茵格的妹妹'&&f.q_sister_done));
+  if(f.q_sister2&&!f.q_sister_done){const i=L.findIndex(x=>x.name==='茵格的妹妹');const it={name:'茵格的妹妹',done:false,desc:'白薔薇商會說：茵莉被城南的孤兒院收留了（帶茵格一起去）'};if(i>=0)L[i]=it;else L.push(it);}
+  if(f.q_sister_done)L.push({name:'茵格的妹妹',done:true,desc:'在金穗城的孤兒院找到茵莉了'});
+  if(f.q_print)L.push({name:'失落的印刷機零件',done:!!f.press_ok,desc:f.press_ok?'零件收齊了：可以在霧鹽灣蓋印刷所':`收集 ${S.bag.part||0}/6 個零件（霧鹽灣、松針村、鐵脊鎮、金穗城、地下水道、灰化荒原），交給老書匠`});
+  if(q.arena)L.push({name:'王都地下競技場',done:q.arena>=8,desc:q.arena>=8?'拿到冠軍腰帶了！還可以再挑戰冠軍':`目前第 ${q.arena}/8 戰`});
+  if(f.rod)L.push({name:'釣魚',done:false,desc:`已經釣到 ${q.fish||0} 條魚（拿著釣竿面向海調查）`});
+  return L;};}
+
+/* ---------------- 共用：蓋好建築記旗標、天文台、熱氣球 ---------------- */
+{const _b=build;build=function(k){const r=_b(k);S.f['b_'+k]=1;return r;};}
+{const _ob=onBuild;onBuild=function(k){const f=S.f;
+  const msg={crop:['🌾 輪作田開墾好了！','穗穗','土地說它好舒服……麥子、豆子、牧草輪流睡覺，大家都不會累了！'],pasture:['🐄 牧場蓋好了！','穗穗','牛牛說牠叫「布丁」！……咦，凱爾哥哥為什麼在笑？'],
+    power:['⚡ 發電所開始運轉！','諾瓦','線圈轉起來了。……今天晚上，霧鹽灣會是全大陸最亮的地方。'],telegraph:['📡 電報站接通了！','諾瓦','滴、滴答——金穗城的訂單一瞬間就到了。這比信鴿快一萬倍。'],
+    observatory:['🔭 天文台蓋好了！','諾瓦','從這裡看得到整個大陸的星脈流動。新的地圖還有幾個寶箱，我會告訴你。'],balloon:['🎈 熱氣球完成了！','穗穗','好、好高！小波說他的風箏也想飛這麼高！'],print:['📚 印刷所開張了！','老賀','少爺，書店的書架已經擺滿了。村裡的孩子們都搶著來看書呢。']}[k];
+  if(msg&&!f['s_'+k+'b']){f['s_'+k+'b']=1;if(k==='power'||k==='print'||k==='pasture')S.dom.mood=Math.min(100,S.dom.mood+10);run(async()=>{await wait(0.3);await nar(msg[0]);await say(msg[1],msg[2],'h');
+    if(k==='balloon')tip('🎈 現在選單「設定 → 打開大地圖」在任何地方都能用',7);if(k==='observatory')tip('🔭 進到新地圖時會告訴你還有幾個寶箱',6);if(k==='print')tip('📚 印刷所旁邊的書店賣「技能書」（永久提升能力）',6);});return true;}
+  return _ob(k);};}
+{const _lm=loadMap;loadMap=function(id,x,y,dir,o){_lm(id,x,y,dir,o);if(S&&S.dom&&S.dom.b.observatory&&G.map){const n=G.map.objs.filter(o=>o.img==='chest'&&!o.state).length;G.map.objs.forEach(o=>{if(o.img==='chest'&&!o.state)o.glow=30;});if(n&&!(o&&o.quiet))tip(`🔭 這裡還有 ${n} 個寶箱`,3);}};}
+
+/* ---------------- 霧鹽灣：新建築、釣魚、劇情開場 ---------------- */
+{const _m=MAPS.bay.mod;MAPS.bay.mod=m=>{_m(m);const f=S.f,b=S.dom.b;const plot=(x0,y0,x1,y1,ch)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)m.t[y][x]=ch||'p';};
+  if(f.t_rotation){plot(9,23,13,25,b.crop?'Z':'p');if(b.pasture){plot(1,22,5,25,'.');plot(1,22,5,22,'0');plot(1,25,5,25,'0');}else plot(1,22,3,23);}
+  if(f.t_power){plot(29,14,31,15);plot(2,15,4,16);}if(f.t_telegraph)plot(37,14,38,15);if(f.t_balloon)plot(14,22,16,23);if(f.press_ok)plot(22,19,24,20);};}
+{const _o=MAPS.bay.objs;MAPS.bay.objs=()=>{const L=_o(),b=S.dom.b,f=S.f;
+  if(b.pasture)L.push({x:2,y:23,img:'cow'},{x:4,y:24,img:'cow'},{x:3,y:24,img:'hay'});
+  if(b.power)L.push({id:'power',x:29,y:15,w:3,h:2,bld:'power',act:async()=>{await say('諾瓦','發電所運轉正常。……別碰那條線，會麻。','n');}});
+  if(b.observatory)L.push({id:'obsb',x:2,y:16,w:3,h:2,bld:'observatory',act:async()=>{await nar('霧鹽灣的天文台。諾瓦每天晚上都在這裡寫觀測紀錄。');}});
+  if(b.telegraph)L.push({id:'tele',x:37,y:15,w:2,h:2,bld:'telegraph',act:async()=>{await nar('電報站。滴滴答答的聲音沒停過。');}});
+  if(b.balloon)L.push({id:'balloon',x:14,y:23,w:3,h:2,bld:'balloon',act:async()=>{const i=await ask('','坐熱氣球飛到別的地方嗎？',['飛！','不要']);if(i===0)await openWorld();}});
+  if(b.print)L.push({id:'print',x:22,y:20,w:3,h:2,bld:'print',act:async()=>{await say('老賀','少爺，要看看書店的書嗎？','h');openShop('books');}});
+  return L;};}
+{const _l=MAPS.bay.look;MAPS.bay.look=(x,y,t)=>t==='~'&&has('rod')?fishGame:_l(x,y,t);}
+{const _l=MAPS.pier.look;MAPS.pier.look=(x,y,t)=>t==='~'&&has('rod')?fishGame:_l?_l(x,y,t):null;}
+{const _o=MAPS.pier.objs;MAPS.pier.objs=()=>{const L=_o();const fi=L.find(o=>o.id==='fisher2');if(fi&&S.f.ch3_end){fi.act=fisherTalk;}if(S.f.q_print)L.push(chest('pp1',24,7,[['part',1]]));if(has('rod'))L.push({x:6,y:14,img:'fishspot',solid:0},{x:17,y:12,img:'fishspot',solid:0});return L;};}
+{const _e=MAPS.bay.enter;MAPS.bay.enter=m=>{const f=S.f;if(f.ch3_end&&!f.s_ch4){run(ch4Intro);return;}if(f.ch4_end&&!f.s_ch5){run(ch5Intro);return;}_e(m);};}
+async function fisherTalk(){if(!has('rod')){await say('漁夫','燈塔亮了以後，魚群又回來了！領主大人，這根釣竿送您——面向大海調查就能釣魚。','h');give('rod',1);S.f.rod=1;se('item');await nar('得到 {y}釣竿{/}');tip('🎣 拿著釣竿面向海調查就能釣魚（碼頭最好釣）',6);return;}
+  await say('漁夫',`釣到 ${S.q.fish||0} 條了？大魚要等浮標在綠色那一格才拉！`,'h');}
+/* 釣魚小遊戲：浮標在綠色的地方按「拉！」，連中 3 次就釣上來 */
+function fishGame(){return new Promise(res=>{const r=Math.random(),fish=r<0.05?'starfish':r<0.2?'tuna':r<0.5?'snapper':'sardine';const lvl={sardine:0,snapper:1,tuna:2,starfish:3}[fish];
+  let hits=0,pos=0,dir=1,sp=0.012+lvl*0.004,zone=[0,0],done=false;const newZone=()=>{const w=0.24-lvl*0.04-hits*0.02;const s=Math.random()*(1-w);zone=[s,s+w];};newZone();se('splash');
+  panOpen(`<h3>🎣 釣魚<button class="x" data-cancel>✕</button></h3><p id="fgMsg">有魚上鉤了！浮標在<b style="color:#7ef09a">綠色</b>的地方按「拉！」（要連中 3 次）</p>
+    <div id="fgBar" style="position:relative;height:34px;border-radius:10px;background:#1a3a5a;overflow:hidden;margin:10px 0"><div id="fgZone" style="position:absolute;top:0;bottom:0;background:rgba(90,220,110,.75)"></div><div id="fgMark" style="position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#ffd45a;border-radius:3px;box-shadow:0 0 6px #000"></div></div>
+    <div style="display:flex;gap:6px;justify-content:center;margin-bottom:6px" id="fgHits"></div><button class="bb" id="fgPull" style="font-size:20px;padding:14px">拉！</button>`,()=>{done=true;clearInterval(tm);res();});
+  const zEl=$('fgZone'),mEl=$('fgMark'),hEl=$('fgHits');const drawZ=()=>{zEl.style.left=zone[0]*100+'%';zEl.style.width=(zone[1]-zone[0])*100+'%';hEl.innerHTML=[0,1,2].map(i=>`<span style="font-size:22px">${i<hits?'🐟':'○'}</span>`).join('');};drawZ();
+  const tm=setInterval(()=>{if(done)return;pos+=dir*sp;if(pos>1){pos=1;dir=-1;}if(pos<0){pos=0;dir=1;}mEl.style.left=pos*100+'%';},16);
+  $('fgPull').classList.add('sel');
+  $('fgPull').onclick=async()=>{if(done)return;if(pos>=zone[0]&&pos<=zone[1]){hits++;se('ok');sp*=1.15;if(hits>=3){done=true;clearInterval(tm);give(fish,1);S.q.fish=(S.q.fish||0)+1;se('item');$('fgMsg').innerHTML=`🎉 釣到了 <b style="color:#ffd45a">${IT[fish].name}</b>！`;$('fgPull').textContent='好耶';$('fgPull').onclick=()=>panClose();return;}newZone();drawZ();}
+    else{done=true;clearInterval(tm);se('cancel');$('fgMsg').textContent='啊……魚跑掉了。';$('fgPull').textContent='再試一次就好';$('fgPull').onclick=()=>panClose();}};});}
+
+/* ---------------- 第 4 章：金穗城 ---------------- */
+async function ch4Intro(){const p=P_();bgm('manor');const he=addObj(NPC('heC',p.x+1,p.y,'he',null,{dir:1}));
+  await say('老賀','少爺，伯爵大人的信……收穫祭要您回金穗城，還要參加王宮的舞會。','s');
+  await say('凱爾','（父親把被流放的兒子叫回去……多半不是好事。）','t');
+  await say('老賀','塞德里克少爺也會在。老奴擔心……','s');
+  const mi=addObj(NPC('micoC',p.x-1,p.y,'mico',null,{dir:2}));
+  await say('米可','收穫祭？那正好！我在王都擺個攤，賣霧鹽灣的雪鹽跟鐵製農具——讓那些貴族看看什麼叫好東西！','h');
+  await say('茵格','金穗城……茵莉在那裡。','a');
+  await say('凱爾','好，大家一起去。順便——讓王都看看現在的霧鹽灣。','h');
+  delObj('heC');delObj('micoC');S.f.s_ch4=1;S.wv.cap=1;S.chap='第 4 章';give('invite',1);
+  await card('第 4 章','金穗城的收穫祭');tip('🗺️ 大地圖：金穗城開放了',5);autoSave();}
+function cityHouse(g,x0,y0,x1,roof,wall,doorX,h,door){fill(g,x0,y0,x1,y0+1,roof);fill(g,x0,y0+2,x1,y0+1+(h||2),wall);put(g,doorX,y0+1+(h||2),door||'d');}
+MAPS.capital={name:'金穗城',world:1,bgm:'capital',
+  tiles:(()=>{const g=grid(40,32,'h');fill(g,0,0,39,0,'#');fill(g,0,0,0,31,'#');fill(g,39,0,39,31,'#');fill(g,0,31,39,31,'#');fill(g,19,31,20,31,'h');
+    fill(g,12,1,27,2,'q');fill(g,12,3,27,5,'#');put(g,19,5,'D');put(g,20,5,'D');fill(g,18,14,21,17,'Ω');
+    cityHouse(g,3,8,11,'r','K',7,3,'D');cityHouse(g,28,8,36,'q','H',32);cityHouse(g,3,23,10,'r','H',6);cityHouse(g,28,23,36,'Y','K',32,3,'D');cityHouse(g,14,23,18,'Y','1',16,2,'3');
+    [6,9,12].forEach(x=>put(g,x,20,'n'));put(g,27,20,'n');scatter(g,1,6,38,30,'"',0.02,61,['h']);[[2,16],[37,16],[2,29],[37,29],[13,10],[26,10]].forEach(([x,y])=>put(g,x,y,'T'));return rows(g);})(),
+  exits:[{x:19,y:31,w:2,world:true},{x:19,y:5,w:2,block:1,who:'衛兵',msg:'王宮的舞會今晚才開始，只有受邀的貴族才能進去！'},{x:7,y:12,to:'estate',tx:7,ty:8,dir:3},{x:32,y:27,to:'arena',tx:9,ty:12,dir:3}],
+  look:(x,y,t)=>{if(t==='Ω')return async()=>{await nar('王都的大噴水池。池底有好多許願的硬幣。');};if(t==='d'||t==='3')return async()=>{await nar('門關著。');};return null;},
+  objs:()=>{const f=S.f,L=[];
+    L.push(NPC('capShop',9,19,'noble',async()=>{await say('貴族|商店街老闆','王都的貨，全大陸最好！只是價錢……也是全大陸最貴的。','h');openShop('cap');},{fixed:1,dir:0}));
+    L.push(NPC('capShop2',6,19,'lady',async()=>{await say('貴族|雜貨攤','收穫祭特價喔～','h');openShop('cap');},{fixed:1,dir:0}));
+    L.push(NPC('micoS',27,19,'mico',async()=>{await say('米可',f.ch4_end?'王都的訂單排到明年了！領主大人，霧鹽灣發財了！':'雪鹽、鐵鍬、鐵犁——貴族們一開始還笑我們是鄉下貨，結果一摸就搶著買！','h');},{fixed:1,dir:0}));
+    L.push(NPC('rosem',32,12,'noble',roseTalk,{dir:0}));
+    L.push(NPC('nun',7,27,'nun',nunTalk,{dir:0}));if(f.q_sister2||f.q_sister_done)L.push(NPC('inli',8,27,'inli',async()=>{await say('茵莉',f.q_sister_done?'姊姊說，等我長大就教我打鐵！':'……妳是誰？','h');},{dir:0}));
+    L.push(NPC('printer',17,27,'printer',printerTalk,{dir:0}));
+    L.push(NPC('cv1',22,22,'lady',async()=>{await say('貴族',pick(['聽說霧港家的二少爺回來了？那個被流放的廢物？','今年的收穫祭，霧鹽灣的攤子最熱鬧呢。','教會的審判長大人也來了……感覺好可怕。']),'n');},{wander:2}));
+    L.push(NPC('cv2',12,15,'noble',async()=>{await say('貴族','你知道嗎？王宮溫室裡的花，連冬天都會開。據說是「聖燈的奇蹟」。','n');},{wander:2}));
+    L.push({id:'statue',x:19,y:15,img:'lamp',state:1,glow:0,solid:1,act:async()=>{await nar('噴水池中央的雕像：一個舉著燈的女神。底座寫著「聖燈普照」。');}},{x:14,y:6,img:'flag'},{x:25,y:6,img:'flag'},sign(21,29,'金穗城　↑ 王宮　← 霧港伯爵府　→ 白薔薇商會　↘ 地下競技場'),savePt(23,29));
+    if(f.q_print)L.push(chest('pp4',37,30,[['part',1]]));
+    return L;},
+  enter:()=>{if(!S.f.s_c4_city){S.f.s_c4_city=1;run(async()=>{bgm('capital');await nar('金穗城。收穫祭的彩旗掛滿了街道，到處都是麵包和烤肉的香味。');
+    await say('汐音','好多人……','o');await say('洛克','這是我第一次不穿鎧甲走在王都的街上。……感覺好奇怪。','n');
+    await say('凱爾','先去城西的霧港伯爵府。父親在等。','n');});}}};
+MAPS.estate={name:'霧港伯爵府',bgm:'palace',
+  tiles:(()=>{const g=grid(16,10,'I');fill(g,1,1,14,8,'f');fill(g,5,3,10,8,'k');put(g,7,2,'t');put(g,8,2,'t');fill(g,1,1,3,1,'B');fill(g,12,1,14,1,'B');put(g,7,9,'D');return rows(g);})(),
+  exits:[{x:7,y:9,to:'capital',tx:7,ty:13,dir:0}],
+  objs:()=>{const f=S.f,L=[NPC('father',7,1,'father',fatherTalk,{dir:0,fixed:1})];if(!f.ch4_end)L.push(NPC('cedric',11,4,'cedric',async()=>{await say('塞德里克',f.s_c4_ball?'……哼。':'今晚的舞會，你最好別丟霧港家的臉——雖然你本來就是霧港家最大的笑話。','h');},{dir:1}));return L;}};
+async function fatherTalk(){const f=S.f;
+  if(!f.s_c4_estate){await say('伯爵','……你來了。','n');await say('凱爾','父親。','n');
+    await say('伯爵','聽說霧鹽灣最近很熱鬧。鹽、燈塔、鐵……還有一些不好的傳聞。','n');
+    await say('塞德里克','父親，傳聞說他身邊養著魔女呢。哈，被流放的廢物，竟然想學人當英雄。','h');
+    await say('伯爵','塞德里克。','a');await say('伯爵','凱爾，今晚的舞會，你代表霧鹽灣向陛下獻上貢品。別讓我失望。','n');
+    await say('凱爾','（父親的眼神……不像在生氣，比較像在試探。）','t');
+    await say('伯爵','天黑之前回來，跟我一起進宮。','n');f.s_c4_estate=1;tip('🏙️ 舞會前可以在城裡逛：商店街、白薔薇商會、孤兒院、地下競技場、老書匠',7);autoSave();return;}
+  if(!f.s_c4_ball){const i=await ask('伯爵','準備好了嗎？舞會一開始就不能回頭了。',['出發（進宮參加舞會）','還要再逛一下']);if(i===0)await ballScene();return;}
+  if(f.ch4_end){await say('伯爵','……你在舞會上那一手，陛下到現在還在談。凱爾，你長大了。','h');return;}
+  await say('伯爵','……','n');}
+MAPS.palace={name:'王宮・舞會大廳',bgm:'palace',
+  tiles:(()=>{const g=grid(24,16,'I');fill(g,1,1,22,14,'l');fill(g,10,2,13,14,'k');put(g,23,8,'D');fill(g,11,15,12,15,'D');return rows(g);})(),
+  exits:[{x:23,y:8,to:'greenhouse',tx:1,ty:6,dir:2},{x:11,y:15,w:2,block:1,who:'汐音',msg:'（小聲）凱爾，東邊……溫室那邊，有人在哭……'}],
+  objs:()=>{const L=[{x:11,y:1,img:'throne'},{x:12,y:1,img:'throne'}];if(!S.f.s_c4_sui)L.push(NPC('king',11,2,'king',async()=>{await say('國王','霧港的二兒子，你的鹽，朕很喜歡。','h');},{dir:0,fixed:1}),NPC('greyP',17,5,'grey',async()=>{await say('葛雷芬','……','n');},{dir:1}),NPC('cedP',7,5,'cedric',null,{dir:2}),NPC('fatherP',7,7,'father',null,{dir:2}),
+    NPC('nb1',4,10,'noble',null,{dir:2}),NPC('nb2',19,10,'lady',null,{dir:1}),NPC('nb3',16,12,'noble',null,{dir:1}),NPC('rgP',22,7,'rguard',null,{dir:1}));return L;}};
+async function ballScene(){await fadeTo(1,0.6);S.f.s_c4_ball=1;loadMap('palace',11,12,3,{noEnter:1});await wait(0.3);await fadeTo(0,0.8);bgm('palace');
+  await nar('王宮的舞會大廳。水晶燈下，貴族們的禮服閃閃發亮——每個人都在偷偷打量被流放回來的霧港二少爺。');
+  await say('國王','各地領主，獻上今年的貢品吧。','n');
+  await say('塞德里克','陛下，在下替弟弟先獻上霧鹽灣的貢品——','h');await nar('塞德里克打開一個木箱。裡面是一箱灰撲撲的沙土。');
+  await say('塞德里克','哎呀，霧鹽灣就只產得出這種東西嗎？真是丟盡霧港家的臉。','h');await nar('大廳裡響起一陣竊笑。');
+  await say('凱爾','哥哥，你拿錯箱子了。','n');await say('凱爾','洛克。','n');
+  await nar('洛克抱著另一個箱子走上前。箱蓋一開——雪白的鹽在水晶燈下閃得像鑽石，旁邊還擺著一把黑亮的鐵犁。');
+  await say('凱爾','（米可昨天就看到塞德里克的僕人偷偷摸摸地換箱子。換回來不難。）','t');
+  await say('國王','這、這鹽……比宮廷用的還要白！這把犁是……整把都是鐵打的？','o');
+  await say('凱爾','是的，陛下。霧鹽灣的雪鹽、鐵脊山的鋼。用這把犁，一個農夫能耕兩倍的地。','n');
+  await say('國王','好！好！霧鹽灣的貢品，今年第一！','h');await say('塞德里克','……！','o');await say('伯爵','……','h');
+  await say('凱爾','（打臉成功。哥哥的臉色，比那箱沙還灰。）','t');
+  const gr=obj('greyP');await walk(gr,'LLLL',3);
+  await say('葛雷芬','霧港凱爾。我是聖燈教會的審判長，葛雷芬。','n');
+  await say('葛雷芬','燈塔的執事、黑松林的督戰官、鐵脊山的魔像……這半年教會的麻煩，每一件都跟你有關。','n');
+  await say('凱爾','只是巧合。','n');
+  await say('葛雷芬','我不相信巧合。……我會親自去霧鹽灣看看。在那之前，請保重。','n');
+  await walk(gr,'RRRR',3);
+  await say('汐音','（小聲）凱爾……東邊，溫室那邊，有人在哭。是……跟我一樣的人。','s');
+  await say('凱爾','（舞會正熱鬧，現在溜出去沒人注意。）','t');tip('🌿 從大廳東邊的門去溫室',5);autoSave();}
+MAPS.greenhouse={name:'王宮溫室',bgm:'calm',
+  tiles:(()=>{const g=grid(18,12,'I');fill(g,1,1,16,10,'.');scatter(g,1,1,16,10,'"',0.25,71,['.']);scatter(g,2,1,15,9,'V',0.12,72,['.','"']);fill(g,1,5,16,7,':');fill(g,8,2,10,9,':');put(g,9,10,'y');fill(g,0,6,0,6,'D');return rows(g);})(),
+  exits:[{x:0,y:6,to:'palace',tx:22,ty:8,dir:1,cond:()=>!S.f.s_c4_sui},{x:0,y:6,block:1,who:'凱爾',msg:'（衛兵往這邊來了！不能回大廳——走排水口！）',cond:()=>!!S.f.s_c4_sui},{x:9,y:10,to:'sewer1',tx:2,ty:2,dir:0,cond:()=>!!S.f.s_c4_sui}],
+  objs:()=>{const L=[];if(!S.f.s_c4_sui)L.push(NPC('suiC',9,3,'sui',suiScene,{dir:0}),{id:'cage',x:9,y:3,img:'cage2',solid:0,zb:2,act:suiScene});return L;},
+  enter:()=>{if(!S.f.s_c4_sui)run(async()=>{await nar('溫室裡的花全都開著——冬天的花、夏天的花、明明不該同時開的花。中間有一個金色的鳥籠，裡面坐著一個綠頭髮的小女孩。');});}};
+async function suiScene(){const f=S.f;if(f.s_c4_sui)return;
+  await say('穗穗|？？？','……你們是誰？是來帶穗穗去見「大人」的嗎？','s');
+  await say('汐音','不是的。我叫汐音，我也有印記。','n');await nar('汐音捲起袖子。小女孩眼睛一亮，把手貼到籠子上——她的手背上，有一個嫩綠色的葉子形印記。');
+  await say('穗穗','穗穗也有！……穗穗被關在這裡好久了。國王說，只要穗穗讓花一直開，就不會把穗穗交給教會。','s');
+  await say('穗穗','可是花好累。土地也好累。它們一直在哭……穗穗聽得到。','s');
+  await say('凱爾','穗穗，要不要跟我們走？我那裡有很大的田，還有海，還有好多動物。','h');
+  await say('穗穗','……動物？有牛牛嗎？','o');await say('凱爾','……會有的。','h');
+  await say('穗穗','那穗穗跟你走！藤蔓藤蔓，幫穗穗開門——','h');se('heal');flash(0.25);await nar('籠子邊的藤蔓忽然長了起來，輕輕一拉，金色的籠門就開了。');
+  delObj('suiC');delObj('cage');join('sui');f.s_c4_sui=1;f.s_c4_escape=1;
+  const act=activeParty();if(!act.some(m=>m.id==='sui')){const out=act.filter(m=>m.id!=='kael'&&m.id!=='shion').pop()||act.filter(m=>m.id!=='kael').pop();if(out)out.bench=1;}
+  await nar('{g}穗穗加入了隊伍！{/}');tip('🌱 穗穗：野豬衝撞、花語（補血＋解除所有異常）、鳥群干擾',7);
+  bgm(null);await say('衛兵|溫室外的聲音','溫室的鳥籠開了！快來人——！','a');
+  await say('洛克','衛兵要來了！','o');await say('穗穗','這邊！澆花的水都流到下面的水道，可以出去！','n');tip('⬇️ 溫室中間下方的排水口通到地下水道',5);autoSave();}
+/* 地下水道：水閘（跟潮汐石一樣，汐音轉）、鐵柵（茵格熔開） */
+const barsObj=(id,x,y)=>({id,x,y,img:'gate',solid:1,cond:()=>!S.f[id],act:async()=>{if(!S.party.some(m=>m.id==='ing'&&!m.away)){await nar('生鏽的鐵柵欄。用力推也推不動。');return;}
+  await say('茵格','鐵柵？讓開。','a');se('fire');flash(0.25);await nar('茵格雙手握住鐵條，一下子就燒得通紅、軟得像麵條，被她扭開了。');S.f[id]=1;delObj(id);delObj(id+'b');}});
+const sewerEnc=t=>({bg:'cave',troops:t});
+MAPS.sewer1={name:'地下水道',bgm:'sewer',tint:'rgba(20,40,30,.22)',enc:sewerEnc([['sw1',3],['sw2',3],['sw3',2],['sw4',1],['rg2',1]]),
+  tiles:(()=>{const g=grid(32,22,'#');fill(g,1,1,5,5,'l');put(g,2,1,'x');fill(g,6,3,28,4,'l');fill(g,12,3,15,4,'_');fill(g,6,5,30,6,'=');fill(g,26,5,27,6,'b');fill(g,26,7,27,14,'l');fill(g,18,15,30,20,'l');fill(g,8,17,17,18,'l');fill(g,1,12,7,20,'l');put(g,3,19,'y');fill(g,20,17,22,18,'=');return rows(g);})(),
+  exits:[{x:2,y:1,block:1,who:'洛克',msg:'上面全是衛兵，回不去了！'},{x:3,y:19,to:'sewer2',tx:3,ty:2,dir:0}],
+  objs:()=>[tideStone(5,3),barsObj('bars1',17,17),Object.assign(barsObj('bars1',17,18),{id:'bars1b'}),chest('se1',29,16,[['ether',1]]),chest('se2',20,19,[['salve',2]]),chest('se3',2,13,[['clear',2]],120),savePt(4,4)],
+  enter:()=>{if(S.tide.sewer1==null)S.tide.sewer1=1;if(!S.f.s_sewer){S.f.s_sewer=1;run(async()=>{await say('汐音','前面的路被水淹了……這裡也有水閘，跟海蝕洞的潮汐石很像。','n');tip('💧 調查發光的水閘輪讓汐音控制水位；🔥 鐵柵欄要茵格（在隊伍裡就好，休息也可以）',8);});}}};
+MAPS.sewer2={name:'地下水道・深處',bgm:'sewer',tint:'rgba(20,40,30,.25)',enc:sewerEnc([['sw3',2],['sw4',2],['sw5',2],['ri',1]]),
+  tiles:(()=>{const g=grid(30,20,'#');fill(g,1,1,6,6,'l');put(g,3,1,'x');fill(g,7,3,9,4,'l');fill(g,10,2,20,15,'l');fill(g,13,5,17,6,'=');fill(g,21,12,26,13,'l');fill(g,23,12,28,18,'l');put(g,27,18,'x');return rows(g);})(),
+  exits:[{x:3,y:1,to:'sewer1',tx:3,ty:18,dir:0},{x:27,y:18,fn:()=>run(twinsScene)}],
+  objs:()=>{const L=[chest('se4',2,5,[['salve',1]]),chest('se5',19,14,[['ether',1]]),savePt(25,13)];if(S.f.q_print)L.push(chest('pp5',11,14,[['part',1]]));if(!S.f.beat_boss_slime)L.push({id:'slimeB',x:15,y:9,img:'rock',solid:1,act:slimeBoss});return L;},
+  steps:(x,y)=>(!S.f.beat_boss_slime&&x>=11&&x<=20&&y>=2&&y<=15)?slimeBoss:(!S.f.beat_boss_twins&&S.f.beat_boss_slime&&x>=23&&y>=15)?twinsScene:null};
+{const _d=drawObj;drawObj=function(o,ox,oy){const big={slimeB:['slime','#4a9a3a',2],colB:['golem','#7a7a80',2],devB:['devourer',null,2]}[o.id];
+  if(big){const c=bigImg(monImg(big[0],Math.floor(G.t*2)%2,big[1]),big[2]);cx.drawImage(c,Math.round(o.px-ox+8-c.width/2),Math.round(o.py-oy+16-c.height));return;}return _d(o,ox,oy);};}
+async function slimeBoss(){if(S.f.beat_boss_slime)return;await emote(P_(),'!');bgm(null);await nar('水道中央，一團比馬車還大的綠色史萊姆慢慢鼓了起來——王都的垃圾和汙水，全都流到牠肚子裡了。');
+  await say('穗穗','好臭……！','o');await fight('boss_slime',{bg:'cave',boss:1});delObj('slimeB');await say('凱爾','出口就在東南邊。快走！','n');autoSave();}
+async function twinsScene(){if(S.f.beat_boss_twins){await tele('capital',19,29,0);return;}bgm(null);
+  const w=addObj(NPC('twW',25,16,'twinW',null,{dir:3})),b=addObj(NPC('twB',26,17,'twinB',null,{dir:1}));await emote(P_(),'!');
+  await say('白','審判長大人說得沒錯。老鼠會從下水道跑出來。','n');await say('黑','偷走「豐穰的奇蹟」的小偷，還有三個魔女……真是大豐收。','h');
+  await say('凱爾','（雙胞胎的審判官……葛雷芬早就料到了。）','a');
+  await say('白','我們兩個在一起的時候，聖燈的審判是雙倍的喔。','n');
+  await fight('boss_twins',{bg:'cave',boss:1});delObj('twW');delObj('twB');
+  await say('黑','……怎麼可能……我們兩個……','s');await say('白','審判長大人……會親自……','s');
+  await nar('天快亮了。一行人爬出下水道，混在出城的商隊裡離開了王都。');await fadeTo(1,0.6);await tele('manor2',9,3,2,{quiet:1});await ch4End();}
+async function ch4End(){bgm('calm');healAll();await nar('回到霧鹽灣的那天晚上，穗穗第一次睡在柔軟的床上。');
+  await say('穗穗','凱爾哥哥，這裡的土地……好安靜。可是有一點點累。','n');await say('凱爾','累？','o');
+  await say('穗穗','鹽田旁邊的田，每年都種一樣的東西，土地說它都吃不飽。','s');
+  await nar('💡 凱爾想起了前世的知識——{y}「輪作」{/}！');
+  await say('凱爾','麥子吃土裡的養分、豆子會把養分還給土地、牧草讓土地休息……輪流種，土地就不會累。再養一些牛羊，糞肥還能回到田裡。','h');
+  await say('穗穗','土地說它好喜歡這個主意！……還有，牛牛！','h');
+  const mi=addObj(NPC('micoE',10,4,'mico',null,{dir:1}));
+  await say('米可','領主大人！收穫祭的結果出來了——霧鹽灣的雪鹽和鐵器全部賣光，王都的訂單排到明年！','h');
+  await say('米可','還有，聽說塞德里克少爺在舞會之後被陛下罵了一頓，現在都不敢出門呢。','h');
+  await say('凱爾','（短劇的打臉，從來不會只打一次。）','t');delObj('micoE');
+  S.f.t_rotation=1;S.f.ch4_end=1;S.chap='第 4 章 完';tip('💡 想起前世記憶「輪作」！可以蓋輪作田、牧場',6);
+  await card('第 4 章　金穗城的收穫祭','— 完 —',3.2);
+  await nar('同一時間，王都的聖燈塔頂——');await say('葛雷芬','雙子也失敗了……。','n');await say('葛雷芬','霧港凱爾，你到底知道多少？……聖燈的事，連我都不知道全部。','s');
+  await card('第 5 章','灰化荒原',2.4);S.f.s_ch5_pre=1;autoSave();}
+
+/* 王都：妹妹、印刷機、競技場 */
+async function roseTalk(){const f=S.f;
+  if(f.q_sister&&!f.q_sister2&&!f.q_sister_done){if(!S.party.some(m=>m.id==='ing')){await say('貴族|白薔薇商會','我們是正派的商會，客人有什麼事嗎？','n');return;}
+    await say('茵格','你們去年買了一個紅頭髮的女孩，叫茵莉。她在哪裡？','a');await say('貴族|白薔薇商會','紅、紅頭髮？……啊，那個孩子身體不好，買來沒多久就……','o');
+    await say('茵格','就怎樣？！','a');await say('貴族|白薔薇商會','就、就被城南孤兒院的修女買走了！她說要照顧那孩子！我們可沒虧待她！','s');
+    await say('茵格','孤兒院……','s');f.q_sister2=1;tip('📌 茵格的妹妹：去城南的孤兒院（帶茵格）',6);return;}
+  await say('貴族|白薔薇商會','白薔薇商會，什麼都買、什麼都賣……呵呵。','n');}
+async function nunTalk(){const f=S.f;
+  if(f.q_sister2&&!f.q_sister_done&&S.party.some(m=>m.id==='ing'&&!m.away)){const inl=obj('inli');
+    await say('修女','妳是……茵莉的姊姊？她每天晚上都說，姊姊一定會來接她。','h');
+    await say('茵莉','……姊姊？','o');await say('茵格','茵莉……！','s');
+    await nar('茵格衝過去抱住妹妹。三年來被火燒、被鐵燙都沒哭過的她，哭得像個孩子。');
+    await say('茵莉','姊姊的手好燙……跟以前一樣。','h');await say('茵格','笨蛋……妳的病呢？有沒有吃飽？有沒有人欺負妳？','s');
+    await say('修女','她的身體已經好多了。這裡的孩子們都很喜歡她。','h');
+    await say('茵格','……凱爾。茵莉可以先留在這裡嗎？等霧鹽灣再安全一點，我再來接她。','n');await say('凱爾','當然。修女，這是一點心意。','h');S.gold=Math.max(0,S.gold-200);
+    await say('茵莉','姊姊，妳記得嗎？以前我們說好的——「兩道火，一起打」！','h');await say('茵格','……記得。','h');
+    const ing=S.party.find(m=>m.id==='ing');ing.extra=ing.extra||[];if(!ing.extra.includes('twinflame'))ing.extra.push('twinflame');S.aff.ing=(S.aff.ing||0)+3;
+    f.q_sister_done=1;se('join');await nar('茵格學會了「{y}雙焰鍛造{/}」！（茵格的好感 ♥ 上升）');tip('✅ 支線完成：茵格的妹妹',5);autoSave();return;}
+  await say('修女','孤兒院的孩子們，都是被世界遺忘的孩子……願星星保佑他們。','n');}
+async function printerTalk(){const f=S.f;
+  if(!f.q_print){await say('老書匠','年輕人，你知道「印刷機」嗎？把字排好、塗上墨、一壓——一次就能印出一百本一樣的書。','n');
+    await say('凱爾','（活字印刷……這個世界已經有了？）','o');await say('老書匠','可惜我的印刷機壞了。教會說「書只能由聖燈教會抄寫」，派人來砸了我的機器，零件被丟得到處都是……','s');
+    await say('老書匠','聽說有人把零件撿走了，霧鹽灣、松針村、鐵脊鎮、王都、地下水道……還有東邊的荒原。','n');
+    await say('凱爾','我幫你找回來。不過——印刷機修好之後，可以搬到霧鹽灣嗎？我想讓每個孩子都讀得到書。','h');
+    await say('老書匠','……讓每個孩子都讀書？哈哈哈！好！老頭子這輩子就等著聽這句話！','h');f.q_print=1;tip('📌 支線「失落的印刷機零件」：收集 6 個（各地的寶箱）',7);return;}
+  if(!f.press_ok&&has('part',6)){take('part',6);f.press_ok=1;await say('老書匠','全、全部找回來了！好，印刷機——送到霧鹽灣去！','h');tip('✅ 支線完成：可以在霧鹽灣蓋「印刷所」了',6);return;}
+  await say('老書匠',f.press_ok?'印刷所蓋好了嗎？書，是讓人自由的東西啊。':`零件找到幾個了？（${S.bag.part||0}/6）`,'n');}
+MAPS.arena={name:'王都地下競技場',bgm:'battle',
+  tiles:(()=>{const g=grid(20,14,'#');fill(g,1,1,18,12,'l');fill(g,5,3,14,9,'k');put(g,9,13,'D');return rows(g);})(),
+  exits:[{x:9,y:13,to:'capital',tx:32,ty:29,dir:0}],
+  objs:()=>[NPC('arenaM',9,11,'merc',arenaTalk,{dir:0}),NPC('crowd1',2,3,'noble',null,{dir:2}),NPC('crowd2',17,5,'lady',null,{dir:1}),NPC('crowd3',2,8,'merc',null,{dir:2})]};
+const ARENA=[['ar1',150,'herb'],['ar2',200,'salve'],['ar3',250,'ether'],['ar4',300,'clear'],['ar5',350,'feather'],['ar6',400,'ether'],['ar7',500,'tomeH'],['ar8',800,'champbelt']];
+async function arenaTalk(){const q=S.q;q.arena=q.arena||0;
+  if(q.arena>=ARENA.length){const i=await ask('','冠軍！要再跟冠軍隊伍打一場嗎？（贏了 💰500）',['挑戰','不要']);if(i!==0)return;healAll();const r=await fight('ar8',{bg:'light',noRun:1});if(r==='win'){S.gold+=500;se('coin');await nar('得到 {y}500 金幣{/}');}return;}
+  const [tr,g,it]=ARENA[q.arena];const i=await ask('',`🏟️ 地下競技場：第 ${q.arena+1}/8 戰。贏了有 💰${g}＋${IT[it].name}。（開打前會補滿 HP、星力）`,['上場！','下次再說']);if(i!==0)return;
+  healAll();const r=await fight(tr,{bg:'light',noRun:1});if(r!=='win')return;q.arena++;S.gold+=g;give(it,1);se('coin');await nar(`第 ${q.arena} 戰勝利！得到 {y}${g} 金幣{/}、{y}${IT[it].name}{/}`);
+  if(q.arena>=ARENA.length)await say('貴族|主持人','八連勝！新的冠軍誕生了——霧鹽灣的領主大人！','h');autoSave();}
+
+/* 各地的印刷機零件 */
+{const add=(map,id,x,y)=>{const _o=MAPS[map].objs;MAPS[map].objs=()=>{const L=_o();if(S.f.q_print)L.push(chest(id,x,y,[['part',1]]));return L;};};add('pinev','pp2',26,19);add('ironv','pp3',29,21);}
+
+/* ---------------- 第 5 章：灰化荒原 ---------------- */
+async function ch5Intro(){const p=P_();bgm('sad');const v=addObj(NPC('refu',p.x+1,p.y,'hag',null,{dir:1})),jo=addObj(NPC('jiaoR',p.x-1,p.y,'jiao',null,{dir:2}));
+  await say('老礁','領主大人，東邊來了好多難民……說他們的村子不見了。','s');
+  await say('老婆婆','灰色……灰色的東西一晚就把整片田吞掉了。有一個村子，整個……整個都變成灰的。','s');
+  await say('洛克','是東邊的荒原。教會說那是「魔女的詛咒」擴大了，要大家獻出更多的魔女……','a');
+  await say('茵格','又是這套說詞。','a');
+  await say('凱爾','（灰化的土地、灰化的狼、結晶裡灰色的紋路……答案就在那片荒原裡。）','t');
+  await say('老婆婆','荒原東邊，有一座很古老的天文台……聽說住著一個怪人，整天對著天空自言自語。','n');
+  delObj('refu');delObj('jiaoR');S.f.s_ch5=1;S.wv.waste=1;S.chap='第 5 章';tip('🗺️ 大地圖：灰化荒原開放了',5);autoSave();}
+MAPS.waste1={name:'灰化荒原',world:1,bgm:'waste',tint:'rgba(90,90,90,.12)',enc:{bg:'marshN',troops:[['wa1',3],['wa2',3],['wa3',2],['wa4',1],['wa5',2]]},
+  tiles:(()=>{const g=grid(40,30,'9');scatter(g,1,1,38,28,'8',0.06,81,['9']);scatter(g,1,1,38,28,'^',0.04,82,['9']);fill(g,0,0,39,0,'^');fill(g,0,29,39,29,'^');fill(g,0,0,0,29,'^');fill(g,39,0,39,29,'^');
+    fill(g,0,14,38,15,':');fill(g,20,0,21,14,':');put(g,39,14,':');put(g,39,15,':');fill(g,4,4,6,6,'9');fill(g,33,24,35,26,'9');fill(g,11,23,13,25,'9');return rows(g);})(),
+  exits:[{x:0,y:14,h:2,world:true},{x:20,y:0,w:2,to:'ghostv',tx:13,ty:18,dir:3},{x:39,y:14,h:2,block:1,who:'凱爾',msg:'（東邊傳來奇怪的嗡嗡聲……先去北邊的村子看看吧。）',cond:()=>!S.f.s_c5_ghost},{x:39,y:14,h:2,to:'obs',tx:1,ty:9,dir:2}],
+  objs:()=>{const L=[chest('wa1',5,5,[['ether',1]]),chest('wa2',34,25,[['purisalt',3]]),chest('wa3',12,24,[['salve',2]],150),savePt(22,16),sign(22,13,'↑ 灰燼村　→ ？？？')];if(S.f.q_print)L.push(chest('pp6',35,4,[['part',1]]));return L;},
+  enter:()=>{if(!S.f.s_c5_w){S.f.s_c5_w=1;run(async()=>{bgm('waste');await nar('灰化荒原。地面、石頭、枯樹，全都是灰色的。沒有風，也沒有聲音。');await say('穗穗','……這裡的土地，一句話都不說了。','s');});}}};
+MAPS.ghostv={name:'灰燼村',bgm:'sad',tint:'rgba(110,110,118,.4)',
+  tiles:(()=>{const g=grid(28,20,'9');fill(g,0,0,27,0,'^');fill(g,0,19,27,19,'^');fill(g,0,0,0,19,'^');fill(g,27,0,27,19,'^');fill(g,13,19,14,19,':');
+    lhouse(g,3,2,5);lhouse(g,11,2,6);lhouse(g,20,2,5);lhouse(g,3,11,5);lhouse(g,20,11,5);scatter(g,1,1,26,18,'8',0.05,91,['9']);fill(g,12,8,15,18,':');return rows(g);})(),
+  exits:[{x:13,y:19,w:2,to:'waste1',tx:20,ty:1,dir:0}],
+  objs:()=>[NPC('hag',14,7,'hag',hagTalk,{dir:0}),sign(6,7,'一本灰撲撲的日記：「天空的聖燈塔又亮了。媽媽說那是祝福。可是為什麼，每次燈亮完，田裡就多一塊灰色……」'),sign(22,16,'一隻灰色的布娃娃。摸起來像石頭。'),{x:8,y:16,img:'crate'}],
+  enter:()=>{if(!S.f.s_c5_gv){S.f.s_c5_gv=1;run(async()=>{await nar('灰燼村。房子還好好地站著，鍋子裡還有煮到一半的湯——可是所有的東西，都變成了灰色的石頭。');});}}};
+async function hagTalk(){const f=S.f;if(f.s_c5_ghost){await say('老婆婆','天文台在荒原的東邊……孩子們，小心。','n');return;}
+  await say('老婆婆','……活人？好久沒看到活人了。','o');await say('老婆婆','我那天晚上在地窖裡醃菜，才逃過一劫。','s');
+  await say('老婆婆','那天晚上，遠處光冕城的方向，聖燈塔亮得像白天一樣。光照過來的時候，我聽到外面……所有的聲音，一下子就停了。','s');
+  await say('諾瓦|？？？','（遠處，荒原東邊傳來一陣雷聲）','n');
+  await say('老婆婆','東邊的天文台……那個怪人說，她「量得到」灰化從哪裡來。可是誰會相信一個整天看星星的瘋女人呢……','n');
+  await say('凱爾','我相信。','n');f.s_c5_ghost=1;tip('➡️ 往荒原東邊走，找古代天文台',5);autoSave();}
+MAPS.obs={name:'古代天文台',world:1,bgm:'obs',
+  tiles:(()=>{const g=grid(24,18,'9');fill(g,0,0,23,0,'^');fill(g,0,17,23,17,'^');fill(g,0,0,0,17,'^');fill(g,23,0,23,17,'^');fill(g,0,9,0,10,'9');fill(g,6,2,18,14,'l');fill(g,3,3,6,5,'L');put(g,5,5,'y');fill(g,1,9,6,10,':');return rows(g);})(),
+  exits:[{x:0,y:9,h:2,to:'waste1',tx:38,ty:14,dir:1},{x:5,y:5,block:1,who:'諾瓦',msg:'喂喂喂，那是我的地下室！誰准你們進去的？',cond:()=>!S.f.s_c5_nova},{x:5,y:5,to:'ruins1',tx:3,ty:3,dir:0}],
+  objs:()=>{const L=[{id:'dome',x:10,y:7,w:4,bld:'observatory',solid:1,act:async()=>{await nar('古老的石造圓頂。裡面的望遠鏡指著光冕城的方向。');}},{x:15,y:9,img:'telescope'},{x:8,y:11,img:'telescope'},savePt(16,12)];
+    if(!S.f.s_c5_nova)L.push(NPC('novaN',12,9,'nova',novaScene,{dir:0}));return L;},
+  enter:()=>{S.wv.obs=1;if(!S.f.s_c5_nova)run(novaScene);}};
+async function novaScene(){const f=S.f;if(f.s_c5_nova)return;bgm('obs');const nv=obj('novaN');
+  await say('諾瓦|？？？','站住。再往前一步，我的「電網」會把你們烤成焦炭。','a');se('flashb');flash(0.3);await nar('啪滋——一道雷光打在凱爾腳邊。');
+  await say('凱爾','我們不是教會的人。','n');await say('諾瓦|？？？','每個人都這麼說。上一個「不是教會的人」，回去就帶了一隊審判官來。','a');
+  await say('汐音','我……我有印記。','n');await say('穗穗','穗穗也有！','h');await say('茵格','……我也是。','n');
+  await say('諾瓦|？？？','三、三個魔女？跟一個……貴族？這是什麼奇怪的組合？','o');
+  await say('諾瓦','……我叫諾瓦。雷鳴之印。我在這裡觀測星脈，已經五年了。','n');
+  await say('凱爾','星脈？','o');await say('諾瓦','地底下流動的生命力。星星有多亮，星脈就有多強——古代人是這樣相信的。我量了五年，證明它是真的。','n');
+  await say('諾瓦','而且我還量到一件事：{r}灰化是從聖燈塔周圍開始擴散的{/}。每次聖燈亮起，附近的星脈就少一截。','a');
+  await say('洛克','聖燈……在吸星脈？','o');
+  await say('諾瓦','我需要證據。天文台下面有一座古代的「星脈遺跡」，可以直接測量整個大陸的星脈流向。只是裡面的機關要通電，還有東西在守著……','n');
+  const i=await ask('凱爾','',['我們陪妳一起去。','妳一個人在這裡五年？']);
+  if(i===1){await say('凱爾','妳一個人在這裡五年？','o');await say('諾瓦','……星星不會背叛人。人會。','s');S.aff.nova=(S.aff.nova||0)+1;}
+  await say('諾瓦','……好吧。算你們運氣好，我正缺幾個「搬東西的」。','n');
+  delObj('novaN');join('nova');f.s_c5_nova=1;const act=activeParty();if(!act.some(m=>m.id==='nova')){const out=act.filter(m=>m.id!=='kael').pop();if(out)out.bench=1;}
+  await nar('{g}諾瓦加入了隊伍！{/}');tip('⚡ 諾瓦：雷擊、連鎖閃電（全體）、分析。汐音＋諾瓦的合體技「雷雲落雨」！',7);tip('🔌 遺跡的電路機關要諾瓦在隊伍裡（休息也可以）',6);autoSave();}
+/* 星脈遺跡：電路（亮、暗、亮）＋星座（東→北→西→南→中心） */
+const hasNova=()=>S.party.some(m=>m.id==='nova'&&!m.away);
+const nodeObj=(i,x,y)=>({id:'node'+i,x,y,img:'node',get state(){return (S.f.nodes||[0,0,0])[i];},act:async()=>{if(!hasNova()){await nar('古老的機關，沒有電動不了。');return;}if(S.f.r1door){await nar('機關已經打開了。');return;}
+  const n=S.f.nodes=S.f.nodes||[0,0,0];n[i]=n[i]?0:1;se('switch');await nar(n[i]?'諾瓦把手放上去——節點亮了。':'節點暗了下來。');
+  if(n[0]===1&&n[1]===0&&n[2]===1){S.f.r1door=1;se('tide');flash(0.25);for(const g of G.map.objs.filter(o=>o.gate==='r1door')){g.hide=true;g.solid=false;}await say('諾瓦','電路接通了！門開了。','h');}}});
+MAPS.ruins1={name:'星脈遺跡',bgm:'ruins',enc:{bg:'cave',troops:[['ru1',3],['ru2',2],['ru3',2]]},
+  tiles:(()=>{const g=grid(30,22,'7');fill(g,1,1,12,8,'6');put(g,3,1,'x');fill(g,13,4,13,5,'6');fill(g,14,4,25,5,'4');fill(g,18,6,28,16,'6');fill(g,22,6,22,16,'4');put(g,26,15,'y');fill(g,1,9,4,14,'6');return rows(g);})(),
+  exits:[{x:3,y:1,to:'obs',tx:5,ty:6,dir:0},{x:26,y:15,to:'ruins2',tx:3,ty:3,dir:0,cond:()=>!!S.f.beat_boss_colossus}],
+  objs:()=>{const on=!!S.f.r1door,L=[nodeObj(0,4,7),nodeObj(1,7,7),nodeObj(2,10,7),sign(7,2,'牆上的古代壁畫：三顆星排成一列——左邊的星醒著，中間的星在睡覺，右邊的星也醒著。'),
+    {id:'gR1',x:13,y:4,img:'gate',gate:'r1door',hide:on,solid:!on},{id:'gR2',x:13,y:5,img:'gate',gate:'r1door',hide:on,solid:!on},chest('ru1',2,13,[['ether',2]]),chest('ru2',27,7,[['stormcloak',1]]),savePt(2,10)];
+    if(!S.f.beat_boss_colossus)L.push({id:'colB',x:23,y:11,img:'rock',solid:1,act:colBoss});return L;},
+  steps:(x,y)=>(!S.f.beat_boss_colossus&&x>=18&&y>=7)?colBoss:null,
+  enter:()=>{if(!S.f.s_ruins){S.f.s_ruins=1;run(async()=>{await say('諾瓦','這裡的機關靠「星脈的電」運轉。看牆上的壁畫——古代人把密碼畫在牆上了。','n');tip('🔌 照壁畫把三個節點弄成「亮、暗、亮」',6);});}}};
+async function colBoss(){if(S.f.beat_boss_colossus)return;await emote(P_(),'!');bgm(null);await nar('大廳中央，一座巨大的石像慢慢站了起來。它的身體已經有一半變成灰色，裂縫裡冒著灰煙。');
+  await say('諾瓦','遺跡的守護者……連它都被灰化了。','o');await fight('boss_colossus',{bg:'cave',boss:1});delObj('colB');await say('諾瓦','往下走，最深處就是「星脈之核」。','n');autoSave();}
+const STAR_ORDER=[[21,10],[15,5],[8,10],[15,15],[15,10]];
+MAPS.ruins2={name:'星脈遺跡・深層',bgm:'ruins',enc:{bg:'cave',troops:[['ru2',2],['ru3',2],['ru4',2]]},
+  tiles:(()=>{const g=grid(30,22,'7');fill(g,1,1,5,5,'6');put(g,3,2,'x');fill(g,6,3,7,4,'6');fill(g,5,4,24,16,'6');fill(g,14,17,16,17,'6');fill(g,10,18,20,20,'6');return rows(g);})(),
+  exits:[{x:3,y:2,to:'ruins1',tx:25,ty:15,dir:1}],
+  objs:()=>{const k=S.f.starN||0,done=k>=5,L=STAR_ORDER.map(([x,y],i)=>({id:'star'+i,x,y,img:'star',solid:1,get state(){return (S.f.starN||0)>i;},act:()=>starTouch(i)}));
+    L.push(sign(6,4,'石板上的字：「雷鳴座的祈禱——從日出的方向開始，逆著時針繞一圈，最後回到心臟。」'),{id:'gS1',x:14,y:17,img:'gate',gate:'starok',hide:done,solid:!done},{id:'gS2',x:15,y:17,img:'gate',gate:'starok',hide:done,solid:!done},{id:'gS3',x:16,y:17,img:'gate',gate:'starok',hide:done,solid:!done},savePt(7,6));
+    if(!S.f.beat_boss_devourer)L.push({id:'devB',x:15,y:19,img:'rock',solid:1,act:devBoss});return L;},
+  steps:(x,y)=>(y>=18&&!S.f.beat_boss_devourer)?devBoss:null,
+  enter:()=>{if(!S.f.s_ruins2){S.f.s_ruins2=1;tip('⭐ 照石板的提示，依序調查（點）地上的星星',6);}}};
+async function starTouch(i){const f=S.f,k=f.starN||0;if(k>=5){await nar('星星安靜地亮著。');return;}
+  if(i===k){f.starN=k+1;se('switch');if(f.starN>=5){f.starok=1;se('tide');flash(0.3);for(const g of G.map.objs.filter(o=>o.gate==='starok')){g.hide=true;g.solid=false;}await say('諾瓦','五顆星全亮了……門開了！','h');return;}tip(`⭐ ${f.starN}/5`,2);return;}
+  if(i<k){await nar('這顆星已經亮了。');return;}f.starN=0;se('cancel');await nar(k?'星星全都暗了下來……順序不對。':'星星閃了一下就暗了。好像不是從這顆開始。');}
+async function devBoss(){if(S.f.beat_boss_devourer)return;await emote(P_(),'!');bgm(null);
+  await nar('星脈之核。巨大的水晶柱本來應該發著藍光——可是它被一條灰色的巨蟲緊緊纏住，藍光一點一點被吸進牠的嘴裡。');
+  await say('諾瓦','那是……「吞噬者」。古代文獻裡寫的，星脈枯竭的地方會生出來的怪物。','o');
+  await say('凱爾','（星脈被抽乾、生出吃星脈的怪物、怪物又讓土地更灰——惡性循環。）','a');
+  await fight('boss_devourer',{bg:'cave',boss:1});delObj('devB');
+  await nar('吞噬者崩解成灰。水晶柱重新亮了起來，淡藍色的光沿著地面的紋路流向四面八方。');
+  await say('諾瓦','測、測量開始了……','o');await nar('諾瓦把雙手貼上水晶柱。牆上的古代星圖一格一格亮起來，畫出整個大陸的星脈——所有的線，最後都流向同一個地方。');
+  await say('諾瓦','光冕城。……全大陸的星脈，都被拉往光冕城的聖燈塔。','a');
+  await say('洛克','聖燈不是在驅走灰化……聖燈就是灰化的源頭……','s');
+  await say('凱爾','（聖燈結晶裡灰色的紋路——它把星脈吸進去，留下灰燼。而教會說那是魔女的詛咒。）','a');
+  give('report',1);se('item');await nar('得到 {y}諾瓦的觀測紀錄{/}');
+  await fadeTo(1,0.5);await tele('obs',12,11,3,{quiet:1});await fadeTo(0,0.5);await ch5End();}
+async function ch5End(){bgm('obs');healAll();
+  await say('諾瓦','……凱爾。我在這裡五年，一直以為這世界上沒有人會相信我。','s');
+  await say('凱爾','現在妳有證據了。而且有我們。','h');
+  await say('諾瓦','哼……那我就勉強去你的霧鹽灣吧。聽說那裡在燒磚、煉鋼？我要一間可以看星星的房間。','n');
+  await nar('💡 凱爾想起了前世的知識——{y}「發電機」{/}和{y}「電報」{/}！');
+  await say('凱爾','諾瓦，妳的雷可以存起來嗎？……如果用銅線繞成圈、在磁鐵旁邊轉，就能一直生出電。電可以點燈，還能沿著電線把消息送到幾百里外。','h');
+  await say('諾瓦','……你、你這個人的腦袋裡到底裝了什麼？！','o');
+  S.f.t_power=1;S.f.t_telegraph=1;let msg='💡 想起前世記憶「發電機」「電報」！可以蓋發電所、電報站、天文台';
+  if(S.f.kite_done){S.f.t_balloon=1;msg+='、熱氣球';await say('凱爾','（還有……小波的風箏。熱空氣比較輕——放大一百倍，人也能飛。）','t');}
+  tip(msg,8);S.f.ch5_end=1;S.chap='第 5 章 完';
+  await card('第 5 章　灰化荒原','— 完 —',3.2);
+  await nar('同一時間，光冕城。聖燈教會的大聖堂——');await say('葛雷芬','霧鹽灣……正式定為「魔女之城」。','n');await say('？？？|帝國使者','鐵冠帝國的大軍，隨時可以出發。','n');
+  await card('第 6 章　霧鹽灣保衛戰','製作中，敬請期待',3);autoSave();
+  await nar('第 5 章完成！可以回霧鹽灣蓋發電所、天文台，做支線、練功。');}
+/* 風箏晚一點完成也能想起熱氣球 */
+{const _kt=kiteTalk;kiteTalk=async function(){const was=S.f.kite_done;await _kt();if(!was&&S.f.kite_done&&S.f.ch5_end&&!S.f.t_balloon){S.f.t_balloon=1;tip('💡 想起前世記憶「熱氣球」！',6);}};}
+
+/* ---------------- 魔女心事（好感度） ---------------- */
+const HEART={
+  shion:{need:()=>S.f.s_ch4,reward:'compass',async run(){await say('汐音','凱爾……我可以給你看一樣東西嗎？','s');await nar('汐音攤開一大疊手繪的海圖。白貝村、霧鹽灣、鹽沼……每一張都畫得好仔細。');
+    await say('汐音','我想畫出整片海。可是在海上，看不到陸地的時候，就不知道自己往哪裡走……','s');
+    const i=await ask('凱爾','',['那妳需要這個——指南針。','妳的海圖，畫得比我看過的都好。']);
+    if(i===0){await say('凱爾','磁鐵磨成的針，不管在哪裡都會指向北方。有了它，妳就能畫到海的盡頭。','h');S.aff.shion+=2;}else{await say('凱爾','妳的海圖，畫得比我看過的都好。','h');S.aff.shion+=1;}
+    await say('汐音','……謝謝你。我會把霧鹽灣畫在最中間。','h');}},
+  ing:{need:()=>S.f.q_sister_done,reward:'ingring',async run(){await say('茵格','……喂，這個給你。','n');await nar('茵格丟過來一個小小的鐵戒指，上面刻著細細的火焰紋路。');
+    await say('茵格','用高爐剩下的鐵打的。我以前只會打「別人要的東西」……這是我第一次打「自己想打的東西」。','n');
+    const i=await ask('凱爾','',['好漂亮。我會一直戴著。','妳的手藝，全大陸第一。']);await say('凱爾',i===0?'好漂亮。我會一直戴著。':'妳的手藝，全大陸第一。','h');S.aff.ing+=i===0?2:1;
+    await say('茵格','……少、少囉嗦！快戴上啦！','a');}},
+  sui:{need:()=>S.f.ch4_end,reward:'crown',async run(){await say('穗穗','凱爾哥哥，「家人」是什麼意思？','n');await say('穗穗','牛牛有媽媽、小雞有媽媽……穗穗沒有。穗穗在溫室裡，只有花。','s');
+    const i=await ask('凱爾','',['家人就是會一起吃飯、一起回家的人。這裡的大家都是。','穗穗有我們啊。']);await say('凱爾',i===0?'家人就是會一起吃飯、一起回家的人。霧鹽灣的大家，都是穗穗的家人。':'穗穗有我們啊。','h');S.aff.sui+=i===0?2:1;
+    await say('穗穗','……嗯！那穗穗編花冠給家人！第一個給凱爾哥哥！','h');}},
+  nova:{need:()=>S.f.ch5_end,reward:'lens',async run(){await say('諾瓦','凱爾，你知道星星為什麼會動嗎？','n');await say('諾瓦','教會說，星星繞著大地轉，因為大地是聖燈照耀的中心。可是我的計算……一直對不上。','t');
+    const i=await ask('凱爾','',['因為是大地在轉。大地繞著太陽轉，月亮繞著大地轉。','妳覺得呢？']);
+    if(i===0){await say('凱爾','因為是大地在轉。大地繞著太陽轉，月亮繞著大地轉——星星只是看起來在動。','n');await say('諾瓦','…………','o');await say('諾瓦','我、我把五年的計算全部重算一次！你給我待在這裡不准走！','a');S.aff.nova+=2;}
+    else{await say('凱爾','妳覺得呢？','n');await say('諾瓦','……我覺得，是大地自己在轉。說出來會被燒死的那種想法。','s');await say('凱爾','在霧鹽灣，不會有人燒妳。','h');S.aff.nova+=2;}
+    await say('諾瓦','這個透鏡給你。……我觀星用的。不、不准弄丟喔。','n');}},
+};
+async function heartTalk(id,idle){const f=S.f;S.aff[id]=S.aff[id]||0;const h=HEART[id];
+  if(h&&h.need()&&!f['heart_'+id]){f['heart_'+id]=1;await h.run();give(h.reward,1);se('join');await nar(`得到 {y}${IT[h.reward].name}{/}（飾品）。${CH[id].name}的好感 ♥ 上升了。`);autoSave();return;}
+  await idle();}
+{const _o=MAPS.manor1.objs;MAPS.manor1.objs=()=>{const L=_o().filter(o=>o.id!=='ingM');const f=S.f;
+  if(f.ch3_end)L.push(NPC('ingM',14,5,'ing',()=>heartTalk('ing',async()=>{await say('茵格',f.q_sister_done?'茵莉寫信來了，說孤兒院的孩子都在學寫字……印刷所的書，送一些過去吧。':'茵莉今年應該十四歲了。金穗城，我一定會去。','s');}),{dir:0}));
+  if(f.ch4_end)L.push(NPC('suiM',4,6,'sui',()=>heartTalk('sui',async()=>{await say('穗穗',pick(['牛牛今天也很乖！','凱爾哥哥，鹽田旁邊的小草說謝謝你！','穗穗今天教小梅怎麼跟小鳥說話！']),'h');}),{wander:1}));
+  if(f.ch5_end)L.push(NPC('novaM',11,2,'nova',()=>heartTalk('nova',async()=>{await say('諾瓦',pick(['今晚的星空很清楚。……要不要一起看？我、我只是需要一個人幫我記數字。','電報站的效率還可以再提高三成。給我一點銅線。','聖燈塔……一定要想辦法關掉。']),'n');}),{dir:0}));
+  return L;};}
+{const _o=MAPS.manor2.objs;MAPS.manor2.objs=()=>{const L=_o();if(S.f.s_ch4&&S.party.some(m=>m.id==='shion'))L.push(NPC('shionM',11,3,'shion',()=>heartTalk('shion',async()=>{await say('汐音',pick(['書房的海圖，我又多畫了一張。','凱爾，你小時候……是什麼樣的人？','燈塔的光，從這裡看得到喔。']),'h');}),{dir:0}));return L;};}
 
 /* ======== main.js ======== */
 /* ==== 開機 ==== */
