@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-05.5"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-05.7"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18070,8 +18070,8 @@ var BP=(()=>{const K={on:false,ph:'off'};
   const isSolid=n=>n>=1&&n<=7,isStripe=n=>n>=9&&n<=15;
   function rack(gm){if(gm==='3c')return [mkBall(0,HEAD,0.1524),mkBall(16,HEAD,0),mkBall(17,FOOT,0)];   /* 三顆星：白（玩家 1）、黃（玩家 2）、紅 */
     const B=[mkBall(0,HEAD,0)];const sp=2*R+0.0003,dx=sp*Math.sqrt(3)/2;const at=(r,k)=>({x:FOOT+r*dx,z:(k-r/2)*sp});
-    if(gm==='9'){const rows=[1,2,3,2,1],pos=[];rows.forEach((c,r)=>{for(let k=0;k<c;k++)pos.push({x:FOOT+r*dx,z:(k-(c-1)/2)*sp});});const others=[2,3,4,5,6,7,8];for(let i=others.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[others[i],others[j]]=[others[j],others[i]];}
-      const order=[1,others[0],others[1],others[2],9,others[3],others[4],others[5],others[6]];pos.forEach((p,i)=>B.push(mkBall(order[i],p.x,p.z)));}
+    if(gm==='9'){const s9=2*R+0.0004,d9=s9*Math.sqrt(3)/2,rows=[1,2,3,2,1],pos=[];rows.forEach((c,r)=>{for(let k=0;k<c;k++)pos.push({x:FOOT+r*d9,z:(k-(c-1)/2)*s9});});const others=[2,3,4,5,6,7,8];for(let i=others.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[others[i],others[j]]=[others[j],others[i]];}
+      const order=[1,others[0],others[1],others[2],9,others[3],others[4],others[5],others[6]];pos.forEach((p,i)=>B.push(mkBall(order[i],p.x+rnd(-0.0002,0.0002),p.z+rnd(-0.0002,0.0002))));}   /* 2026-12-05 使用者：「不調動母球跟打球點，直接最大力，9號球就進了……太瞎了」→ 原本排得完全對稱、每次結果一樣（100% 進 9 號）；真的球堆會有一點點縫 → 每顆球亂偏 0.2 mm 以內，最大力開球進 9 號約 2% */
     else{const pos=[];for(let r=0;r<5;r++)for(let k=0;k<=r;k++)pos.push(at(r,k));const sol=[1,2,3,4,5,6,7],str=[9,10,11,12,13,14,15];const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}};sh(sol);sh(str);
       const slot=new Array(15);slot[4]=8;slot[10]=sol.pop();slot[14]=str.pop();const rest=[...sol,...str];sh(rest);for(let i=0;i<15;i++)if(slot[i]==null)slot[i]=rest.pop();pos.forEach((p,i)=>B.push(mkBall(slot[i],p.x+rnd(-0.0002,0.0002),p.z+rnd(-0.0002,0.0002))));}
     return B;}
@@ -18210,10 +18210,24 @@ var BP=(()=>{const K={on:false,ph:'off'};
     /* 球 */
     const sg=new THREE.SphereGeometry(R,28,18);const balls=[];for(let n=0;n<18;n++){const m=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({map:ballTex(n),roughness:0.12,metalness:0}));m.castShadow=true;m.visible=false;m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);S3.add(m);balls.push(m);}
     /* 球桿 */
-    const cue=new THREE.Group();{const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.0065,0.0145,1.45,14),new THREE.MeshStandardMaterial({color:'#d8b078',roughness:0.4}));sh.rotation.z=Math.PI/2;sh.position.x=-0.725;cue.add(sh);
-      const bt=new THREE.Mesh(new THREE.CylinderGeometry(0.0145,0.0152,0.42,14),new THREE.MeshStandardMaterial({color:'#2a1208',roughness:0.4}));bt.rotation.z=Math.PI/2;bt.position.x=-1.24;cue.add(bt);
-      const tp=new THREE.Mesh(new THREE.CylinderGeometry(0.0062,0.0065,0.012,10),new THREE.MeshStandardMaterial({color:'#3a7ac8',roughness:0.8}));tp.rotation.z=Math.PI/2;tp.position.x=-0.006;cue.add(tp);
-      cue.traverse(o=>{if(o.isMesh)o.castShadow=true;});}S3.add(cue);
+    /* 2026-12-05 使用者：「那個球桿是長這樣嗎，這個樣子蠻不像的」→ 原本圓錐裝反了（碰球那頭 2.9 cm 粗、握把那頭 1.3 cm），整支同一個顏色；
+       照真的撞球桿重做（全長 1.48 m，球 57 mm）：藍色巧克粉的皮頭 13 mm → 白色先角 → 淺色楓木前節（細長錐形、木紋）→ 銀色接牙 →
+       深色後節前段（四個淺色尖角花紋）→ 黑色握把纏線 → 酒紅色尾節 → 黑色尾蓋 → 橡膠尾墊。群組 x＝0 是皮頭，往 −x 是握把。 */
+    const cue=new THREE.Group();{
+      const ctx=(w,h,f)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;f(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
+      const grain=ctx(64,256,(c,w,h)=>{c.fillStyle='#ead6ac';c.fillRect(0,0,w,h);for(let i=0;i<26;i++){c.fillStyle=`rgba(${150+Math.random()*40|0},${100+Math.random()*30|0},50,${0.08+Math.random()*0.12})`;c.fillRect(Math.random()*w,0,1+Math.random()*2,h);}});   /* 楓木：沿著長邊的細木紋 */
+      const fore=ctx(128,256,(c,w,h)=>{c.fillStyle='#2a140a';c.fillRect(0,0,w,h);for(let i=0;i<30;i++){c.fillStyle=`rgba(90,45,20,${0.15+Math.random()*0.2})`;c.fillRect(Math.random()*w,0,1+Math.random()*2,h);}
+        for(let k=0;k<4;k++){const x0=k*w/4;c.fillStyle='#e8d6a8';c.beginPath();c.moveTo(x0+3,0);c.lineTo(x0+w/4-3,0);c.lineTo(x0+w/8,h*0.78);c.closePath();c.fill();c.fillStyle='#7a1e18';c.beginPath();c.moveTo(x0+9,0);c.lineTo(x0+w/4-9,0);c.lineTo(x0+w/8,h*0.6);c.closePath();c.fill();}});   /* 後節前段：從握把那邊往前伸的尖角 */
+      const wrap=ctx(32,128,(c,w,h)=>{c.fillStyle='#141414';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=4){c.fillStyle='#2e2e2e';c.fillRect(0,y,w,2);}});wrap.wrapS=wrap.wrapT=THREE.RepeatWrapping;wrap.repeat.set(1,6);   /* 握把纏線 */
+      const sleeve=ctx(64,128,(c,w,h)=>{c.fillStyle='#4a1410';c.fillRect(0,0,w,h);for(let i=0;i<20;i++){c.fillStyle=`rgba(20,5,3,${0.15+Math.random()*0.2})`;c.fillRect(Math.random()*w,0,1+Math.random()*2,h);}c.fillStyle='#e8d6a8';c.fillRect(0,h*0.12,w,3);c.fillRect(0,h*0.85,w,3);});
+      const M=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:0.45},o.map?{emissiveMap:o.map,emissive:'#ffffff'}:{emissive:o.color},{emissiveIntensity:0.28},o));   /* 微微自己亮：握把那頭伸到桌外暗處也看得清楚 */
+      const mats={tip:M({color:'#3a64c8',roughness:0.95}),leather:M({color:'#7a5232',roughness:0.9}),fer:M({color:'#f6f3ea',roughness:0.3}),shaft:M({map:grain,roughness:0.35}),ring:M({color:'#d8dade',metalness:0.7,roughness:0.25}),
+        fore:M({map:fore,roughness:0.3}),trim:M({color:'#efe6cc',roughness:0.3}),wrap:M({map:wrap,roughness:0.85}),sleeve:M({map:sleeve,roughness:0.3}),cap:M({color:'#0c0c0c',roughness:0.35}),rub:M({color:'#111',roughness:1})};
+      /* [長度, 前面半徑, 後面半徑, 材質] 從皮頭往後排 */
+      const SEGS=[[0.002,0.0060,0.0063,'tip'],[0.009,0.0064,0.0064,'leather'],[0.025,0.0064,0.0065,'fer'],[0.70,0.0065,0.0105,'shaft'],[0.012,0.0108,0.0108,'ring'],[0.30,0.0108,0.0125,'fore'],
+        [0.006,0.0126,0.0126,'trim'],[0.26,0.0128,0.0136,'wrap'],[0.006,0.0137,0.0137,'trim'],[0.13,0.0138,0.0148,'sleeve'],[0.02,0.0148,0.0150,'cap'],[0.008,0.0146,0.0120,'rub']];
+      let x=0;for(const [len,rf,rb,m] of SEGS){const g=new THREE.CylinderGeometry(rb,rf,len,m==='shaft'||m==='fore'||m==='wrap'||m==='sleeve'?20:16,1);const o=new THREE.Mesh(g,mats[m]);o.rotation.z=Math.PI/2;o.position.x=-(x+len/2);o.castShadow=true;cue.add(o);x+=len;}}   /* 圓柱轉 90°：上面（後面半徑）朝 −x */
+    S3.add(cue);
     /* 瞄準線：一條線＋假想球圈＋目標球方向＋母球走向 */
     const lm=new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:0.75}),lm2=new THREE.LineBasicMaterial({color:'#ffe066',transparent:true,opacity:0.8}),lm3=new THREE.LineBasicMaterial({color:'#8ad8ff',transparent:true,opacity:0.6});
     const mkLine=(m,n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const l=new THREE.Line(g,m);l.frustumCulled=false;S3.add(l);return l;};
@@ -22241,14 +22255,20 @@ var GMUS=(()=>{
       MBV.conv.buffer=ir;MBV.send.connect(MBV.conv);MBV.conv.connect(lp);lp.connect(MBV.out);}
     try{MBV.out.disconnect();}catch(_){}MBV.out.connect(dest);}
   const BX={h:null,id:null,tok:0,dest:null,loop:true,bg:null},BOXG=0.31;   /* BOXG：在音樂盒裡再小聲一點，跟原本音樂盒的曲子差不多大（量過原本的約 -38 dB、這包約 -22 dB；GT.MB 0.8×0.31 ≈ -12 dB） */
-  function boxList(){const G=GA();if(!G)return [];return Object.keys(G.musicTracks).filter(k=>/^MB-/.test(k)).sort().map(k=>{const d=G.musicTracks[k];const I=info(k);return {id:k,name:d.name,series:d.series,mood:d.mood,timeSig:d.timeSig,bpm:d.bpm,len:I?I.total*I.bs:60};});}
-  function boxPlay(id,dest,loop){const c=ctx();if(!c||!M.ready||!info(id))return Promise.resolve(false);boxStop(0.2);const tok=++BX.tok;BX.id=id;BX.dest=dest;BX.loop=!!loop;
+  /* 音樂盒清單：音樂盒包 10 首（MB-）＋ 12-05 小遊戲音樂 78 首（照遊戲分組；長度用樂譜的拍子算，不先展開音符，開網頁不會變慢） */
+  const NOWUSE={'TD-M01':'MB-05','TD-M02':'MB-05','BP-M01':'MB-01','BP-M02':'MB-01'};   /* 已經換掉的（使用者說難聽） */
+  function boxList(){const G=GA();if(!G)return [];const T=G.musicTracks,len=d=>d.bars?d.bars*(d.beatsPerBar||4)*60/d.bpm:(d.durationSec||3),L=[];
+    for(const k of Object.keys(T).filter(k=>/^MB-/.test(k)).sort()){const d=T[k];L.push({id:k,key:'mb'+k.slice(3),name:d.name,group:d.series+'（音樂盒JS音樂包）',desc:d.mood+'・'+d.timeSig+'・'+d.bpm+' 拍',len:len(d)});}
+    for(const k of Object.keys(T)){if(/^MB-/.test(k))continue;const d=T[k],nm=String(d.name||k),c=nm.indexOf('－'),gname=c>0?nm.slice(0,c):k.split('-')[0],lp=!!(d.loop&&d.bars),rep=NOWUSE[k]&&T[NOWUSE[k]];
+      L.push({id:k,key:'gm_'+k,name:c>0?nm.slice(c+1):nm,group:'🎮 小遊戲：'+gname,w:'小遊戲音樂',desc:(lp?'背景音樂（循環）':'短曲（放一次）')+(rep?`・已換成〈${rep.name}〉、現在沒在用`:'')+'・'+d.bpm+' 拍',len:len(d)});}
+    return L;}
+  function boxPlay(id,dest,loop){const c=ctx();if(!c||!M.ready||!info(id))return Promise.resolve(false);boxStop(0.2);const tok=++BX.tok;BX.id=id;BX.dest=dest;BX.loop=!!loop&&info(id).loop;   /* 短曲按 🔁 也只放一次 */
     return loadTrack(id).then(()=>{if(tok!==BX.tok)return false;const c2=AUDIO.A.ctx;if(!BX.bg){BX.bg=c2.createGain();BX.bg.gain.value=BOXG;}try{BX.bg.disconnect();}catch(_){}BX.bg.connect(dest);mbVerb(BX.bg);BX.h=seq(id,BX.bg,c2.currentTime+0.1,0.4,{once:!loop});return !!BX.h;});}
   function boxStop(f){BX.tok++;const h=BX.h;BX.h=null;if(h)seqStop(h,f==null?0.6:f);
     setTimeout(()=>{if(!BX.h&&!M.game&&!M.pre&&!sfxGame()&&!want())freeAll();},(f==null?0.6:f)*1000+3000);}   /* 停了就放掉樂器音（手機記憶體） */
-  function boxState(){const h=BX.h,c=AUDIO.A.ctx;if(!h||!c)return {pos:0,len:0,done:!h};const len=h.I.total*h.I.bs,e=Math.max(0,c.currentTime-h.t0);
+  function boxState(){const h=BX.h,c=AUDIO.A.ctx;if(!h||!c)return {pos:0,len:0,done:!h};const len=h.I.loop?h.I.total*h.I.bs:Math.max(0.5,h.I.len-0.6),e=Math.max(0,c.currentTime-h.t0);
     return {pos:BX.loop?e%len:Math.min(len,e),len,done:!BX.loop&&c.currentTime>=h.end};}
-  function boxSeek(f){const h=BX.h,c=AUDIO.A.ctx;if(!h||!c)return;const len=h.I.total*h.I.bs,off=Math.max(0,Math.min(len-1,f*len));seqStop(h,0.05);BX.h=seq(BX.id,BX.bg,c.currentTime+0.08,0.15,{once:!BX.loop,off});}
+  function boxSeek(f){const h=BX.h,c=AUDIO.A.ctx;if(!h||!c)return;const len=h.I.loop?h.I.total*h.I.bs:Math.max(0.5,h.I.len-0.6),off=Math.max(0,Math.min(len-1,f*len));seqStop(h,0.05);BX.h=seq(BX.id,BX.bg,c.currentTime+0.08,0.15,{once:!BX.loop,off});}
   /* ===== 12-04.20 其他 18 組遊戲（第二包，game-*-extra.js）=====
      這些遊戲多半在 index.html 本體，不一個一個改：在 EX 登記
        g：編號前綴；on()：正在玩；mus()：現在該放哪首（循環曲編號或 null）；win／lose：結果短曲；
@@ -25357,7 +25377,7 @@ const AMUS=(()=>{
         A:['C','F','G','C'],a:'G5:2/3 G5:2/3 G5:2/3 C6:2 E6:2 G6:2  A5:2/3 A5:2/3 A5:2/3 C6:2 F6:2 A5:2  B5:2 D6:2 G6:2 F6:2  E6:6 r:2'}]});
   const AW={win:'小遊戲贏了',lose:'小遊戲輸了、打殭屍結束',bye:'按「上一頁」準備離開時',harbor:'商店、餐館、推幣樂園',sky:'熱氣球',home:'我家',street:'白天的街道、空地',moon:'晚上的街道',market:'夜市',arena:'賽車場、擂台',login:'一進入遊戲先放',academy:'晴空大學',meadow:'運動場、球場、跳台',box:'只在音樂盒（自動模式不放）'};   /* 音樂盒上寫「放在哪裡」 */
   for(const G of LIN){const it=G.list[0];const ar=it.ar||G.ar;TR[it.k]=Object.assign(it,{g:G.g,ar,w:AW[ar]||ar});ORDER.push(it.k);}   /* 2026-10-20 使用者：「一個對應三首根本沒什麼差別，先一個對應一首就好」→ 每組只用第一首（另外兩首的譜還留著，沒放進清單） */
-  if(S.mode!=='auto'&&S.mode!=='off'&&!TR[S.mode]&&!/^mb\d\d$/.test(S.mode)){S.mode='auto';save();}   /* 本來循環的那首被藏起來了：回到自動 */
+  if(S.mode!=='auto'&&S.mode!=='off'&&!TR[S.mode]&&!/^(mb\d\d|gm_[A-Z]+-M\d\d)$/.test(S.mode)){S.mode='auto';save();}   /* 本來循環的那首被藏起來了：回到自動 */
   // ---- 2026-10-19 照 YouTube 實測重做 13 個村莊（使用者：「照實測結果開始改」）：調性／調式、速度、主旋律樂器、起音、顫音 ----
   // 旋律輪廓保留（都是自己寫的），用 tx 把每個音照「音階第幾級」換到實測的調式：fr 原本的主音（MIDI）、fm 原本調式、tm 目標調式、sh 主音移幾個半音、
   // pc 個別音級改成別的（燃柳：降 E → 降 B）、ch 和弦代換。小調換大調時，原本升高的 6、7 級對到大調的 6、7 級（導音不會亂掉）。
@@ -25674,7 +25694,7 @@ const AMUS=(()=>{
     if((!Ly||Ly==='perc')&&(T.pp?T.pp.includes(pass):(T.perc!=='none'&&(pass>0||!T.slowIn)||T.perc==='timp'||T.perc==='march'||T.perc==='war')))perc(T,b,ub,t,Bu.perc,C,k);   /* 第一段不打鼓（慢慢進來），學院、競技場一開始就有定音鼓 */
     P.u++;P.next+=us;if(full&&pass===F.length-1&&b>=(T.nb||8)-2)P.us*=1.012;}   /* 2026-10-22.5 最後兩小節慢慢放慢 */
   // ---- 開始、淡出、休息 ----
-  try{if(typeof GMUS!=='undefined'&&GMUS.boxList)for(const it of GMUS.boxList()){const k='mb'+it.id.slice(3);if(TR[k])continue;TR[k]={n:it.name,g:it.series+'（音樂盒JS音樂包）',ar:'box',w:AW.box,d:it.mood+'・'+it.timeSig+'・'+it.bpm+' 拍',js:it.id,u:1,bar:it.len,nb:1,form:['A'],tail:1e-9};ORDER.push(k);}}catch(e){console.error('音樂盒JS音樂包',e);}   /* 12-05 音樂盒JS音樂包：u＝1 秒、bar＝整首秒數 → unitsOf 就是秒數（放在解析旋律那些迴圈後面，它們不用處理這幾首） */
+  try{if(typeof GMUS!=='undefined'&&GMUS.boxList)for(const it of GMUS.boxList()){const k=it.key;if(TR[k])continue;TR[k]={n:it.name,g:it.group,ar:'box',w:it.w||AW.box,d:it.desc,js:it.id,u:1,bar:it.len,nb:1,form:['A'],tail:1e-9};ORDER.push(k);}}catch(e){console.error('音樂盒JS音樂包',e);}   /* 12-05 音樂盒JS音樂包：u＝1 秒、bar＝整首秒數 → unitsOf 就是秒數（放在解析旋律那些迴圈後面，它們不用處理這幾首） */
   function bus(){if(P.out)return true;if(!A.ctx||!A.bgm)return false;const c=A.ctx;P.out=c.createGain();P.out.gain.value=0;P.duck=c.createGain();P.duck.connect(P.out);P.out.connect(A.bgm);if(A.verb){P.wb=c.createGain();P.wb.gain.value=0;P.wb.connect(A.verb);}return true;}   /* wb：號角多送一點到空間回音 */
   function fadeOut(){P.tok=(P.tok||0)+1;P.loading=false;if(P.js){P.js=0;try{GMUS.boxStop(0.7);}catch(_){}}if(P.g&&A.ctx){const g=P.g,c=A.ctx;g.gain.cancelScheduledValues(c.currentTime);g.gain.setTargetAtTime(0,c.currentTime,0.7);setTimeout(()=>{try{g.disconnect();}catch(_){}},5000);}P.g=null;P.T=null;}
   function jsStart(k){if(!bus())return;fadeOut();const T=TR[k],c=A.ctx,tok=++P.tok;P.key=k;P.loading=true;P.js=1;const g=c.createGain();g.gain.value=1;g.connect(P.duck);P.g=g;   /* 12-05 音樂盒JS音樂包：GMUS 播、接到 P.g */
