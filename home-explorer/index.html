@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-06.8"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-06.9"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29461,6 +29461,10 @@ const CG=(()=>{const G={on:false,m:null,ids:[],net:false};
 function step(dt){
   if(SD.on){SD.step(dt);NET.tick(dt);return;}   /* 2026-12-06.8 閃電對決：大世界先暫停（只留連線），手機比較不燙 */
   if(mode==='walk'){
+    if(!GCARD.on&&(BP.on||BK.on||WM.on||FISH.on||DD.on||KF.on||(TD.on&&TD.scene))){   /* 2026-12-06.9 使用者：「小遊戲玩的時候大世界會一直在背景跑的都檢查一下」→ 有自己畫面的小遊戲（撞球、打磚塊、鑽地蟲、撈魚機、跳舞機、武道快打、元素守護塔）：大世界暫停，只跑遊戲自己、連線 */
+      if(TD.on){TD.step(dt);TD.cam(dt);}else if(DD.on){DD.step(dt);avatar.root.visible=true;updateAvatar(dt,0);DD.pose(dt);DD.camera(dt);}else if(KF.on){KF.step(dt);KF.pose(dt);KF.camera(dt);}
+      else if(FISH.on){FISH.step(dt);avatar.root.visible=false;FISH.tick(dt);}else if(WM.on)WM.step(dt);else if(BP.on)BP.step(dt);else if(BK.on)BK.step(dt);
+      NET.tick(dt);avatar.fxTick(dt);return;}
     let f=0,s=0;
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
     const turn=DRONE.on?0:((keys.ArrowLeft||keys.KeyQ)?1:0)-((keys.ArrowRight||keys.KeyE)?1:0);player.yaw+=turn*1.8*comfort.sens*dt;
