@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-06.11">
+<meta name="app-version" content="2026-12-06.15">
 <meta name="theme-color" content="#0b0f1e">
 <title>星火領主傳</title>
 <style>
@@ -1665,7 +1665,7 @@ const saveSet=()=>{try{localStorage.setItem('home-rpg-set',JSON.stringify(SET));
 /* ---- 畫面大小：整數倍放大，像素不糊 ---- */
 function fit(){const dpr=Math.min(window.devicePixelRatio||1,3),cw=Math.max(1,innerWidth),ch=Math.max(1,innerHeight),dw=cw*dpr,dh=ch*dpr;
   V.port=ch>cw*1.05;const z=Math.max(1,Math.round(Math.min(dw,dh)/(V.port?200:216)));
-  const W=Math.ceil(dw/z),H=Math.ceil(dh/z);if(W!==V.W||H!==V.H||z!==V.z){V.z=z;V.W=W;V.H=H;cv.width=W;cv.height=H;}
+  const W=Math.ceil(dw/z),H=Math.ceil(dh/z);V.padB=document.body.classList.contains('touch')?Math.round(118*dpr/z):0;   /* 手機：地圖最下面那排要停在「調查」按鈕上方 */if(W!==V.W||H!==V.H||z!==V.z){V.z=z;V.W=W;V.H=H;cv.width=W;cv.height=H;}
   cx.imageSmoothingEnabled=false;document.body.classList.toggle('port',V.port);}
 addEventListener('resize',fit);setInterval(fit,400);
 
@@ -2089,7 +2089,8 @@ function findPath(sx,sy,gx,gy){if(sx===gx&&sy===gy)return [];if(!passable(gx,gy,
 
 /* ---- 鏡頭：平順跟著走，不晃 ---- */
 function camTarget(){const p=G.pl,m=G.map;let x=p.px+8,y=p.py+8;const mw=m.w*TS,mh=m.h*TS;
-  x=mw<=V.W?mw/2:cl(x,V.W/2,mw-V.W/2);y=mh<=V.H?mh/2:cl(y,V.H/2,mh-V.H/2);return {x,y};}
+  const mh2=mh+(V.padB||0);   /* 手機：鏡頭可以多往下走一個按鈕高，角落的東西不會被「調查」按鈕蓋住 */
+  x=mw<=V.W?mw/2:cl(x,V.W/2,mw-V.W/2);y=mh2<=V.H?mh2/2:cl(y,V.H/2,mh2-V.H/2);return {x,y};}
 function camSnap(){const t=camTarget();G.cam.x=t.x;G.cam.y=t.y;}
 function camFollow(dt){const t=camTarget(),k=1-Math.exp(-dt*12);G.cam.x+=(t.x-G.cam.x)*k;G.cam.y+=(t.y-G.cam.y)*k;if(Math.abs(t.x-G.cam.x)<0.2)G.cam.x=t.x;if(Math.abs(t.y-G.cam.y)<0.2)G.cam.y=t.y;}
 const camOX=()=>Math.round(G.cam.x-V.W/2),camOY=()=>Math.round(G.cam.y-V.H/2);
@@ -2098,6 +2099,7 @@ const camOX=()=>Math.round(G.cam.x-V.W/2),camOY=()=>Math.round(G.cam.y-V.H/2);
 function drawMap(){const m=G.map;if(!m)return;const ox=camOX(),oy=camOY(),fr=Math.floor(G.water*3)%4;
   const x0=Math.max(0,Math.floor(ox/TS)),y0=Math.max(0,Math.floor(oy/TS)),x1=Math.min(m.w-1,Math.floor((ox+V.W)/TS)),y1=Math.min(m.h-1,Math.floor((oy+V.H)/TS));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const td=tileDef(m.t[y][x]),vs=td.img,v=vs[hash2(x,y)%vs.length],im=v[fr%v.length];cx.drawImage(im,x*TS-ox,y*TS-oy);}
+  if(m.h*TS+(V.padB||0)>V.H&&oy+V.H>m.h*TS){const yb=Math.floor((oy+V.H)/TS);for(let y=m.h;y<=yb;y++)for(let x=x0;x<=x1;x++){const td=tileDef(m.t[m.h-1][x]),vs=td.img,v=vs[hash2(x,y)%vs.length];cx.drawImage(v[0],x*TS-ox,y*TS-oy);}}   /* 鏡頭多走的那段：延伸最下面一排 */
   drawExits(ox,oy);
   if(G.tapM){G.tapM.t-=1/60;if(G.tapM.t<=0)G.tapM=null;else{cx.strokeStyle=`rgba(255,230,120,${G.tapM.t*1.5})`;cx.strokeRect(G.tapM.x*TS-ox+1.5,G.tapM.y*TS-oy+1.5,13,13);}}
   /* 物件＋人物照 y 排序 */
@@ -3389,27 +3391,37 @@ function tabItems(el,redraw){const all=Object.keys(S.bag).filter(k=>IT[k]&&S.bag
   el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u,it=IT[k];
     if(it.type==='repel'){take(k);S.repel=it.val;se('item');tip('🌫️ 驅霧香：一陣子不會遇到怪物');redraw();return;}
     const L=useTargets(it);if(!L.length){tip('現在用不到');return;}
-    el.innerHTML=`<p>要給誰用 <b>${it.name}</b>？</p>`+L.map((m,i)=>`<div class="row"><div class="n">${CH[m.id].name}<small>HP ${m.hp}/${mstat(m,'hp')}　星力 ${m.mp}/${mstat(m,'mp')}</small></div><button data-m="${i}">給他／她</button></div>`).join('')+'<button class="bb" data-back>↩ 返回</button>';
-    el.querySelector('[data-back]').onclick=redraw;
-    el.querySelectorAll('[data-m]').forEach(bb=>bb.onclick=()=>{const m=L[+bb.dataset.m],k2=m.id==='kael'?1.5:1;take(k);se('heal');
-      if(it.type==='heal'){const v=Math.round(it.val*1);m.hp=Math.min(mstat(m,'hp'),m.hp+v);if(it.all)for(const o of S.party)if(o!==m&&o.hp>0)o.hp=Math.min(mstat(o,'hp'),o.hp+Math.round(v*it.all));}
-      if(it.type==='tome'){m.bonus=m.bonus||{};m.bonus[it.st]=(m.bonus[it.st]||0)+it.val;tip(`📖 ${CH[m.id].name} 的${STATN[it.st]}永久 +${it.val}`);}
-      if(it.type==='mp')m.mp=Math.min(mstat(m,'mp'),m.mp+it.val);if(it.type==='cure')m.stx={};if(it.type==='revive')m.hp=Math.max(1,Math.round(mstat(m,'hp')*it.val));
-      tip(`${CH[m.id].name} 用了 ${it.name}`);redraw();});});}
+    /* 選人畫面：用完停在這裡（可以連續用、書可以一次讀很多本），用光或按返回才回道具列表 */
+    const isT=it.type==='tome';const pick=()=>{const n=S.bag[k]||0;if(!n){redraw();return;}const L2=useTargets(it);if(!L2.length){redraw();return;}
+      const nb=c=>`<button data-n="${c}" style="margin-left:4px">${c===n&&c>1?'全部 '+c:c} 本</button>`;
+      el.innerHTML=`<div class="row" style="background:#2a2848"><div class="n">要給誰用 <b>${it.name}</b>？<small>還有 ×${n}${isT?'　一次可以讀很多本':''}</small></div><button data-back>↩ 返回</button></div>`+L2.map((m,i)=>{
+        const sub=isT?`${STATN[it.st]} ${mstat(m,it.st)}（書 +${(m.bonus&&m.bonus[it.st])||0}）`:`HP ${m.hp}/${mstat(m,'hp')}　星力 ${m.mp}/${mstat(m,'mp')}`;
+        const btns=isT?[1,5,10].filter(c=>c<n).concat([n]).filter((c,j,a)=>a.indexOf(c)===j).map(c=>nb(c).replace('data-n=','data-m="'+i+'" data-n=')).join(''):`<button data-m="${i}" data-n="1">給他／她</button>`;
+        return `<div class="row"><div class="n">${CH[m.id].name}<small>${sub}</small></div><div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px">${btns}</div></div>`;}).join('');
+      el.querySelector('[data-back]').onclick=()=>{se('cancel');redraw();};
+      el.querySelectorAll('[data-m]').forEach(bb=>bb.onclick=()=>{const m=L2[+bb.dataset.m];const c=Math.min(+bb.dataset.n||1,S.bag[k]||0);if(!c)return;take(k,c);se('heal');
+        if(it.type==='heal'){const v=Math.round(it.val*1);m.hp=Math.min(mstat(m,'hp'),m.hp+v);if(it.all)for(const o of S.party)if(o!==m&&o.hp>0)o.hp=Math.min(mstat(o,'hp'),o.hp+Math.round(v*it.all));}
+        if(isT){m.bonus=m.bonus||{};m.bonus[it.st]=(m.bonus[it.st]||0)+it.val*c;if(it.st==='hp')m.hp=Math.min(mstat(m,'hp'),m.hp+it.val*c);tip(`📖 ${CH[m.id].name} 讀了 ${c} 本，${STATN[it.st]}永久 +${it.val*c}`);}
+        if(it.type==='mp')m.mp=Math.min(mstat(m,'mp'),m.mp+it.val);if(it.type==='cure')m.stx={};if(it.type==='revive')m.hp=Math.max(1,Math.round(mstat(m,'hp')*it.val));
+        if(!isT)tip(`${CH[m.id].name} 用了 ${it.name}`);const y=$('pan').scrollTop;pick();$('pan').scrollTop=y;});};
+    $('pan').scrollTop=0;pick();});}
 let EQ_BACK=null;
 function tabEquip(el,redraw){const SL=[['w','武器'],['h','頭'],['b','身體'],['f','腳'],['a','飾品']];
   el.innerHTML=S.party.map((m,mi)=>`<div class="row" style="flex-direction:column;align-items:stretch"><b>${CH[m.id].name}</b>${SL.map(([s,n])=>{const e=m.eq[s]&&IT[m.eq[s]];return `<div class="row" style="margin:4px 0 0;background:#262f4c"><div class="n"><small>${n}</small>${e?e.name:'（沒有）'}</div><button data-m="${mi}" data-s="${s}">換</button></div>`;}).join('')}</div>`).join('');
   if(EQ_BACK){const B0=EQ_BACK;EQ_BACK=null;const r=el.querySelector(`[data-m="${B0.mi}"][data-s="${B0.s}"]`);if(r){const row=r.parentElement;row.style.transition='background .8s';row.style.background='#5a4a1a';setTimeout(()=>{row.style.background='#262f4c';},700);}}
   /* 按「換」：可以換的裝備直接在那一格下面展開，畫面不會跳 */
-  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{se('ok');const mi=b.dataset.m,m=S.party[+mi],s=b.dataset.s,who=CH[m.id].eq,key=mi+s;
-    const old=el.querySelector('.eqpick');if(old){const ob=el.querySelector(`[data-m="${old.dataset.mi}"][data-s="${old.dataset.s}"]`);if(ob)ob.textContent='換';old.remove();if(old.dataset.k===key)return;}
+  /* 你按的那一格停在螢幕上原本的位置：上面的清單收起、整頁重畫都不會把它拉走 */
+  const rowOf=(mi,s)=>{const x=($('tabBody')||el).querySelector(`[data-m="${mi}"][data-s="${s}"]`);return x&&x.parentElement;};
+  const keep=(mi,s,fn)=>{const pan=$('pan'),r0=rowOf(mi,s),t0=r0?r0.getBoundingClientRect().top:null;fn();const r1=rowOf(mi,s);if(t0!=null&&r1)pan.scrollTop+=r1.getBoundingClientRect().top-t0;};
+  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{se('ok');const mi=b.dataset.m,m=S.party[+mi],s=b.dataset.s,who=CH[m.id].eq,key=mi+s;let closed=false;
+    keep(mi,s,()=>{const old=el.querySelector('.eqpick');if(old){const ob=el.querySelector(`[data-m="${old.dataset.mi}"][data-s="${old.dataset.s}"]`);if(ob)ob.textContent='換';old.remove();if(old.dataset.k===key)closed=true;}});if(closed)return;
     const cand=Object.keys(S.bag).filter(k=>{const it=IT[k];return it&&it.type==='eq'&&it.slot===s&&(it.who==='*'||it.who.includes(who));});
     const cur=m.eq[s];const diff=k=>{const a=k?IT[k].st:{},c0=cur?IT[cur].st:{};const ks=new Set([...Object.keys(a),...Object.keys(c0)]);return [...ks].map(x=>{const d=(a[x]||0)-(c0[x]||0);return d?`<span class="${d>0?'up':'dn'}">${STATN[x]}${d>0?'+':''}${d}</span>`:'';}).join(' ');};
     const box=document.createElement('div');box.className='eqpick';box.dataset.k=key;box.dataset.mi=mi;box.dataset.s=s;box.style.cssText='margin:4px 0 2px 10px;padding:6px 6px 0;border-left:3px solid #ffd45a;background:#141a2e;border-radius:8px';
     box.innerHTML=cand.map(k=>`<div class="row"><div class="n">${IT[k].name} ×${S.bag[k]}<small>${diff(k)||'沒有變化'}</small></div><button data-k="${k}">裝上</button></div>`).join('')+
       (cur&&s!=='w'?`<div class="row"><div class="n">卸下<small>${diff(null)}</small></div><button data-k="">卸下</button></div>`:'')+(cand.length?'':'<p class="muted" style="margin:2px 4px 8px">沒有可以換的裝備。</p>');
-    b.parentElement.after(box);b.textContent='收起';box.scrollIntoView({block:'nearest'});
-    box.querySelectorAll('[data-k]').forEach(bb=>bb.onclick=()=>{const k=bb.dataset.k;if(cur)give(cur,1);if(k){take(k);m.eq[s]=k;}else m.eq[s]=null;m.hp=Math.min(mstat(m,'hp'),m.hp);m.mp=Math.min(mstat(m,'mp'),m.mp);se('equip');EQ_BACK={mi,s};redraw();});});}
+    b.parentElement.after(box);b.textContent='收起';
+    box.querySelectorAll('[data-k]').forEach(bb=>bb.onclick=()=>{const k=bb.dataset.k;if(cur)give(cur,1);if(k){take(k);m.eq[s]=k;}else m.eq[s]=null;m.hp=Math.min(mstat(m,'hp'),m.hp);m.mp=Math.min(mstat(m,'mp'),m.mp);se('equip');EQ_BACK={mi,s};keep(mi,s,()=>redraw());});});}
 function tabSkills(el,redraw){el.innerHTML=S.party.map((m,mi)=>`<div class="row" style="flex-direction:column;align-items:stretch"><b>${CH[m.id].name}</b>　<span class="muted">星力 ${m.mp}/${mstat(m,'mp')}</span>${skillsOf(m).map(id=>{const s=SK[id];const can=s.kind==='heal'&&m.mp>=s.mp&&m.hp>0;
     return `<div class="row" style="margin:4px 0 0;background:#262f4c"><div class="n">${s.name}${s.mp?`　<b>${s.mp}</b> 星力`:''}<small>${s.desc||''}</small></div>${can?`<button data-m="${mi}" data-k="${id}">使用</button>`:''}</div>`;}).join('')}
     ${CH[m.id].learn.filter(l=>l[0]>m.lv).slice(0,1).map(l=>`<small class="muted">Lv ${l[0]} 會學到「${SK[l[1]].name}」</small>`).join('')}</div>`).join('')+
@@ -4946,11 +4958,11 @@ MAPS.ruins2={name:'星脈遺跡・深層',bgm:'ruins',enc:{bg:'cave',troops:[['r
   exits:[{x:3,y:2,to:'ruins1',tx:25,ty:15,dir:1}],
   objs:()=>{const k=S.f.starN||0,done=k>=5,L=STAR_ORDER.map(([x,y],i)=>({id:'star'+i,x,y,img:'star',solid:1,get state(){return (S.f.starN||0)>i;},act:()=>starTouch(i)}));
     L.push(sign(6,4,'石板上的字：「雷鳴座的祈禱——從日出的方向開始，逆著時針繞一圈，最後回到心臟。」'),{id:'gS1',x:14,y:17,img:'gate',gate:'starok',hide:done,solid:!done},{id:'gS2',x:15,y:17,img:'gate',gate:'starok',hide:done,solid:!done},{id:'gS3',x:16,y:17,img:'gate',gate:'starok',hide:done,solid:!done},savePt(7,6));
-    if(!S.f.beat_boss_devourer)L.push({id:'devB',x:15,y:19,img:'rock',solid:1,act:devBoss});return L;},
+    if(!S.f.beat_boss_devourer)L.push({id:'devB',x:15,y:19,img:'rock',solid:done,hide:!done,act:devBoss});return L;},
   steps:(x,y)=>(y>=18&&!S.f.beat_boss_devourer)?devBoss:null,
   enter:()=>{if(!S.f.s_ruins2){S.f.s_ruins2=1;tip('⭐ 照石板的提示，依序調查（點）地上的星星',6);}}};
 async function starTouch(i){const f=S.f,k=f.starN||0;if(k>=5){await nar('星星安靜地亮著。');return;}
-  if(i===k){f.starN=k+1;se('switch');if(f.starN>=5){f.starok=1;se('tide');flash(0.3);for(const g of G.map.objs.filter(o=>o.gate==='starok')){g.hide=true;g.solid=false;}await say('諾瓦','五顆星全亮了……門開了！','h');return;}tip(`⭐ ${f.starN}/5`,2);return;}
+  if(i===k){f.starN=k+1;se('switch');if(f.starN>=5){f.starok=1;se('tide');flash(0.3);for(const g of G.map.objs.filter(o=>o.gate==='starok')){g.hide=true;g.solid=false;}const dv=G.map.objs.find(o=>o.id==='devB');if(dv){dv.hide=false;dv.solid=1;}await say('諾瓦','五顆星全亮了……門開了！','h');if(dv)await say('諾瓦','……等等，門後面有東西在動。','o');return;}tip(`⭐ ${f.starN}/5`,2);return;}
   if(i<k){await nar('這顆星已經亮了。');return;}f.starN=0;se('cancel');await nar(k?'星星全都暗了下來……順序不對。':'星星閃了一下就暗了。好像不是從這顆開始。');}
 async function devBoss(){if(S.f.beat_boss_devourer)return;await emote(P_(),'!');bgm(null);
   await nar('星脈之核。巨大的水晶柱本來應該發著藍光——可是它被一條灰色的巨蟲緊緊纏住，藍光一點一點被吸進牠的嘴裡。');
@@ -5334,12 +5346,12 @@ MAPS.cath2={name:'大聖堂・地下禁書庫',bgm:'cath',tint:'rgba(30,20,10,.1
     mirrorObj('c2',1,24,2,0),mirrorObj('c2',2,24,8,0),mirrorObj('c2',3,17,8,1),mirrorObj('c2',4,14,10,1),mirrorObj('c2',5,27,5,0),crystalObj('c2lit',17,11,'c2door'),
     {id:'gC2a',x:20,y:13,img:'gate',gate:'c2door',hide:on,solid:!on},{id:'gC2b',x:21,y:13,img:'gate',gate:'c2door',hide:on,solid:!on},savePt(6,2),chest('cb1',3,7,[['ether2',2]]),chest('cb2',27,1,[['greyamulet',1]])];
     if(!f.beat_boss_lampguard)L.push({id:'lgB',x:20,y:17,solid:1,act:lampguardBoss});
-    L.push({id:'diary',x:26,y:18,img:'book',act:diaryScene});L.push(...shardObjs('cath2'));return L;},
+    L.push({id:'diary',x:23,y:16,img:'book',hide:!f.beat_boss_lampguard,act:diaryScene});L.push(...shardObjs('cath2'));return L;},
   steps:(x,y)=>(!S.f.beat_boss_lampguard&&y>=15)?lampguardBoss:null,
   enter:()=>{updateBeam();if(!S.f.s_cath2){S.f.s_cath2=1;run(async()=>{await nar('地下禁書庫。一排排的書架一直延伸到黑暗裡。空氣裡有舊紙和蠟燭的味道。');await say('諾瓦','這些書……化學、光學、機械……全是「禁書」。教會把知識全部鎖在這裡了。','o');});}}};
 async function lampguardBoss(){if(S.f.beat_boss_lampguard)return;await emote(P_(),'!');bgm(null);await nar('書庫深處，一個全身白甲、提著燈的巨大騎士動了起來。燈裡的火是白色的。');
   await say('琥珀','聖燈守衛……帝國的情報說，它從來沒輸過。','n');await say('凱爾','那今天就是第一次。','a');
-  await fight('boss_lampguard',{bg:'holy',boss:1});delObj('lgB');await say('諾瓦','書架最裡面……那張桌子上有一本書。','n');autoSave();}
+  await fight('boss_lampguard',{bg:'holy',boss:1});delObj('lgB');{const d=obj('diary');if(d)d.hide=false;}await say('諾瓦','守衛剛才站的地方後面……那張桌子上有一本書。','n');autoSave();}
 async function diaryScene(){const f=S.f;if(!f.beat_boss_lampguard)return;if(f.c7_diary){await nar('伊格納的日記。凱爾已經全部看完了。');return;}
   await nar('桌上放著一本皮革封面的厚日記。凱爾翻開第一頁——');await say('凱爾','……！','o');
   await say('汐音','凱爾？這是什麼字？我一個都看不懂……','o');await say('諾瓦','不是古代文字，也不是帝國文字……這是什麼？','o');
@@ -5521,7 +5533,7 @@ function readClear(){try{return JSON.parse(localStorage.getItem('home-rpg-clear'
 /* ---------------- 星之碎片（每章 3 顆，共 24 顆） ---------------- */
 const SHARDS={marsh:[[0,5,29]],lh2:[[1,5,8]],cave2:[[2,27,8]],forest1:[[3,34,15]],maze:[[4,22,1]],pinev:[[5,17,1]],ironv:[[6,2,22]],mine1:[[7,30,22]],mine2:[[8,6,18]],
   capital:[[9,38,1]],sewer1:[[10,1,12]],arena:[[11,18,1]],waste1:[[12,38,28]],ghostv:[[13,13,1]],ruins1:[[14,28,13]],
-  coast:[[15,2,15],[16,9,2]],bay:[[17,1,1]],holy:[[18,37,29]],cath1:[[19,23,17]],cath2:[[20,27,20]],tower:[[21,15,7]],deep:[[22,3,3],[23,32,26]]};
+  coast:[[15,2,15],[16,9,2]],bay:[[17,1,1]],holy:[[18,37,29]],cath1:[[19,23,17]],cath2:[[20,28,14]],tower:[[21,15,7]],deep:[[22,3,3],[23,32,26]]};
 function shardObjs(map){return (SHARDS[map]||[]).filter(([k])=>!S.chest['sd'+k]).map(([k,x,y])=>({id:'sd'+k,x,y,img:'shard',solid:0,glow:24,zb:-2,touch:()=>getShard(k),act:()=>getShard(k)}));}
 async function getShard(k){if(S.chest['sd'+k])return;S.chest['sd'+k]=1;delObj('sd'+k);give('shard',1);se('item');flash(0.2);await nar(`✨ 得到 {y}星之碎片{/}！（${S.bag.shard}/24）`);if(S.bag.shard>=24)tip('✨ 星之碎片全部找齊了！',6);}
 for(const k in SHARDS){if(['coast','holy','cath1','cath2','tower','deep'].includes(k)||!MAPS[k])continue;const _o=MAPS[k].objs;MAPS[k].objs=()=>{const L=_o?_o():[];L.push(...shardObjs(k));return L;};}
@@ -6007,6 +6019,168 @@ const BOSS_ONLY=new Set(['e_cannon','e_judge','e_glass','e_powder','e_twin','e_t
   const rows=el.querySelectorAll('.row');(rows[5]||rows[rows.length-1]).after(row);row.querySelectorAll('[data-anim]').forEach(b=>b.onclick=()=>{SET.anim=+b.dataset.anim;saveSet();se('ok');redraw();});};}
 
 window.__rpgAnim={ULT,FX,cutIn,B:()=>B};   /* 測試用 */
+
+/* ======== story8.js ======== */
+/* ==== 🧭 自動導航：不知道主線／任務往哪走時，自動帶路（跨地圖、大地圖、走到人旁邊自動對話） ==== */
+/* 目標格式：{m:地圖, x,y:那一格（人、機關、床；不寫＝走到那張地圖就好）, why:到了要說的話} 或 {menu:'dom'}（打開領地頁） */
+const NAV={on:false,kind:null,side:null,goal:'',paused:false,last:'',same:0,wp:null,dest:null,worldTo:null};
+const BED={m:'manor2',x:1,y:1};
+function navMain(){const f=S.f,q=S.q,b=S.dom.b;
+  if(f.modern)return {m:'factory',x:16,y:4};
+  if(!f.ch1_end){
+    if(!f.s_chief)return {m:'manor1',x:9,y:4};
+    if(!f.s_pier)return {m:'pier'};
+    if(!f.s_owen1)return {m:'bay'};
+    if(!f.s_meet)return {m:'lh3'};
+    if(!f.beat_boss_crab)return {m:'cave3',x:17,y:8};
+    if(!f.s_home)return {m:'pier'};
+    if(!f.s_day2)return BED;
+    if(!b.salt)return {menu:'dom'};
+    if(!f.s_harvest||!f.s_taken)return BED;
+    if(!f.beat_boss_owen)return {m:'lh3'};
+    return {m:'bay'};}
+  if(!f.ch3_end){
+    if(!f.s_ch2)return {m:'bay'};
+    if(!f.s_c2_pine)return {m:'pinev'};
+    if(!f.beat_boss_wolf){if(G.map&&G.map.id==='maze')return {m:'maze',maze:1};if(G.map&&G.map.id==='den')return {m:'den',x:13,y:8};return {m:'pinev',x:29,y:9};}
+    if(!f.ch2_end)return {m:'pinev'};
+    if(!f.s_ch3)return {m:'bay'};
+    if(!f.s_c3_town)return {m:'ironv'};
+    if(!f.s_c3_mansion)return {m:'mansion'};
+    if(!f.s_c3_night)return {m:'ironv'};
+    if(!f.beat_boss_queen)return {m:'mine2',x:16,y:14};
+    return {m:'forge'};}
+  if(!f.ch5_end){
+    if(!f.s_ch4)return {m:'bay'};
+    if(!f.s_c4_estate||!f.s_c4_ball)return {m:'estate',x:7,y:1};
+    if(!f.s_c4_sui)return {m:'greenhouse',x:9,y:3};
+    if(!f.beat_boss_twins)return f.beat_boss_slime?{m:'sewer1',x:24,y:16}:{m:'sewer1',x:15,y:9};
+    if(!f.ch4_end||!f.s_ch5)return {m:'bay'};
+    if(!f.s_c5_ghost)return {m:'ghostv',x:14,y:7};
+    if(!f.s_c5_nova)return {m:'obs',x:12,y:9};
+    if(!f.beat_boss_colossus)return f.r1door?{m:'ruins1',x:23,y:11}:{m:'ruins1',x:7,y:2,why:'牆上的壁畫是電路機關的提示（諾瓦要在隊伍裡）'};
+    return f.starok?{m:'ruins2',x:15,y:19}:{m:'ruins2',x:6,y:4,why:'石板上寫著星星的順序'};}
+  if(!f.s_ch6)return {m:'bay'};
+  if(!f.s_c6_amber)return Object.assign({why:'睡覺前可以先在「選單 → 領地」蓋城牆、砲台'},BED);
+  if(!f.ch6_end)return {m:'coast',x:9,y:8};
+  if(!f.s_ch7)return {m:'bay'};
+  if(!has('pass')&&!f.c1lit)return {m:'holy',x:6,y:15,why:S.party.some(m=>m.id==='amber'&&!m.away)?'':'琥珀要在隊伍裡'};
+  if(!f.c1lit)return {m:'cath1',x:17,y:5,why:'調查鏡子轉方向，讓光照到水晶'};
+  if(!f.c2lit)return {m:'cath2',x:17,y:11,why:'調查鏡子轉方向，讓光照到水晶'};
+  if(!f.c7_diary)return f.beat_boss_lampguard?{m:'cath2',x:23,y:16}:{m:'cath2',x:20,y:17};
+  if(!f.ch7_end)return null;
+  if(!f.s_deep)return {m:'tower',x:9,y:6};
+  if(sealN()<7){const inP=id=>id==='kael'||S.party.some(m=>m.id===id&&!m.away);const s=SEALS.find(s=>!f['seal_'+s.id]&&inP(s.id))||SEALS.find(s=>!f['seal_'+s.id]);
+    return {m:'deep',x:s.x,y:s.y,why:inP(s.id)?'':`「${s.n}」之印要${CH[s.id].name}在隊伍裡`};}
+  if(!f.cleared)return {m:'heart'};
+  return null;}
+/* 支線：能帶路的才列出來 */
+function navSides(){const f=S.f,q=S.q,L=[];
+  const hz=['shion','ing','sui','nova','amber'].filter(k=>typeof heartReady==='function'&&heartReady(k));
+  for(const k of hz){const pos=navFindObj(['manor1','manor2'],k+'M');if(pos)L.push({n:`💗 ${CH[k].name}的心事`,t:pos});}
+  if(f.q_letter&&!f.q_letter_done)L.push({n:'✉️ 老鐵的家書（松針村的阿松嫂）',t:{m:'pinev',x:24,y:7}});
+  if(f.q_trade&&(q.trade||0)<3)L.push({n:'🐫 米可的商路（霧鹽灣的米可）',t:{m:'bay',x:22,y:11}});
+  if(f.q_sister2&&!f.q_sister_done)L.push({n:'🏠 茵格的妹妹（金穗城孤兒院）',t:{m:'capital',x:7,y:27}});
+  if(f.q_kite&&!f.kite_done&&has('kite'))L.push({n:'🪁 風箏拿給碼頭的小波',t:{m:'pier',x:12,y:6}});
+  if([q.b1,q.b2,q.b3].some(v=>v===1))L.push({n:'📜 賞金告示板（霧鹽灣）',t:{m:'bay',x:22,y:14}});
+  const sd=navShard();if(sd)L.push({n:`✨ 最近的星之碎片（${S.bag.shard||0}/24）`,t:sd});
+  return L;}
+function navFindObj(maps,id){for(const mid of maps){const m=MAPS[mid];if(!m)continue;let L=[];try{L=typeof m.objs==='function'?m.objs():(m.objs||[]);}catch(_){}const o=L.find(o=>o&&o.id===id);if(o)return {m:mid,x:o.x,y:o.y};}return null;}
+function navShard(){if(typeof SHARDS==='undefined'||!G.map)return null;let best=null;
+  for(const mid in SHARDS){if(!MAPS[mid])continue;const r=mid===G.map.id?[]:navRoute(G.map.id,mid);if(!r)continue;for(const [k,x,y] of SHARDS[mid]){if(S.chest['sd'+k])continue;const c=r.length*100+(mid===G.map.id?Math.abs(x-G.pl.x)+Math.abs(y-G.pl.y):0);if(!best||c<best.c)best={c,t:{m:mid,x,y}};}}
+  return best&&best.t;}
+
+/* ---- 地圖之間怎麼走：出口＋大地圖（有熱氣球＝哪裡都能開大地圖） ---- */
+function navRegion(mid){return WORLD.find(w=>w.here.includes(mid));}
+function navEdges(mid){const m=MAPS[mid],E=[];if(!m)return E;const ex=m.exits||[];
+  const blocked=(x,y)=>ex.some(e=>e.block&&(!e.cond||e.cond())&&x>=e.x&&x<e.x+(e.w||1)&&y>=e.y&&y<e.y+(e.h||1));
+  for(const e of ex){if(e.block||e.fn||(e.cond&&!e.cond()))continue;const tiles=[];for(let y=e.y;y<e.y+(e.h||1);y++)for(let x=e.x;x<e.x+(e.w||1);x++)if(!blocked(x,y))tiles.push({x,y});if(!tiles.length)continue;
+    if(e.world){for(const w of WORLD)if(w.open()&&w.here[0]&&w.here[0]!==mid)E.push({to:w.here[0],tiles,world:w});}else if(e.to&&MAPS[e.to])E.push({to:e.to,tiles});}
+  if(S.dom.b.balloon&&navRegion(mid)&&!['maze','heart','deep'].includes(mid))for(const w of WORLD)if(w.open()&&w.here[0]&&w.here[0]!==mid&&!E.some(x=>x.world===w))E.push({to:w.here[0],balloon:w});
+  return E;}
+function navRoute(from,to){if(from===to)return [];const prev={[from]:null},q=[from];
+  while(q.length){const c=q.shift();for(const e of navEdges(c)){if(e.to in prev)continue;prev[e.to]={from:c,e};if(e.to===to){const r=[];let k=to;while(prev[k]){r.unshift(prev[k].e);k=prev[k].from;}return r;}q.push(e.to);}}
+  return null;}
+
+/* ---- 在同一張地圖裡：走到最接近目標的地方 ---- */
+function navBFS(){const m=G.map,p=G.pl,W=m.w,H=m.h,dist=new Int32Array(W*H).fill(-1),q=[p.y*W+p.x];dist[p.y*W+p.x]=0;
+  for(let i=0;i<q.length&&i<6000;i++){const c=q[i],x=c%W,y=(c/W)|0;for(const d of DIRS){const nx=x+d[0],ny=y+d[1];if(nx<0||ny<0||nx>=W||ny>=H)continue;const k=ny*W+nx;if(dist[k]>=0||!passable(nx,ny,p))continue;dist[k]=dist[c]+1;q.push(k);}}
+  return dist;}
+function navBest(dist,goals){const m=G.map,W=m.w;let best=null;
+  for(let k=0;k<dist.length;k++){if(dist[k]<0)continue;const x=k%W,y=(k/W)|0;for(const g of goals){const md=Math.abs(x-g.x)+Math.abs(y-g.y);const c=md*1000+dist[k];if(!best||c<best.c)best={c,x,y,md,g};}}
+  return best;}
+
+function navStop(msg,sec){NAV.on=false;NAV.paused=false;NAV.wp=null;NAV.worldTo=null;G.path=[];navBtn();if(msg)tip(msg,sec||6);}
+function navStart(kind,side){NAV.on=true;NAV.kind=kind;NAV.side=side||null;NAV.paused=false;NAV.goal=mainGoal();NAV.last='';NAV.same=0;navBtn();se('ok');
+  tip(kind==='main'?'🧭 自動導航：'+NAV.goal:'🧭 自動導航：'+side.n,5);}
+function navTarget(){return NAV.kind==='main'?navMain():NAV.side&&NAV.side.t;}
+function navTick(){if(!NAV.on||!S||!G.map||!G.pl)return;
+  if(NAV.kind==='main'&&mainGoal()!==NAV.goal){navStop('🧭 主線更新了：'+mainGoal(),7);return;}
+  if(!canControl())return;const p=G.pl;
+  if(keyDir()>=0){if(!NAV.paused){NAV.paused=true;NAV.wp=null;navBtn();tip('🧭 導航暫停（再按右上「🧭」可以繼續）',4);}return;}
+  if(NAV.paused||p.mv>0||G.path.length||G.pendingAct)return;
+  const t=navTarget();if(!t){navStop('🧭 現在沒有要去的地方：'+mainGoal(),7);return;}
+  if(t.menu==='dom'){navStop();tip('🧭 下一步在「選單 → 🏰 領地」',6);PAN.tab='dom';openMenu('dom');return;}
+  if(t.maze){navStop('🧭 迷途松林要自己走：跟著刻了星星的樹',7);return;}
+  const mid=G.map.id;
+  if(mid!==t.m){const r=navRoute(mid,t.m);if(!r||!r.length){navStop('🧭 現在走不到那裡（可能要先推進劇情）：'+mainGoal(),7);return;}
+    const e=r[0];if(e.balloon){NAV.wp=null;const w=e.balloon;run(async()=>{tip('🎈 搭熱氣球前往 '+w.n,3);await w.go();});return;}
+    NAV.worldTo=e.world||null;navWalk(e.tiles,false,'找不到往「'+(MAPS[e.to].name||e.to)+'」的路');return;}
+  if(t.x==null){navStop('🧭 到了：'+(NAV.kind==='main'?mainGoal():NAV.side.n),7);return;}
+  navWalk([{x:t.x,y:t.y}],true,'',t);}
+function navWalk(goals,final,failMsg,t){const p=G.pl,dist=navBFS(),b=navBest(dist,goals);NAV.wp=goals[0];
+  const key=G.map.id+':'+p.x+','+p.y;if(key===NAV.last){if(++NAV.same>40){navStop('🧭 好像卡住了，請自己走走看：'+mainGoal(),7);return;}}else{NAV.last=key;NAV.same=0;}
+  if(!b){navStop('🧭 '+(failMsg||'找不到路'),6);return;}
+  const why=t&&t.why?'（'+t.why+'）':'';
+  if(b.md>1||(!final&&b.md>0)){if(b.x===p.x&&b.y===p.y){if(navPuzzle(dist))return;navStop('🧭 前面有機關或擋路，要自己想辦法'+why+'：'+(NAV.kind==='main'?mainGoal():NAV.side.n),8);return;}
+    const pth=findPath(p.x,p.y,b.x,b.y);if(pth&&pth.length){G.path=pth;}else navStop('🧭 '+(failMsg||'找不到路'),6);return;}
+  if(!final){if(b.x!==p.x||b.y!==p.y){const pth=findPath(p.x,p.y,b.x,b.y);if(pth)G.path=pth;}return;}
+  /* 走到目標旁邊（或上面）才算到：路上被怪打斷，下一格會自己接著走 */
+  if(b.x!==p.x||b.y!==p.y){const pth=findPath(p.x,p.y,b.x,b.y);if(pth&&pth.length)G.path=pth;else navStop('🧭 找不到路',5);return;}
+  NAV.on=false;NAV.wp=null;navBtn();
+  if(NAV.kind==='puzzle'){if(b.md===1)p.dir=t.x>p.x?2:t.x<p.x?1:t.y>p.y?0:3;tip('🧭 路被擋住了，旁邊這個是機關（按「調查」試試）：'+NAV.goal,9);return;}
+  if(b.md===1){p.dir=t.x>p.x?2:t.x<p.x?1:t.y>p.y?0:3;if(why)tip('🧭 到了'+why,6);interact();}
+  else tip('🧭 到了'+why+'：'+(NAV.kind==='main'?mainGoal():NAV.side.n),7);}
+/* 卡在機關前：帶到最近的機關旁邊（潮汐石、電路節點、鏡子、星星、踏板、推得動的箱子、石板提示），不幫忙按 */
+function navPuzzle(dist){if(NAV.kind==='puzzle')return false;const m=G.map,W=m.w;let best=null;
+  for(const o of m.objs){if(o.hide||o.x==null)continue;if(!(o.mirror||o.push||o.plate||['tide','node','mirrorO','star','sign','crystal'].includes(o.img)))continue;
+    for(const d of DIRS){const ax=o.x+d[0],ay=o.y+d[1];if(ax<0||ay<0||ax>=W||ay>=m.h)continue;const v=dist[ay*W+ax];if(v<0)continue;if(!best||v<best.v)best={v,o};}}
+  if(!best)return false;const o=best.o,goal=NAV.kind==='main'?mainGoal():NAV.side.n;
+  NAV.kind='puzzle';NAV.goal=goal;NAV.side={n:goal,t:{m:m.id,x:o.x,y:o.y}};NAV.last='';NAV.same=0;tip('🧭 路被擋住了，先帶你到附近的機關',4);return true;}
+{const _mu=mapUpdate;mapUpdate=function(dt){_mu(dt);try{navTick();}catch(e){console.error(e);navStop();}};}
+/* 點地面走路＝自己走：導航暫停 */
+{const _mt=mapTap;mapTap=function(x,y){if(NAV.on&&!NAV.paused){NAV.paused=true;NAV.wp=null;navBtn();tip('🧭 導航暫停（再按右上「🧭」可以繼續）',4);}return _mt(x,y);};}
+/* 導航中走到大地圖出口：直接過去，不用再點地名 */
+{const _ow=openWorld;openWorld=function(){if(NAV.on&&NAV.worldTo&&NAV.worldTo.open()){const w=NAV.worldTo;NAV.worldTo=null;return (async()=>{tip('🗺️ 前往 '+w.n,3);await w.go();return true;})();}return _ow();};}
+/* 換地圖：清掉舊的目標點 */
+{const _lm=loadMap;loadMap=function(...a){const r=_lm(...a);NAV.wp=null;NAV.last='';return r;};}
+
+/* ---- 畫面：目標格上面跳動的箭頭；在畫面外就在邊邊畫指向箭頭 ---- */
+{const _dm=drawMap;drawMap=function(){_dm();if(!NAV.on||NAV.paused||!NAV.wp||!G.map)return;const ox=camOX(),oy=camOY(),w=NAV.wp;
+  let x=w.x*TS+8-ox,y=w.y*TS-oy-4-Math.abs(Math.sin(G.t*5))*4;const inV=x>4&&x<V.W-4&&y>4&&y<V.H-4;
+  cx.save();cx.fillStyle='#ffd45a';cx.strokeStyle='#2a1a00';cx.lineWidth=1;
+  if(inV){cx.beginPath();cx.moveTo(x-6,y-8);cx.lineTo(x+6,y-8);cx.lineTo(x,y);cx.closePath();cx.fill();cx.stroke();}
+  else{const cxp=V.W/2,cyp=V.H/2,a=Math.atan2(y-cyp,x-cxp),m=14,ex=cl(x,m,V.W-m),ey=cl(y,m+(V.port?0:0),V.H-m-(V.padB||0));cx.translate(ex,ey);cx.rotate(a);cx.beginPath();cx.moveTo(8,0);cx.lineTo(-6,-6);cx.lineTo(-6,6);cx.closePath();cx.fill();cx.stroke();}
+  cx.restore();};}
+
+/* ---- 右上角 🧭 按鈕＋導航面板 ---- */
+function navBtn(){const b=$('bNav');if(!b)return;b.textContent=NAV.on?(NAV.paused?'🧭 ⏸':'🧭 導航中'):'🧭';b.style.background=NAV.on&&!NAV.paused?'rgba(122,90,26,.9)':'';}
+function openNav(){if(!S||G.mode!=='map')return;se('menu');const sides=navSides(),mt=navMain();
+  const row=(label,sub,act,dis)=>`<div class="row"><div class="n">${label}<small>${sub}</small></div>${dis?'<span class="muted" style="font-size:13px">要自己走</span>':`<button data-g="${act}">🧭 帶我去</button>`}</div>`;
+  panOpen(`<h3>🧭 自動導航<button class="x" data-cancel>✕</button></h3>`+
+    (NAV.on?`<div class="row" style="background:#3a2e14"><div class="n">${NAV.paused?'⏸ 暫停中':'▶️ 導航中'}<small>${esc(NAV.kind==='main'?NAV.goal:NAV.side.n)}</small></div>${NAV.paused?'<button data-r>繼續</button>':''}<button data-s>停止</button></div>`:'')+
+    row('⭐ 主線',esc(mainGoal()),'main',!mt||mt.maze)+
+    (sides.length?'<h4 style="margin:10px 0 4px;color:#ffd77a">支線</h4>'+sides.map((s,i)=>row(s.n,'','s'+i)).join(''):'')+
+    '<p class="muted" style="margin:8px 0 0">會自動走過去（跨地圖、大地圖也會），走到人旁邊會自動對話；路上一樣會遇到怪。自己動搖桿或點地面就會暫停。機關要自己解，導航會帶你到附近並告訴你提示。</p>',()=>{});
+  const P=$('pan');const sR=P.querySelector('[data-s]');if(sR)sR.onclick=()=>{panClose();navStop('🧭 導航停止了',3);};
+  const rR=P.querySelector('[data-r]');if(rR)rR.onclick=()=>{panClose();NAV.paused=false;NAV.last='';navBtn();tip('🧭 繼續導航',2);};
+  P.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;panClose();if(g==='main')navStart('main');else navStart('side',sides[+g.slice(1)]);});}
+{const top=$('topR');if(top&&!$('bNav')){const b=document.createElement('button');b.id='bNav';b.title='自動導航';b.textContent='🧭';top.insertBefore(b,top.firstChild);b.onclick=()=>openNav();}}
+/* 任務頁的主線也有「帶我去」 */
+{const _tq=tabQuests;tabQuests=function(el){_tq(el);const r=el.querySelector('.row');if(r&&navMain()&&!navMain().maze&&G.mode==='map'){const b=document.createElement('button');b.textContent='🧭 帶我去';b.onclick=()=>{panClose();navStart('main');};r.appendChild(b);}};}
+/* 換存檔、回標題：導航關掉 */
+{const _ng=typeof newGame==='function'?newGame:null;if(_ng)newGame=function(...a){navStop();return _ng(...a);};}
+{const _lg=typeof loadGame==='function'?loadGame:null;if(_lg)loadGame=function(...a){navStop();return _lg(...a);};}
 
 /* ======== main.js ======== */
 /* ==== 開機 ==== */
