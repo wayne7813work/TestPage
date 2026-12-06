@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-06.28"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-06.31"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20123,10 +20123,16 @@ var COP=(()=>{const K={on:false,ph:'off'};
       Object.defineProperty(ST,'boss',{get(){return this[(S&&S.route)||this.br.def].boss;},enumerable:false});return ST;}catch(_){return null;}}
   K.rn={pack:rnPack,unpack:rnUnpack,low:rnLow,walk:rnWalk,rng:rnRng,round:rnRound,gen:rnGen,graph:()=>rnGraph(),test:rnTest,go:rnGo,fix:rnFix,mapV:rnMapV,key:rnKey,reset(){rnG=null;rnMV=null;rnS=null;}};
   // ================= 進出、主程式接口 =================
+  /* 12-06.16 使用者：「為什麼玩無限模式，遊戲上方常常有東西擋著」→ 打特警時把大世界的資訊牌（labelSprite：集章台、地名牌、熱氣球…，renderOrder 10）收起來，離開時放回去；
+     遊戲入口招牌和光柱由 GATES 自己收（cop_install.py 把 COP.on 加進它的 playing） */
+  let hidSigns=null;
+  function worldSigns(hide){if(hide){if(hidSigns)return;hidSigns={lab:labels.visible,list:[]};labels.visible=false;const root=M&&M.root;
+      scene.traverse(o=>{if(!o.isSprite||!o.visible||o.renderOrder!==10)return;for(let p=o;p;p=p.parent)if(p===root)return;o.visible=false;hidSigns.list.push(o);});}
+    else if(hidSigns){labels.visible=hidSigns.lab;for(const o of hidSigns.list)o.visible=true;hidSigns=null;}}
   K.enter=()=>{if(K.on)return;if(typeof GAME!=='undefined'&&GAME.on){toast('小遊戲中不能玩');return;}if(DRONE.on)toggleAerial();if(EMOTE.on)EMOTE.stop(true);if(SKATE.on)SKATE.stop();if(RIDE.on)RIDE.stop(true);
-    ui();build();K.on=true;K.lob=null;K.gl=null;$('copBoss').hidden=true;say('',0.1);K.trig=false;K.clearT=0;K.deadT=0;ov.hidden=false;document.body.classList.add('cop');K.camFov=camera.fov;K.camNear=camera.near;S=null;K.pause=false;K.wasPlay=false;K.dead=false;hk='';K.ents=[];K.projs=[];K.boss=null;K.run=null;K.ST=ST1;K.si=0;
+    ui();build();worldSigns(true);K.on=true;K.lob=null;K.gl=null;$('copBoss').hidden=true;say('',0.1);K.trig=false;K.clearT=0;K.deadT=0;ov.hidden=false;document.body.classList.add('cop');K.camFov=camera.fov;K.camNear=camera.near;S=null;K.pause=false;K.wasPlay=false;K.dead=false;hk='';K.ents=[];K.projs=[];K.boss=null;K.run=null;K.ST=ST1;K.si=0;
     K.segName='open';K.seg=ST1.open;K.path=mkPath(ST1.open.pts);K.s=0;K.stopI=0;camInit=false;K.lookWant=null;K.ph='menu';menu();$('copCross').hidden=!!isT;K.cx=innerWidth/2;K.cy=innerHeight/2;moveCross();hudEl.innerHTML='';$('copAmmo').innerHTML='';snd('door',0.3);};
-  K.stop=quiet=>{if(!K.on)return;rnS=null;{const to=K.gl||K.lob||(S&&S.net);if(to&&NETok())NET.out(to.peer,{t:'cpQ',gid:to.gid});}K.lob=null;K.gl=null;clearWorld();K.on=false;K.ph='off';S=null;K.path=null;if(ov)ov.hidden=true;document.body.classList.remove('cop');dispose();camera.fov=K.camFov||camera.fov;camera.near=K.camNear||camera.near;camera.updateProjectionMatrix();
+  K.stop=quiet=>{if(!K.on)return;rnS=null;{const to=K.gl||K.lob||(S&&S.net);if(to&&NETok())NET.out(to.peer,{t:'cpQ',gid:to.gid});}K.lob=null;K.gl=null;clearWorld();worldSigns(false);K.on=false;K.ph='off';S=null;K.path=null;if(ov)ov.hidden=true;document.body.classList.remove('cop');dispose();camera.fov=K.camFov||camera.fov;camera.near=K.camNear||camera.near;camera.updateProjectionMatrix();
     try{avatar.root.visible=true;}catch(_){}try{teleport(P.x,P.z-0.2,Math.PI);}catch(_){}if(!quiet)toast('🚓 下次再來當特警！');};
   function loopSnd(){if(typeof GMUS==='undefined')return;const live=S&&!K.pause&&!K.dead&&K.ph!=='menu'&&K.ph!=='over';   /* 循環音效（GMUS 每 0.25 秒經過 K.mus 叫一次）：衝衝機跑過來、魔王引擎／吸塵器／雲霄飛車 */
     GMUS.fxLoop('copRun','COP-S17',live&&(K.ents||[]).some(e=>e.k==='r'&&e.st==='run'&&!e.done)?0.5:0);
@@ -25702,7 +25708,8 @@ function dcull(dt){if(!DCULL.on)return;DCULL.clock=(DCULL.clock||0)+dt;DCULL.t-=
   // 量（手機設定、45 m 高飛過住家一帶 5 秒）：看得到的跳動 160 → 2 倍 70 → 3 倍 36 次；平均繪製 228 → 270 → 311、最多 418 → 611 → 864。
   // 另外出現、消失的距離差 10%（看得到的要到 1.1 倍才藏），在切換點附近飛不會一開一關。
   const cp=camera.position,v=DCULL.v,hb=DRONE.on?0:Math.max(0,Math.min(DCULL.hbMax,(cp.y-heightAt(cp.x,cp.z,cp.y)-12)/20)),far=(DRONE.on?1.8:1+hb)*(LOWMEM?0.75:1)*(LITE.on?0.6:1);DCULL.hb=hb;   /* 輕量模式：小東西再早一點不畫 */   /* 2026-10-23.2 手機、平板：遠處小東西早一點不畫 */
-  for(const o of DCULL.list){const g=o.geometry;if(!g.boundingSphere){g.computeBoundingSphere();if(!g.boundingSphere)continue;}
+  for(const o of DCULL.list){if(o.userData.noCull)continue;const g=o.geometry;if(!g.boundingSphere){   /* 清單 2 秒才重抓一次：中途改成 noCull 的（🐢 輕量模式切小塊）別再動它的圖層 */
+    g.computeBoundingSphere();if(!g.boundingSphere)continue;}
     const R=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();if(!(R<12)){if(o.layers.mask!==1)o.layers.set(0);continue;}
     v.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);const lim=(55+R*45)*far*(o.layers.mask===1?1.1:1),show=v.distanceTo(cp)-R<lim;
     if(show){if(o.layers.mask!==1)o.layers.set(0);o.userData.ht=0;o.userData.ev=0;}else{if(o.layers.mask!==2)o.layers.set(1);if(!o.userData.ht)o.userData.ht=DCULL.clock;}}
@@ -28925,6 +28932,53 @@ const PERF=(()=>{
   return {set,get on(){return S.on;},get rec(){return S.rec;}};
 })();
 
+/* ---------------- 2026-12-06 🐢 輕量模式：大模型切小塊（使用者：「那就做看看吧」＝那幾塊大模型也拆開做簡化版，只給輕量模式） ----------------
+   大世界有些模型是整片合併好的（馬路、牆、樹叢、遠山…一塊 1～5 萬個三角形、跨好幾百公尺），站在哪裡都整塊在畫。
+   輕量模式才做：照 80 m 一格切成小塊（太碎就 160、320 m，還是超過 40 塊就不切；共用原本的頂點資料，只多一份索引），看不到、超過 200 m 的小塊就不畫；
+   一小塊裡三角形特別多的（≥1.2 萬，例如店裡整排商品），離開 90 m 就不畫。
+   原本的模型不刪、不改形狀：只移到鏡頭看不到的圖層 5（noCull，不讓距離剔除改回來）；它被藏起來、移動、拿掉時，小塊跟著一樣。
+   關掉輕量模式：小塊拿掉、原本的模型回到原來的圖層。正常使用者完全不會跑到這裡。 */
+const LTILE=(()=>{
+  const CELL=80,MAXT=40,DENSE=12000,DENSE_D=90,MIN_TRI=5000,MIN_SPAN=120;
+  const recs=new Map();let scanT=0,distT=0;const _v=new THREE.Vector3(),_b=new THREE.Box3();
+  function chainVis(o){for(let p=o;p;p=p.parent){if(!p.visible)return false;if(p===scene)return true;}return false;}   /* 不在大世界裡（被拿掉）也算看不到 */
+  function cand(o){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.userData.liteTile||o.userData.liteSkip||recs.has(o)||Array.isArray(o.material))return false;
+    const g=o.geometry;if(!g||!g.attributes.position||g.morphAttributes.position||g.groups.length>1)return false;
+    const n=(g.index?g.index.count:g.attributes.position.count)/3;if(n<MIN_TRI)return false;
+    if(!g.boundingBox)g.computeBoundingBox();_b.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+    const span=Math.max(_b.max.x-_b.min.x,_b.max.z-_b.min.z);return span>MIN_SPAN||n>=DENSE;}
+  function split(o,CS){const g=o.geometry,pos=g.attributes.position,idx=g.index,n=(idx?idx.count:pos.count)/3,mw=o.matrixWorld,cells=new Map();
+    for(let t=0;t<n;t++){const a=idx?idx.getX(t*3):t*3,b=idx?idx.getX(t*3+1):t*3+1,c=idx?idx.getX(t*3+2):t*3+2;
+      _v.set((pos.getX(a)+pos.getX(b)+pos.getX(c))/3,(pos.getY(a)+pos.getY(b)+pos.getY(c))/3,(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3).applyMatrix4(mw);
+      const k=Math.floor(_v.x/CS)+','+Math.floor(_v.z/CS);let L=cells.get(k);if(!L)cells.set(k,L=[]);L.push(a,b,c);}
+    return cells;}
+  function build(o){let cells=null;for(const CS of [CELL,CELL*2,CELL*4]){cells=split(o,CS);if(cells.size<=MAXT)break;}   /* 切太碎反而要多畫很多次：格子放大 */
+    if(cells.size>MAXT||cells.size<2&&(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3<DENSE){o.userData.liteSkip=true;return;}   /* 還是太碎、或只有一塊又不密：不切 */
+    const g=o.geometry,pos=g.attributes.position,big=pos.count>65535;
+    const grp=new THREE.Group();grp.matrixAutoUpdate=false;grp.matrix.copy(o.matrixWorld);grp.userData.liteTile=true;grp.userData.noCull=true;
+    for(const L of cells.values()){const tg=new THREE.BufferGeometry();for(const k in g.attributes)tg.setAttribute(k,g.attributes[k]);   /* 頂點資料共用（顯示記憶體只有一份） */
+      tg.setIndex(new THREE.BufferAttribute(big?new Uint32Array(L):new Uint16Array(L),1));
+      const bb=new THREE.Box3();for(const i of L){_v.fromBufferAttribute(pos,i);bb.expandByPoint(_v);}tg.boundingBox=bb;tg.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());   /* 只算這一塊用到的點 */
+      const m=new THREE.Mesh(tg,o.material);m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;
+      m.userData.liteTile=true;m.userData.noCull=true;   /* 不給距離剔除管（它會釋放模型，共用的頂點會被一起丟掉、一直重傳） */
+      if(L.length/3>=DENSE)m.userData.liteD=DENSE_D;grp.add(m);}
+    grp.updateMatrixWorld(true);scene.add(grp);
+    recs.set(o,{grp,mask:o.layers.mask,nc:o.userData.noCull,mw:o.matrixWorld.clone()});o.layers.set(5);o.userData.noCull=true;}
+  function undo(o,r){scene.remove(r.grp);for(const m of r.grp.children)m.geometry.dispose();   /* 放掉小塊的索引；共用的頂點會被一起放掉，原本的模型下次畫的時候 three.js 會自己重傳一次 */
+    o.layers.mask=r.mask;if(r.nc===undefined)delete o.userData.noCull;else o.userData.noCull=r.nc;recs.delete(o);}
+  function clear(){for(const [o,r] of [...recs])undo(o,r);scene.traverse(o=>{if(o.userData.liteSkip)delete o.userData.liteSkip;});}
+  function tick(dt,world){if(!LITE.on){if(recs.size)clear();return;}
+    scanT-=dt;if(scanT<=0&&world){scanT=5;let k=0;const add=[];scene.traverse(o=>{if(cand(o))add.push(o);});for(const o of add){if(k++>=3)break;build(o);}if(add.length>3)scanT=0.2;}   /* 一次最多切 3 塊，不會卡一下太久 */
+    distT-=dt;if(distT>0)return;distT=0.25;const cp=camera.position;
+    for(const [o,r] of recs){if(!o.parent){undo(o,r);continue;}   /* 原本的模型被拿掉了：小塊也拿掉 */
+      if(o.layers.mask!==32)o.layers.set(5);   /* 別的程式把圖層改回來：再藏一次 */
+      const v=chainVis(o);if(r.grp.visible!==v)r.grp.visible=v;if(!v)continue;   /* 在大世界裡玩的小遊戲（特警隊…）用自己的鏡頭畫大世界：小塊照樣要畫 */
+      if(!r.mw.equals(o.matrixWorld)){r.mw.copy(o.matrixWorld);r.grp.matrix.copy(o.matrixWorld);r.grp.updateMatrixWorld(true);}
+      for(const m of r.grp.children){const d=m.userData.liteD;if(!d)continue;_v.copy(m.geometry.boundingSphere.center).applyMatrix4(r.grp.matrixWorld);const s=_v.distanceTo(cp)-m.geometry.boundingSphere.radius<d;if(m.visible!==s)m.visible=s;}}}
+  return {tick,clear,recs,get n(){return recs.size;}};
+})();
+window.__lite={LITE,LTILE};   /* 除錯用 */
+
 /* ---------------- 🐢 輕量模式開關 ---------------- */
 {const cb=document.getElementById('liteCb');cb.checked=LITE.on;
  cb.onchange=()=>{LITE.on=cb.checked;try{localStorage.setItem('home-lite',LITE.on?'1':'0');}catch(_){}
@@ -29044,7 +29098,7 @@ const GATES=(()=>{const G={list:[]},grp=new THREE.Group();scene.add(grp);
   add({n:'籃球場',ico:'🏀',col:'#b5481b',pos:()=>({x:COURT.x1-7,z:COURT.z1+1}),sub:T2('走進球場','拿籃球'),off:()=>BB.on});
   for(const r of SKATE_RACKS)add({n:'直排輪',ico:'🛼',col:'#e94f8a',pos:()=>({x:r.x,z:r.z}),h:5.6,sub:T2('走到架子旁邊','穿上直排輪'),off:()=>SKATE.on});
   add({n:'熱氣球',ico:'🎈',col:'#e76f51',pos:()=>({x:BALLOON.pos.x,z:BALLOON.pos.y}),h:18.5,sub:isTouch?'點下方按鈕搭乘，按「跳」升空':'按 F 搭乘，按空白鍵（跳）升空',/* 使用者：熱氣球升空要寫「跳」 */off:()=>BALLOON.riding||BALLOON.y>0.5});
-  const playing=()=>RS.on||GAME.on||RACE.on||NM.on||RB.on||SB.on||CU.on||MU.on||DD.on||KF.on||PUSH.on||FISH.on||TN.on;
+  const playing=()=>RS.on||GAME.on||RACE.on||NM.on||RB.on||SB.on||CU.on||MU.on||DD.on||KF.on||PUSH.on||FISH.on||TN.on||COP.on;
   G.tick=dt=>{const t=performance.now()/1000,hide=!started||playing(),cp=camera.position;
     for(const q of G.list){const p=q.pos(),d=Math.hypot(cp.x-p.x,cp.z-p.z),vis=!hide&&d<190&&!(q.off&&q.off());q.sp.visible=q.bm.visible=vis;if(!vis)continue;
       const h=q.h||5,k=Math.max(1,Math.min(5,d*0.034));q.sp.position.set(p.x,h+0.25*Math.sin(t*2+q.ph)+1.2*(k-1),p.z);q.sp.scale.set(4.6*k,1.65*k,1);
@@ -30806,10 +30860,11 @@ function step(dt){
 let lightT=0,lightsOn=true,lightKey='h';
 let frameAcc=0,loopErr=false;
 /* 🐢 輕量模式：在大世界裡鏡頭只看 LITE.far 公尺（空拍兩倍），霧至少濃到切口那裡看不見；小遊戲有自己的畫面時恢復 3000 */
-function liteView(){const w=LITE.on&&!(AR.on||SD.on||COP.on||BK.on||BP.on||FISH.on||WM.on||DD.on||KF.on||TD.on),f=w?LITE.far*(DRONE.on?2:1):3000;
+function liteView(dt){const g=!(AR.on||SD.on||COP.on||BK.on||BP.on||FISH.on||WM.on||DD.on||KF.on||TD.on),w=LITE.on&&g,f=w?LITE.far*(DRONE.on?2:1):3000;
   if(camera.far!==f){camera.far=f;camera.updateProjectionMatrix();sky.scale.setScalar(w?f*1.1:2500);}   /* 天空方塊要在看得到的範圍裡面（角落 √3×0.55f） */
   if(w){const d=LITE.fd/(DRONE.on?2:1);if(scene.fog.density<d)scene.fog.density=d;}
-  if(started&&!document.hidden)LITE.fc++;}
+  if(started&&!document.hidden)LITE.fc++;
+  LTILE.tick(dt||0,g);}   /* 輕量模式：大模型切小塊（關掉時把小塊拿掉） */
 function loop(){
   requestAnimationFrame(loop);   // 先排下一格：就算這一格哪裡出錯，畫面也不會整個停住
   frameAcc+=clock.getDelta();
@@ -30823,7 +30878,7 @@ function loop(){
     s.material.opacity=o;s.visible=o>0.01;}}
   if(!TD.on)dcull(dt);   /* 2026-12-03 在元素守護塔裡：鏡頭座標是塔防空間的，別讓大世界照這個位置載入東西 */
   sky.position.copy(camera.position);   /* 2026-10-27.30 天空跟著鏡頭（富士山頂離地圖中心 2.5 km，原本跑到天空外面一片黑） */
-  liteView();
+  liteView(dt);
   if(AR.on)AR.draw();else if(SD.on)SD.draw();else if(COP.on)COP.draw();else if(BK.on)BK.draw();else if(BP.on)BP.draw();else if(!FISH.on&&!WM.on)renderer.render(DD.on?DD.scene:KF.on?KF.scene:TD.on&&TD.scene?TD.scene:scene,camera);   /* 撈魚機：蓋住整個畫面，3D 不用畫（省電） */   /* 跳舞機：只畫舞台小場景 */
   drawMinimap();
   placeTimer-=dt;if(placeTimer<=0){updatePlace();placeTimer=0.25;}
