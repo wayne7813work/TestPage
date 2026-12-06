@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-06.15">
+<meta name="app-version" content="2026-12-06.16">
 <meta name="theme-color" content="#0b0f1e">
 <title>星火領主傳</title>
 <style>
@@ -2167,9 +2167,11 @@ function dlgClose(){DLG.open=false;$('dlg').hidden=true;}
 function showChoices(){const box=$('dlgCh');box.innerHTML='';DLG.ch.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c;if(i===0)b.classList.add('sel');
   b.onclick=e=>{e.stopPropagation();se('ok');const r=DLG.res;DLG.res=null;DLG.ch=null;dlgClose();if(r)r(i);};box.appendChild(b);});}
 /* 說話：say('凱爾','……','h')；who 可以寫 '凱爾|???' 改顯示名字 */
-function say(who,text,ex){return new Promise(res=>{dlgShow(who,text,ex);DLG.res=res;});}
-function nar(text){return new Promise(res=>{dlgShow('',text,'n',true);DLG.res=res;});}
-function ask(who,text,opts,ex){return new Promise(res=>{dlgShow(who,text,ex);DLG.ch=opts;DLG.res=res;});}
+/* 兩段劇情同時要說話：後來的排隊等前一句說完（以前會蓋掉前一句的等待 → 整個卡住不能動）；換存檔／回標題就丟掉 */
+function dlgQ(fn){if(!(DLG.open&&DLG.res))return new Promise(fn);const g=G.gen;return new Promise(r=>{const t=setInterval(()=>{if(G.gen!==g){clearInterval(t);return;}if(!(DLG.open&&DLG.res)){clearInterval(t);r(new Promise(fn));}},40);});}
+function say(who,text,ex){return dlgQ(res=>{dlgShow(who,text,ex);DLG.res=res;});}
+function nar(text){return dlgQ(res=>{dlgShow('',text,'n',true);DLG.res=res;});}
+function ask(who,text,opts,ex){return dlgQ(res=>{dlgShow(who,text,ex);DLG.ch=opts;DLG.res=res;});}
 
 /* ---- 演出用小工具 ---- */
 const P_=()=>G.pl;
@@ -5501,9 +5503,10 @@ async function endingSeq(){const f=S.f;bgm('ending');healAll();
   const clear={ng:(S.ng||0)+1,ending:type,gold:S.gold,party:S.party.map(m=>({id:m.id,lv:m.lv,eq:Object.assign({},m.eq),bonus:m.bonus||null,extra:m.extra||null}))};
   try{localStorage.setItem('home-rpg-clear',JSON.stringify(clear));}catch(_){}
   f.cleared=1;S.chap='通關（'+{normal:'普通結局',good:'好結局',true:'真結局'}[type]+'）';
-  for(const m of S.party)m.bench=m.bench||0;loadMap('bay',19,14,0,{quiet:1});autoSave();
+  for(const m of S.party)m.bench=m.bench||0;loadMap('bay',19,14,0,{quiet:1,noEnter:1});autoSave();
   const i=await ask('',`🌟 恭喜通關！結局：{y}${{normal:'普通結局',good:'好結局',true:'真結局'}[type]}{/}\n已經存好通關紀錄：回標題可以開始「二周目」（繼承等級、裝備）。`,['繼續在霧鹽灣逛（補支線、找碎片）','回標題']);
-  if(i===1)toTitle();}
+  if(i===1){toTitle();return;}
+  if(G.map&&G.map.id==='bay'&&G.map.d.enter)G.map.d.enter(G.map);}   /* 選完才跑霧鹽灣的進場事件（星之深淵的裂縫…），不跟通關選項搶對話框 */
 function credits(type){return new Promise(res=>{bgm('ending');const d=document.createElement('div');d.id='credits';
   d.style.cssText='position:fixed;inset:0;z-index:40;background:rgba(4,6,18,.95);overflow:hidden;color:#e8ecff;text-align:center;font-size:17px;line-height:1.9';
   const L=[['h','星火領主傳'],['s','— 霧鹽灣與星印魔女 —'],['',''],
