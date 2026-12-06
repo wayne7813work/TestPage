@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-06.4"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-06.6"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -973,7 +973,7 @@
   <button id="kfMenu">🥋 武道快打（便利商店門口・3D 格鬥機台）</button>
   <button id="puMenu">🪙 推幣樂園（便利商店西邊・推幣機＋兌獎）</button>
   <button id="fiMenu">🐟 快樂撈魚機（推幣樂園後面・1 幣 3 網）</button>
-  <button id="sdMenu">⚡ 閃電對決（巷子東段・第一人稱射擊・1v1～3v3 跟電腦打）</button>
+  <button id="sdMenu">⚡ 閃電對決（巷子東段・第一人稱射擊・快打對決／彩炮任務・1v1～5v5・可以跟朋友連線）</button>
   <button id="rpgMenu">📖 星火領主傳（原創劇情 RPG・星火書屋：特警機台東邊）</button>
   <button id="copMenu">🚓 小鎮特警隊（打磚塊東邊・軌道射擊・3 關・可以兩台合作）</button>
   <button id="bkMenu">🧱 我家打磚塊（撞球館東邊・40 關・魔王・自己畫關卡・可連線）</button>
@@ -19940,8 +19940,8 @@ var SD=(()=>{const K={on:false,ph:'off'};
   const isT=typeof isTouch!=='undefined'&&!!isTouch,portrait=()=>innerHeight>innerWidth;
   const SAVE=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('home-sd')||'{}')||{};}catch(_){}if(!o||typeof o!=='object'||Array.isArray(o))o={};
     const lo=o.lo&&typeof o.lo==='object'?o.lo:{},st=o.st&&typeof o.st==='object'?o.st:{};
-    return {lo:{p:['hb','hu','ea','pop','brk','dart'].includes(lo.p)?lo.p:'hu',s:['pk','ox','twin'].includes(lo.s)?lo.s:'pk',m:['pan','ham','swd'].includes(lo.m)?lo.m:'pan',u:['bomb','smoke','flash','ice','med','pad'].includes(lo.u)?lo.u:'bomb'},dv:[1,2,3].includes(o.dv)?o.dv:2,n:[1,2,3,4,5].includes(o.n)?o.n:2,
-      mode:o.mode==='b'?'b':'q',nt:o.nt==='co'?'co':'vs',mapB:['auto','market','factory'].includes(o.mapB)?o.mapB:'auto',map:['auto','roof','school','docks'].includes(o.map)?o.map:'auto',view:o.view==='tp'?'tp':'fp',aa:typeof o.aa==='boolean'?o.aa:isT,af:typeof o.af==='boolean'?o.af:(isT&&portrait()),
+    return {lo:{p:['hb','hu','ea','pop','brk','dart'].includes(lo.p)?lo.p:'hu',s:['pk','ox','twin'].includes(lo.s)?lo.s:'pk',m:['pan','ham','swd'].includes(lo.m)?lo.m:'pan',u:['bomb','smoke','flash','ice','med','pad'].includes(lo.u)?lo.u:'bomb'},dv:[1,2,3,4].includes(o.dv)?o.dv:2,n:[1,2,3,4,5].includes(o.n)?o.n:2,
+      mode:o.mode==='b'?'b':'q',nt:o.nt==='co'?'co':'vs',mapB:['auto','market','factory','snow','subway'].includes(o.mapB)?o.mapB:'auto',map:['auto','roof','school','docks','island','market','factory','snow','subway'].includes(o.map)?o.map:'auto',view:o.view==='tp'?'tp':'fp',aa:typeof o.aa==='boolean'?o.aa:isT,af:typeof o.af==='boolean'?o.af:(isT&&portrait()),
       sens:cl(+o.sens||1,0.3,2.5),fov:cl(+o.fov||75,60,95),st:{w:st.w|0,l:st.l|0,k:st.k|0,d:st.d|0,hs:st.hs|0}};})();
   const saveS=()=>{try{localStorage.setItem('home-sd',JSON.stringify(SAVE));}catch(_){}};K.SAVE=SAVE;
   const snd=(()=>{const last={};return (k,gap=0.05)=>{const t=performance.now()/1000;if(last[k]&&t-last[k]<gap)return;last[k]=t;try{AUDIO.sfx(k);}catch(_){}};})();
@@ -19972,10 +19972,12 @@ var SD=(()=>{const K={on:false,ph:'off'};
     pad:{n:'彈跳墊',ic:'🦘',sl:3,ut:1,d:'放在地上，踩到跳很高（搶高點）',p:60}});
   const PRIM=['hb','hu','ea','pop','brk','dart'],SECS=['pk','ox','twin'],MELS=['pan','ham','swd'],UTIL=['bomb','smoke','flash','ice','med','pad'];
   /* 電腦難度：react 看到到開槍、err 瞄準誤差、turn 轉身速度、hs 打頭機率、strafe 左右閃、burst 一次連射幾發、gren 會丟炸彈的機率、dmgx 打到人的傷害倍數（簡單讓小朋友打得贏） */
+  /* 12-06.6 使用者：「電腦也太爛了吧」→ 全部變強、多一級 😈 高手。fov：看得到的角度（cos 值，越小越寬）、hear：聽得到槍聲幾 m、foot：聽得到腳步幾 m */
   const DV=[null,
-    {n:'簡單',react:0.75,err:0.08,turn:3,hs:0.04,strafe:0.15,burst:[3,6],gren:0,dmgx:0.7,see:34,stop:0,wp:['hb','hu','pop','hb']},
-    {n:'普通',react:0.46,err:0.046,turn:5,hs:0.17,strafe:0.5,burst:[3,5],gren:0.35,dmgx:1,see:46,stop:0.4,wp:['hb','hu','hu','ea','pop','brk','dart']},
-    {n:'困難',react:0.28,err:0.025,turn:8,hs:0.4,strafe:0.85,burst:[3,4],gren:0.7,dmgx:1,see:60,stop:0.85,wp:['hb','hu','hu','ea','ea','pop','brk','dart']}];
+    {n:'簡單',react:0.6,err:0.065,turn:4,hs:0.06,strafe:0.3,burst:[3,6],gren:0.1,dmgx:0.75,see:38,stop:0.2,fov:0.5,hear:32,foot:10,wp:['hb','hu','pop','hb']},
+    {n:'普通',react:0.32,err:0.032,turn:7,hs:0.25,strafe:0.65,burst:[3,5],gren:0.5,dmgx:1,see:55,stop:0.6,fov:0.42,hear:42,foot:13,wp:['hb','hu','hu','ea','pop','brk','dart']},
+    {n:'困難',react:0.2,err:0.018,turn:11,hs:0.45,strafe:0.9,burst:[3,4],gren:0.8,dmgx:1,see:70,stop:0.9,fov:0.3,hear:55,foot:16,wp:['hb','hu','hu','ea','ea','pop','brk','dart']},
+    {n:'高手',react:0.13,err:0.011,turn:15,hs:0.62,strafe:1,burst:[2,4],gren:0.95,dmgx:1,see:80,stop:1,fov:0.2,hear:65,foot:18,wp:['hu','hu','hu','ea','ea','hb','pop']}];
   const TM=[{n:'藍隊',e:'🔵',c:'#3a7bd5',c2:'#1d4a92',css:'#6aaeff'},{n:'橙隊',e:'🟠',c:'#f08a24',c2:'#b2560e',css:'#ffab55'}];
   const BN=[['阿藍','小海','藍莓','天天','小冰'],['阿橙','小橘','柿子','火火','小金']];
   const RT=60,WIN=5,PRE=3,ENDT=3.6,RING=20,EYE=1.56,CEYE=0.92,RAD=0.34,HT=1.78,CHT=1.2;   /* 12-06.2 蹲下比較矮（頭頂約 1.18 m），躲得進矮掩體 */
@@ -20333,22 +20335,22 @@ var SD=(()=>{const K={on:false,ph:'off'};
     strafe:0,strT:0,burst:2,pause:0,err:[0,0],errT:0,holdT:0,look:null,coverT:0,gren:Math.random()<DV[G.dv].gren,crT:0,lostT:-9,hsAim:false,sideT:0};}
   const enemySpawn=u=>{const s=W3.M.sp[1-u.team][0];return s;};
   function aiPerceive(u){const A=u.ai,D=DV[G.dv],ey=eyeY(u),f=fwd(u.yaw,0);let best=null,bd=1e9,bdot=1;if(u.blindT>0.2){A.vis=false;return;}   /* 被閃光彈閃到：看不到 */
-    for(const e of G.units){if(!e.alive||e.team===u.team)continue;const dx=e.x-u.x,dz=e.z-u.z,d=Math.hypot(dx,dz);if(d>D.see)continue;const dot=(dx*f[0]+dz*f[2])/(d||1),inF=dot>0.5||d<3.2;
-      const heard=(G.t-e.shotT<0.6&&d<32)||(e.noisy&&d<10);if(!inF&&!heard)continue;
+    for(const e of G.units){if(!e.alive||e.team===u.team)continue;const dx=e.x-u.x,dz=e.z-u.z,d=Math.hypot(dx,dz);if(d>D.see)continue;const dot=(dx*f[0]+dz*f[2])/(d||1),inF=dot>D.fov||d<3.2;
+      const heard=(G.t-e.shotT<0.6&&d<D.hear)||(e.noisy&&d<D.foot);if(!inF&&!heard)continue;
       const vis=inF&&(los(u.x,ey,u.z,e.x,e.y+1.6-0.62*e.cr,e.z,true)||los(u.x,ey,u.z,e.x,e.y+1.05-0.45*e.cr,e.z,true));
       if(vis){if(d<bd){bd=d;best=e;bdot=dot;}}else if(heard&&!A.vis){A.lk=[e.x+rnd(-1.5,1.5),e.z+rnd(-1.5,1.5)];A.lkT=G.t;A.look=[e.x,e.z];if(A.st!=='cover')A.st='hunt';}}
-    if(best){if(A.tgt!==best||!A.vis){A.tgt=best;A.seeT=0;A.react=D.react*rnd(0.8,1.3)*(bdot<0.8?1.25:1)*(G.rt>RT-6?1.3:1);A.burst=Math.round(rnd(D.burst[0],D.burst[1]));A.errT=0;
-        for(const m of G.units)if(m!==u&&m.ai&&m.alive&&m.team===u.team&&!m.ai.vis&&G.t-m.ai.lkT>2&&Math.random()<0.6){m.ai.lk=[best.x,best.z];m.ai.lkT=G.t;if(m.ai.st==='push'||m.ai.st==='hold')m.ai.st='hunt';}}   /* 跟隊友說敵人在哪 */
+    if(best){if(A.tgt!==best||!A.vis){A.tgt=best;A.seeT=0;const known=A.lk&&G.t-A.lkT<2.5&&Math.hypot(best.x-A.lk[0],best.z-A.lk[1])<4;A.react=D.react*rnd(0.8,1.25)*(bdot<0.8?1.2:1)*(known?0.45:1)*(G.t-(A.hurtT||-9)<1.5?0.6:1);   /* 已經知道你在那裡（預瞄）、剛被打：反應更快 */A.burst=Math.round(rnd(D.burst[0],D.burst[1]));A.errT=0;
+        for(const m of G.units)if(m!==u&&m.ai&&m.alive&&m.team===u.team&&!m.ai.vis&&G.t-m.ai.lkT>2&&Math.random()<(G.dv>=2?0.9:0.5)){m.ai.lk=[best.x,best.z];m.ai.lkT=G.t;if(m.ai.st==='push'||m.ai.st==='hold')m.ai.st='hunt';}}   /* 跟隊友說敵人在哪 */
       A.vis=true;A.lk=[best.x,best.z];A.lkT=G.t;if(isB()&&u.team!==G.atk){const s=nearSite(best.x,best.z,18);if(s)G.intelSite=s;}   /* 防守方：看到敵人在哪個點附近，隊友會過去幫忙 */if(A.st!=='cover')A.st='fight';}
     else{if(A.vis){A.vis=false;A.lostT=G.t;}if(A.st==='fight'){A.st=A.lk?'hunt':'push';A.path=null;}}}
-  function aiHurt(u,by){const A=u.ai;if(!A)return;if(!A.vis){A.lk=[by.x,by.z];A.lkT=G.t;A.look=[by.x,by.z];if(A.st!=='cover')A.st='hunt';}
+  function aiHurt(u,by){const A=u.ai;if(!A)return;A.hurtT=G.t;if(!A.vis){A.lk=[by.x,by.z];A.lkT=G.t;A.look=[by.x,by.z];if(A.st!=='cover')A.st='hunt';}
     if(u.hp<40&&A.st!=='cover'&&Math.random()<0.6){const c=coverSpot(u,by);if(c){A.st='cover';A.goal=c;A.path=null;A.coverT=rnd(1.6,2.8);}}}
   /* 找附近一個敵人看不到的地方躲 */
   function coverSpot(u,e){let best=null,bd=1e9;for(let i=0;i<26;i++){const a=Math.random()*7,r=rnd(1.5,6.5),x=u.x+Math.cos(a)*r,z=u.z+Math.sin(a)*r;const k=nodeAt(x,z);if(k<0)continue;const p=nodeXZ(k);
       if(los(e.x,eyeY(e),e.z,p[0],1.2,p[1]))continue;const d=Math.hypot(p[0]-u.x,p[1]-u.z)+Math.hypot(p[0]-e.x,p[1]-e.z)*-0.15;if(d<bd){bd=d;best=p;}}return best;}
   function aiGoal(u){/* 往敵人那邊推進：選一個比現在更靠近對方出生點的格子 */const es=enemySpawn(u),dNow=Math.hypot(u.x-es[0],u.z-es[1]);
     if(G.ring&&G.ring.on){const r=G.ring.r*0.55;return randNode((x,z)=>Math.hypot(x,z)<r)||[0,0];}
-    return randNode((x,z)=>{const d=Math.hypot(x-es[0],z-es[1]);return d<dNow-3&&d>dNow-14;})||randNode((x,z)=>Math.hypot(x-es[0],z-es[1])<dNow)||es;}
+    return randNode((x,z)=>{const d=Math.hypot(x-es[0],z-es[1]);return d<dNow-5&&d>dNow-18;})||randNode((x,z)=>Math.hypot(x-es[0],z-es[1])<dNow)||es;}
   function follow(u,tx,tz){const A=u.ai;if(!A.path||!A.pg||Math.hypot(A.pg[0]-tx,A.pg[1]-tz)>1.2||A.repath<=0){A.path=path(u.x,u.z,tx,tz);A.pi=0;A.pg=[tx,tz];A.repath=2.5;}
     if(!A.path)return null;let p=A.path[A.pi];while(p&&Math.hypot(p[0]-u.x,p[1]-u.z)<0.5){A.pi++;p=A.path[A.pi];}if(!p)return 'done';const dx=p[0]-u.x,dz=p[1]-u.z,d=Math.hypot(dx,dz)||1;return [dx/d,dz/d];}
   function turnTo(u,yaw,pitch,rate,dt){const dy=wrapA(yaw-u.yaw),mx=rate*dt;u.yaw=wrapA(u.yaw+cl(dy,-mx,mx));u.pitch+=cl(pitch-u.pitch,-mx,mx);return Math.abs(dy);}
@@ -20359,7 +20361,7 @@ var SD=(()=>{const K={on:false,ph:'off'};
     const inRing=!G.ring||!G.ring.on||Math.hypot(u.x,u.z)<G.ring.r-1.2;
     if(A.vis&&A.tgt&&A.tgt.alive&&inRing){const e=A.tgt,dx=e.x-u.x,dz=e.z-u.z,d=Math.hypot(dx,dz);A.seeT+=dt;
       /* 瞄準點＋誤差（越久越準） */
-      A.errT-=dt;if(A.errT<=0){A.errT=0.25;const m=D.err*(1+d/30)*Math.max(0.35,1-A.seeT*0.45)*(Math.hypot(e.vx,e.vz)>2?1.3:1);A.err=[rnd(-1,1)*m,rnd(-1,1)*m*0.7];A.hsAim=Math.random()<D.hs;}
+      A.errT-=dt;if(A.errT<=0){A.errT=0.25;const m=D.err*(1+d/30)*Math.max(0.25,1-A.seeT*(G.dv>=3?0.9:0.6))*(Math.hypot(e.vx,e.vz)>2?1.3:1);A.err=[rnd(-1,1)*m,rnd(-1,1)*m*0.7];A.hsAim=Math.random()<D.hs;}
       const ty=(A.hsAim?e.y+1.6-0.62*e.cr:e.y+1.08-0.45*e.cr)-eyeY(u);const yaw=Math.atan2(-dx,-dz)+A.err[0],pitch=Math.atan2(ty,d)+A.err[1]+(wkey(u)==='dart'?d*0.0021:0);u.useK=false;lookYaw=yaw;lookPitch=pitch;turn=D.turn*1.6;
       /* 左右閃 */
       A.strT-=dt;if(A.strT<=0){A.strT=rnd(0.35,1.0);A.strafe=Math.random()<D.strafe?(Math.random()<0.5?-1:1):0;u.wantCr=G.dv===3&&Math.random()<0.18&&d>6;}
@@ -20384,10 +20386,10 @@ var SD=(()=>{const K={on:false,ph:'off'};
       else{if(A.st!=='push'&&A.st!=='hold')A.st='push';
         if(A.st==='hold'&&inRing){A.holdT-=dt;const es=enemySpawn(u);lookYaw=Math.atan2(-(es[0]-u.x),-(es[1]-u.z))+Math.sin(G.t*0.9+u.skin)*0.7;if(A.holdT<=0){A.st='push';A.goal=null;}}
         else{if(!A.goal||!inRing&&Math.hypot(A.goal[0],A.goal[1])>G.ring.r*0.6)A.goal=aiGoal(u);const f=follow(u,A.goal[0],A.goal[1]);
-          if(f&&f!=='done'){mx=f[0];mz=f[1];want=run;}else{A.st='hold';A.holdT=rnd(0.7,2.2);A.goal=null;}}
+          if(f&&f!=='done'){mx=f[0];mz=f[1];want=run;}else{A.st='hold';A.holdT=rnd(0.3,1.0)*(G.dv>=3?0.6:1);A.goal=null;}}
         if(u.mag[wkey(u)]<WP[wkey(u)].mag*0.5&&!A.vis)startReload(u);}
       if(A.look){lookYaw=Math.atan2(-(A.look[0]-u.x),-(A.look[1]-u.z));if(Math.abs(wrapA(lookYaw-u.yaw))<0.15)A.look=null;turn=D.turn*1.3;}
-      if(lookYaw==null&&want>0)lookYaw=Math.atan2(-mx,-mz);}
+      if(lookYaw==null&&want>0){const mv=Math.atan2(-mx,-mz);let tg=mv;if(G.dv>=2){const ref=A.lk&&G.t-A.lkT<5?A.lk:enemySpawn(u),ey=Math.atan2(-(ref[0]-u.x),-(ref[1]-u.z));if(Math.abs(wrapA(ey-mv))<1.7)tg=ey;}lookYaw=tg;}}   /* 普通以上：邊走邊看敵人可能出現的方向（預瞄） */
     if(lookYaw!=null)turnTo(u,lookYaw,lookPitch,turn,dt);else u.pitch*=1-Math.min(1,dt*3);
     /* 卡住：換路 */
     A.stuckT-=dt;if(A.stuckT<=0){A.stuckT=1;if(want>1&&Math.hypot(u.x-A.lastP[0],u.z-A.lastP[1])<0.35){A.path=null;A.goal=randNode((x,z)=>Math.hypot(x-u.x,z-u.z)<6)||A.goal;if(A.st==='hunt')A.lk=null;}A.lastP=[u.x,u.z];}
@@ -20397,12 +20399,13 @@ var SD=(()=>{const K={on:false,ph:'off'};
     const oy=u.yaw,op=u.pitch,oc=u.cur;u.yaw=Math.atan2(-(p[0]-u.x),-(p[1]-u.z));u.pitch=bp;u.cur=3;u.cd=0;u.swT=0;fire(u);u.yaw=oy;u.pitch=op;u.cur=oc;}
 
   // ================= 一場比賽：回合 =================
-  function pickMap(){const n=SAVE.n;if(SAVE.mode==='b')return SAVE.mapB==='auto'?pick(['market','factory']):SAVE.mapB;const m=SAVE.map;if(m!=='auto'&&!(m==='roof'&&n>3))return m;
-    return n<=1?'roof':n===2?pick(['roof','school']):n===3?pick(['school','docks']):pick(['docks','school']);}
-  function newMatch(o){const mode=o?o.cfg.mode:(SAVE.mode==='b'?'b':'q');if(!o&&mode==='b'&&SAVE.n<2)SAVE.n=3;const n=o?o.cfg.n:SAVE.n,mapId=o?o.cfg.map:pickMap();
+  /* 12-06.6 自動＝每場隨機換地圖（以前 1 對 1 一定是頂樓，使用者以為只有一張）；快打所有地圖都能玩，彩炮任務只能玩有 A／B 點的 */
+  function pickMap(){const n=SAVE.n;if(SAVE.mode==='b'){const m=SAVE.mapB;return m!=='auto'&&MAPB.includes(m)?m:pick(MAPB.filter(k=>k!==K.lastMap)||MAPB);}
+    const m=SAVE.map;if(m!=='auto'&&MAPQ.includes(m)&&!(m==='roof'&&n>3))return m;const c=MAPQ.filter(k=>!(k==='roof'&&n>3)&&k!==K.lastMap);return pick(c.length?c:MAPQ);}
+  function newMatch(o){const mode=o?o.cfg.mode:(SAVE.mode==='b'?'b':'q');if(!o&&mode==='b'&&SAVE.n<2)SAVE.n=3;const n=o?o.cfg.n:SAVE.n,mapId=o?o.cfg.map:pickMap();K.lastMap=mapId;
     if(W3&&W3.mapId!==mapId)dispose();if(!W3){build(mapId);avIn();}
     clearUnits();{const f=$('sdFeed');if(f)f.innerHTML='';}
-    G={t:0,ph:'pre',pt:PRE,rnd:1,sc:[0,0],dv:SAVE.dv,n,units:[],nades:[],map:mapId,over:false,rt:RT,ring:{on:false,r:99},hist:[],mode,atk:o?o.cfg.atk:Math.random()<0.5?0:1,loss:[0,0],darts:[],ices:[],pads:[],bomb:null,plan:null,intelSite:null,net:o?o.net:null,ev:[]};if(o)G.dv=[1,2,3].includes(o.cfg.dv)?o.cfg.dv:2;
+    G={t:0,ph:'pre',pt:PRE,rnd:1,sc:[0,0],dv:SAVE.dv,n,units:[],nades:[],map:mapId,over:false,rt:RT,ring:{on:false,r:99},hist:[],mode,atk:o?o.cfg.atk:Math.random()<0.5?0:1,loss:[0,0],darts:[],ices:[],pads:[],bomb:null,plan:null,intelSite:null,net:o?o.net:null,ev:[]};if(o)G.dv=[1,2,3,4].includes(o.cfg.dv)?o.cfg.dv:2;
     if(o){rosterUnits(o.ro,o.cfg);if(o.net.role==='guest'){G.rnd=0;K.spec=-1;if(W3.siteG)W3.siteG.visible=mode==='b';for(const u of G.units)u.ai=null;msg(`⚡ 跟大家一起玩！你是 ${TM[G.me.team].e} ${TM[G.me.team].n}`,2.5);hudDirty();return;}K.spec=-1;startRound();return;}
     const bsl=m=>[null,'pk',m,null];
     const me=mkUnit({me:true,human:true,team:0,name:'你',sl:mode==='b'?bsl(SAVE.lo.m):[SAVE.lo.p,SAVE.lo.s,SAVE.lo.m,SAVE.lo.u],money:M0});G.me=me;G.units.push(me);
@@ -20488,6 +20491,57 @@ var SD=(()=>{const K={on:false,ph:'off'};
     shop:{t:'shop',c:'#d9c6a8',s:4.5},stall:{t:'stripe',c:'#ffffff',s:1.25},temple:{t:'plaster',c:'#b8352a',s:2},car:{t:'metal',c:'#8fa0b4',s:1.4},asphalt:{t:'conc',c:'#4d4f55',s:4},
     machine:{t:'candy',c:'#ff9ac8',s:3},sack:{t:'plaster',c:'#e9dcc0',s:1.2},shelf:{t:'wood',c:'#b8875a',s:1.2},belt:{t:'grille',c:'#6f7a80',s:1},vat:{t:'metal',c:'#c8d2d8',s:2.4},
     wallF:{t:'wallS',c:'#e9eef0',s:5.5},ffloor:{t:'tile',c:'#b9c8c0',s:2}});
+
+  // ================= 12-06.6 再加 3 張地圖（使用者：「地圖多一點啊」）：❄️ 雪山小屋、🚇 地下鐵月台（兩張都能玩彩炮任務）、🏝️ 熱帶小島（快打） =================
+  function snowMap(){const B=[],W=30,H=26,cab=(x0,x1,z0,z1,h)=>B.push([x0,x1,0,h||3.5,z0,z1,'cabinW']),cv=(x0,x1,z0,z1,h,m)=>B.push([x0,x1,0,h,z0,z1,m]);edge(B,W,H,'snowbank',1.5);
+    cab(-6,6,-6,4,4.5);   /* 中間的大山屋（擋住中路） */
+    cab(-24,-18,-2,4);cab(-14,-10,8,14);cab(16,22,0,6);cab(10,14,6,12);cab(-30,-25,8,14);cab(25,30,10,16);   /* 小木屋 */
+    cv(-24,-21,-16,-13,1.2,'logs');cv(-17,-15,-12,-10,1.2,'crate');cv(-27,-25,-10,-8,1.6,'snowman');cv(-20,-18.6,-20,-18.6,1.6,'snowman');   /* A 點：木屋區 */
+    cab(16,24,-22,-18.5,3);cv(20,22.2,-13,-10.8,2.2,'gondola');cv(14.5,16,-10,-8.5,1.6,'snowman');cv(24.5,26.5,-12,-10,1.2,'logs');   /* B 點：纜車站＋停著的纜車 */
+    for(const [x,z] of [[-10,-14],[10,-14],[-2,14],[3,18],[-18,18],[18,-2],[-12,-2],[12,0],[-28,-2],[28,0]])cv(x-0.3,x+0.3,z-0.3,z+0.3,2.6,'logs');   /* 松樹的樹幹（樹葉另外畫） */
+    cv(-8,-6.5,16,17.5,1.6,'snowman');cv(6.5,8,16,17.5,1.6,'snowman');cv(-4,-2,-20,-18,1.2,'logs');cv(2,4,-20,-18,1.2,'logs');
+    return {id:'snow',n:'雪山小屋',d:'下雪的木屋村：A 點木屋區、B 點纜車站，中間一間大山屋',W,H,B,sky:'day',light:'day',floor:'snow',decor:decorSnow,bomb:1,
+      sites:[{n:'A',x0:-27,x1:-15,z0:-21,z1:-9},{n:'B',x0:14,x1:26,z0:-17,z1:-8}],
+      sp:[[[0,23],[-3,23.5],[3,23.5],[-6,23],[6,23]],[[0,-23],[3,-23.5],[-3,-23.5],[6,-23],[-6,-23]]],yaw:[0,Math.PI]};}
+  function decorSnow(S3){const lm=new THREE.MeshLambertMaterial({color:'#2f6a45'}),wm=new THREE.MeshLambertMaterial({color:'#f4f8ff'}),cg=new THREE.ConeGeometry(1.4,3.2,8);
+    for(const [x,z] of [[-10,-14],[10,-14],[-2,14],[3,18],[-18,18],[18,-2],[-12,-2],[12,0],[-28,-2],[28,0]]){const t=new THREE.Mesh(cg,lm);t.position.set(x,3.6,z);S3.add(t);const c=new THREE.Mesh(new THREE.ConeGeometry(0.8,1.2,8),wm);c.position.set(x,5.0,z);S3.add(c);}
+    const sh=new THREE.SphereGeometry(0.5,12,10),hm=new THREE.SphereGeometry(0.33,12,10),nose=new THREE.MeshLambertMaterial({color:'#ff8a2a'});
+    for(const [x,z] of [[-26,-9],[-19.3,-19.3],[15.25,-9.25],[-7.25,16.75],[7.25,16.75]]){const a=new THREE.Mesh(sh,wm);a.position.set(x,0.5,z);S3.add(a);const b=new THREE.Mesh(hm,wm);b.position.set(x,1.25,z);S3.add(b);const n=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.3,6),nose);n.rotation.x=Math.PI/2;n.position.set(x,1.25,z+0.38);S3.add(n);}
+    const mm=new THREE.MeshLambertMaterial({color:'#dfe8f2'});for(let i=0;i<9;i++){const a=i/9*Math.PI*2,m=new THREE.Mesh(new THREE.ConeGeometry(rnd(25,40),rnd(30,55),7),mm);m.position.set(Math.cos(a)*130,8,Math.sin(a)*130);S3.add(m);}   /* 遠處的雪山 */
+    const rp=new THREE.MeshLambertMaterial({color:'#3a3a40'});const r=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,70),rp);r.position.set(21.1,6.5,-40);S3.add(r);}   /* 纜車的纜線 */
+  function subwayMap(){const B=[],W=28,H=20,Hc=4.5,wl=(x0,x1,z0,z1)=>B.push([x0,x1,0,Hc,z0,z1,'tileW']);edge(B,W,H,'tileW',Hc);
+    B.push([-18,-4,0,3.2,-1.5,1.5,'train']);B.push([6,20,0,3.2,-1.5,1.5,'train']);   /* 停在中間軌道上的兩節車廂（中間、兩頭可以穿過去） */
+    for(const x of [-21,-15,-9,-3,3,9,15,21])for(const z of [-7,7])B.push([x-0.5,x+0.5,0,Hc,z-0.5,z+0.5,'pillar']);   /* 柱子 */
+    for(const x of [-12,0,12])for(const z of [-10.5,10.5])B.push([x-1.6,x+1.6,0,0.5,z-0.35,z+0.35,'bench']);   /* 椅子（跳得上去） */
+    B.push([-25,-23.8,0,2,-14,-12.6,'ticket']);B.push([-19,-17.8,0,2,-17.5,-16.1,'ticket']);B.push([-21,-19,0,1.2,-10,-8,'crate']);   /* A 點：售票機 */
+    B.push([18,20,0,1.2,-15,-13,'crate']);B.push([23,24.2,0,2,-11,-9.6,'ticket']);B.push([15,16.2,0,2,-17.5,-16.1,'ticket']);   /* B 點 */
+    wl(-28,-22,15,20);wl(22,28,15,20);wl(-28,-22,-20,-16);wl(22,28,-20,-16);   /* 四個角的樓梯間 */
+    B.push([-5,-3,0,1.2,12,14,'crate']);B.push([3,5,0,1.2,12,14,'crate']);B.push([-1,1,0,2,-14,-12,'ticket']);
+    return {id:'subway',n:'地下鐵月台',d:'地下的月台：中間停著車廂，A、B 點在兩邊的售票區',W,H,B,light:'indoor',bg:'#1c1c24',floor:'pfloor',ceil:Hc,ceilC:'#c8ccd0',decor:decorSubway,bomb:1,
+      sites:[{n:'A',x0:-26,x1:-15,z0:-18,z1:-8},{n:'B',x0:14,x1:26,z0:-18,z1:-8}],
+      sp:[[[0,17.5],[-3,18],[3,18],[-6,17.5],[6,17.5]],[[0,-17.5],[3,-18],[-3,-18],[6,-17.5],[-6,-17.5]]],yaw:[0,Math.PI]};}
+  function decorSubway(S3){const ym=new THREE.MeshBasicMaterial({color:'#ffd23f'});for(const z of [-3.2,3.2]){const l=new THREE.Mesh(new THREE.PlaneGeometry(56,0.3),ym);l.rotation.x=-Math.PI/2;l.position.set(0,0.02,z);S3.add(l);}   /* 月台黃線 */
+    const rm=new THREE.MeshLambertMaterial({color:'#6a6a72'});for(const z of [-0.75,0.75]){const r=new THREE.Mesh(new THREE.BoxGeometry(56,0.08,0.1),rm);r.position.set(0,0.04,z);S3.add(r);}   /* 鐵軌 */
+    const wm=new THREE.MeshBasicMaterial({color:'#9fd8ff'});for(const [x0,x1] of [[-18,-4],[6,20]])for(let x=x0+1.2;x<x1-0.8;x+=2.4)for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.9),wm);w.position.set(x,2.1,s*1.51);if(s<0)w.rotation.y=Math.PI;S3.add(w);}   /* 車窗 */
+    const cols=['#e8443a','#3a7bd5','#5fd17a','#f0a020'];cols.forEach((c,i)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(3,1.8),new THREE.MeshBasicMaterial({color:c}));p.position.set(-21+i*14,2.4,-19.98);S3.add(p);});}   /* 牆上的廣告 */
+  function islandMap(){const B=[],ps=a=>{B.push(a);B.push([-a[1],-a[0],a[2],a[3],-a[5],-a[4],a[6],a[7]]);};const W=26,H=26;edge(B,W,H,'rock',1.0);
+    B.push([-1.6,1.6,0,6,-1.6,1.6,'bamboo']);   /* 中間的瞭望塔（擋住兩邊出生點） */
+    ps([-14,-9,0,3,6,10,'bamboo']);ps([8,13,0,3,10,14,'bamboo']);ps([-20,-16,0,3,-4,0,'bamboo']);   /* 竹屋 */
+    ps([-6,-3,0,1.3,4,6,'rock']);ps([3,6,0,1.6,-8,-6,'rock']);ps([-22,-19,0,1.3,12,14,'rock']);ps([15,18,0,1.3,2,4,'rock']);ps([-10,-8,0,1.2,-12,-10,'crate']);
+    ps([-4,0,0,1.0,14,15.6,'boat']);ps([18,22,0,1.0,-16,-14.4,'boat']);ps([-2,-0.8,0,1.25,21,22.2,'crate']);ps([0.8,2,0,1.25,21,22.2,'crate']);
+    for(const [x,z] of [[-8,0],[10,4],[-16,8],[6,18],[-12,20],[20,-6],[-24,4]])ps([x-0.25,x+0.25,0,4,z-0.25,z+0.25,'palm']);   /* 椰子樹的樹幹 */
+    return {id:'island',n:'熱帶小島',d:'海上的小島：竹屋、石頭、椰子樹，中間一座瞭望塔',W,H,B,sky:'day',light:'day',floor:'sand',decor:decorIsland,
+      sp:[[[0,23],[-2.5,23.8],[2.5,23.8],[-5,23],[5,23]],[[0,-23],[2.5,-23.8],[-2.5,-23.8],[5,-23],[-5,-23]]],yaw:[0,Math.PI]};}
+  function decorIsland(S3){const sea=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshLambertMaterial({color:'#2fa6c8'}));sea.rotation.x=-Math.PI/2;sea.position.y=-0.6;S3.add(sea);
+    const lm=new THREE.MeshLambertMaterial({color:'#3f9a3a'}),lg=new THREE.BoxGeometry(2.6,0.12,0.7);
+    for(const [x,z] of [[-8,0],[10,4],[-16,8],[6,18],[-12,20],[20,-6],[-24,4]])for(const s of [1,-1]){const cx=x*s,cz=z*s;for(let i=0;i<5;i++){const l=new THREE.Mesh(lg,lm);const a=i/5*Math.PI*2;l.position.set(cx+Math.cos(a)*1.1,4.0,cz+Math.sin(a)*1.1);l.rotation.y=-a;l.rotation.z=0.35;S3.add(l);}}   /* 椰子樹葉 */
+    const rf=new THREE.MeshLambertMaterial({color:'#c8a050'});for(const s of [1,-1])for(const [x0,x1,z0,z1] of [[-14,-9,6,10],[8,13,10,14],[-20,-16,-4,0]]){const r=new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(x1-x0,z1-z0)*0.6,1.6,4),rf);r.rotation.y=Math.PI/4;r.position.set((x0+x1)/2*s,3.8,(z0+z1)/2*s);S3.add(r);}   /* 竹屋的屋頂 */
+    const tr=new THREE.Mesh(new THREE.ConeGeometry(2.6,1.8,4),rf);tr.rotation.y=Math.PI/4;tr.position.set(0,6.9,0);S3.add(tr);}
+  MAPS.snow=snowMap;MAPS.subway=subwayMap;MAPS.island=islandMap;Object.assign(MAPN,{snow:'❄️ 雪山小屋',subway:'🚇 地下鐵月台',island:'🏝️ 熱帶小島'});
+  Object.assign(MATDEF,{cabinW:{t:'wood',c:'#a0703f',s:1.6},logs:{t:'wood',c:'#7a5230',s:0.8},snowman:{t:'plaster',c:'#f6f8ff',s:1.6},gondola:{t:'metal',c:'#d0403a',s:1.2},snowbank:{t:'plaster',c:'#eef4fb',s:2},snow:{t:'plaster',c:'#f0f5fb',s:3},
+    tileW:{t:'tile',c:'#e8ecef',s:1.2},train:{t:'metal',c:'#c8d0d8',s:1.6},pillar:{t:'tile',c:'#d0b070',s:1},bench:{t:'wood',c:'#5f86a6',s:1},ticket:{t:'vend',c:'#3a7bd5',s:2},pfloor:{t:'tile',c:'#a8a8a0',s:1.6},
+    sand:{t:'conc',c:'#e8d39a',s:4},bamboo:{t:'metal',c:'#c8b070',s:1},rock:{t:'conc',c:'#8a8a86',s:1.5},boat:{t:'wood',c:'#d05a3a',s:1},palm:{t:'wood',c:'#8a6a40',s:0.6}});
+  const MAPQ=['roof','school','docks','island','market','factory','snow','subway'],MAPB=['market','factory','snow','subway'];
 
   // ================= 第 2 階段（12-06.3）：🎆 彩炮任務（經濟買槍、安裝／拆除、攻守交換）＋新武器的效果 =================
   /* 規則照規劃書第 3 節：星幣開局 500、贏 +300、輸 +200 起連輸每回合再 +50（最多 +400）、淘汰 +50（近戰 +150）、裝好 +80、拆掉 +80、最多 3000；
@@ -20773,7 +20827,7 @@ var SD=(()=>{const K={on:false,ph:'off'};
   @media (max-aspect-ratio:1/1){#sdBuy{top:calc(214px + var(--sat,0px))}#sdLo{top:42%}#sdBar{top:54%}#sdTouch [data-t=use]{left:auto;transform:none;right:calc(22px + var(--sar,0px));bottom:calc(264px + var(--sab,0px))}#sdBuy button{min-width:42px;height:44px;font-size:17px}}
   #sdInv{position:fixed;left:calc(10px + var(--sal,0px));top:32%;z-index:75;width:min(290px,70vw);background:#1b2130;color:#fff;border-radius:13px;padding:10px 11px;font-size:14px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.5)}#sdInv[hidden]{display:none}
   #sdInv .bt{display:flex;gap:6px;margin-top:7px}#sdInv button{flex:1;padding:9px;border-radius:9px;border:0;background:#2c3549;color:#fff;font-weight:800;font-size:14px}#sdInv button.ok{background:#2a9a5a}
-  #sdTip{left:50%;top:60%;transform:translateX(-50%);background:rgba(10,14,28,.7);color:#fff;padding:8px 16px;border-radius:12px;font-size:16px;font-weight:700;pointer-events:none}#sdTip[hidden]{display:none}
+  #sdTip{left:50%;top:38%;transform:translateX(-50%);background:rgba(10,14,28,.7);color:#fff;padding:8px 16px;border-radius:12px;font-size:16px;font-weight:700;pointer-events:none}#sdTip[hidden]{display:none}
   #sdJb{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);pointer-events:none;display:none}#sdJk{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.55)}
   #sdTouch button{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(10,14,28,.45);color:#fff;font-weight:800;touch-action:none}
   #sdTouch [data-t=fire]{right:calc(26px + var(--sar,0px));bottom:calc(30px + var(--sab,0px));width:88px;height:88px;font-size:34px;background:rgba(200,50,50,.5)}
@@ -20873,14 +20927,15 @@ var SD=(()=>{const K={on:false,ph:'off'};
     if(bm&&SAVE.n<2)SAVE.n=3;if(!bm&&SAVE.map==='roof'&&SAVE.n>3)SAVE.map='auto';
     const L=(kind,list)=>list.map(k=>`<button data-l${kind}="${k}" class="${SAVE.lo[kind]===k?'on':''}">${WP[k].ic} ${WP[k].n}</button>`).join('');
     const ctl=isT?'左邊拖＝搖桿走路（推一點點＝慢走、沒腳步聲）；右邊拖＝轉方向；🔫 按著射（按著也可以拖）；跳、蹲（跑步中按＝滑行、滑行中按跳＝飛出去）、換彈、道具；上面一排點一下換武器；回合開始前中間會出現換武器（彩炮任務是買槍）；🎆 安裝／🔧 拆除按住。':'W A S D 走、滑鼠轉方向、左鍵射、右鍵開鏡；R 換彈、1～4 或滾輪換武器、G 丟道具、空白鍵跳、Ctrl 蹲、Shift 慢走（沒腳步聲）、跑步中按 Ctrl＝滑行（滑行中按空白鍵＝飛出去）、Tab 分數表、V 換視角、Esc 暫停；快打對決回合開始前 B 換主武器、N 換道具；彩炮任務：Q 一鍵買、B 用滑鼠買、按住 E 安裝／拆除。';
-    const mapsQ=`${B1('map','auto','🎲 自動')}${B1('map','roof','🏠 頂樓',SAVE.n>3)}${B1('map','school','🏫 走廊')}${B1('map','docks','📦 碼頭')}`,mapsB=`${B1('mapB','auto','🎲 自動')}${B1('mapB','market','🏮 夜市')}${B1('mapB','factory','🍭 工廠')}`;
-    const mk=bm?SAVE.mapB:SAVE.map,md=mk==='auto'?(bm?'自動：夜市老街、糖果工廠隨機':'自動：1 對 1 頂樓、2 對 2 頂樓或走廊、3 對 3 以上走廊或碼頭'):MAPN[mk]+'：'+MAPS[mk]().d;
+    const SH={roof:'🏠 頂樓',school:'🏫 走廊',docks:'📦 碼頭',island:'🏝️ 小島',market:'🏮 夜市',factory:'🍭 工廠',snow:'❄️ 雪山',subway:'🚇 地鐵'};
+    const mapsQ=B1('map','auto','🎲 自動')+MAPQ.map(k=>B1('map',k,SH[k],k==='roof'&&SAVE.n>3)).join(''),mapsB=B1('mapB','auto','🎲 自動')+MAPB.map(k=>B1('mapB',k,SH[k])).join('');
+    const mk=bm?SAVE.mapB:SAVE.map,md=mk==='auto'?(bm?`自動：每場從 ${MAPB.length} 張有 A／B 點的地圖隨機換`:`自動：每場從 ${MAPQ.length} 張地圖隨機換（4 對 4 以上不會選頂樓）`):MAPN[mk]+'：'+MAPS[mk]().d;
     pan.innerHTML=`<h3>⚡ 閃電對決</h3>
       <div class="lb">模式</div><div class="gd g2">${B1('mode','q','⚡ 快打對決')}${B1('mode','b','🎆 彩炮任務')}</div>
       <p class="md">${bm?`🧨 進攻方帶 🎆 彩炮箱到 A 或 B 點，按住 E（手機按「🎆 安裝」）3 秒裝好，${BOMBT} 秒後爆出煙火就贏；🛡️ 防守方把它拆掉（5 秒，有 🔧 快拆工具 3 秒）或全部淘汰進攻方就贏。每回合開始先用 💰 星幣買武器（贏的、淘汰人都會拿錢；輸了也有），活下來的人武器留著。先拿 ${WIN} 回合，打完第 4 回合攻守交換。`:`兩隊對打，全部淘汰對方就贏這回合，先拿 ${WIN} 回合的隊伍獲勝。每回合滿血滿彈；最後 ${RING} 秒外圍升起彩色霧往中間縮。回合開始前可以換武器。`}</p>
       <div class="lb">人數（不夠的用電腦補）</div><div class="gd g5">${[1,2,3,4,5].map(n=>B1('n',n,n+' 對 '+n,bm&&n<2)).join('')}</div>
-      <div class="lb">地圖</div><div class="gd ${bm?'':'g4'}">${bm?mapsB:mapsQ}</div><p class="md">${md}</p>
-      <div class="lb">電腦難度</div><div class="gd">${B1('dv',1,'😊 簡單')}${B1('dv',2,'🙂 普通')}${B1('dv',3,'😤 困難')}</div>
+      <div class="lb">地圖</div><div class="gd g4">${bm?mapsB:mapsQ}</div><p class="md">${md}</p>
+      <div class="lb">電腦難度</div><div class="gd g4">${B1('dv',1,'😊 簡單')}${B1('dv',2,'🙂 普通')}${B1('dv',3,'😤 困難')}${B1('dv',4,'😈 高手')}</div>
       <div class="lb">配裝${bm?'（彩炮任務：近戰免費；主武器、道具用「一鍵買配裝」買）':''}</div>
       <p class="md">主武器</p><div class="gd">${L('p',PRIM)}</div><p class="md">${WP[SAVE.lo.p].d}</p>
       <p class="md">副武器</p><div class="gd">${L('s',SECS)}</div><p class="md">近戰</p><div class="gd">${L('m',MELS)}</div><p class="md">${WP[SAVE.lo.m].d}</p>
