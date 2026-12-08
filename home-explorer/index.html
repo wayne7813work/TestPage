@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-07.33"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-08.1"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22273,13 +22273,15 @@ var KT=(()=>{const K={on:false,ph:'off'};
   // ================= 手感數字（全部集中在這裡，調手感只改這張表；單位：公尺、秒） =================
   const PH={
     top:25, acc:11, coast:3, brake:14, rev:6, revAcc:8, over:3,          // 極速 25 m/s（90 km/h）、加速、放油門、煞車、倒車、超速時慢慢降回極速
-    steerLo:2.0, steerHi:0.95, gripK:12, gripLoss:2.5,                    // 一般轉向（低速→極速 rad/s）、一般抓地（行進方向追車頭）、急轉彎掉速
-    dMin:11, kick:0.18, kickT:0.2, dW:0.95, dIn:0.8, dOut:0.6, dK:2.2, bMax:50*D2R, dAcc:0.6,   // 甩尾：最低速度、「甩」的那一下、轉向（基本／往內壓／往外拉）、滑行方向追車頭、最大角、甩尾中油門
-    dLoss:[[25,0.8],[40,2],[99,4]], recT:0.22, recK:9, recH:6, visB:1.6, visMax:65*D2R,   // 甩尾掉速（角度 ≤25° 0.8 …）、放開後很快回正（原作回正力很大）；畫面上車身斜的角度 ×1.6、最多 65°（原作甩尾車身斜 45～70°）
-    gRate:38, gSpMax:1.6, gMini:6, gChain:8, gBoost:2.0, gOpt:1.25,      // 加速器開著甩尾集氣 ×2（一個加速器的時間可以集到 1～1.5 條）、角度在最佳範圍再 ×1.25
+    steerLo:2.0, steerHi:1.05, gripK:12, gripLoss:2.0,                    // 一般轉向（低速→極速 rad/s）、一般抓地（行進方向追車頭）、急轉彎掉速
+    dMin:11, kick:0.18, kickT:0.2, dW:1.2, dIn:1.0, dOut:0.8, dK:2.8, bMax:50*D2R, dAcc:0.6,   // 甩尾：最低速度、「甩」的那一下、轉向（基本／往內壓／往外拉）、滑行方向追車頭、最大角、甩尾中油門
+    dLoss:[[25,0.8],[42,2],[99,3.5]], recT:0.22, recK:9, recH:6, visB:1.6, visMax:65*D2R,   // 甩尾掉速（角度 ≤25° 0.8 …）、放開後很快回正（原作回正力很大）；畫面上車身斜的角度 ×1.6、最多 65°（原作甩尾車身斜 45～70°）
+    gRate:44, gSpMax:1.6, gMini:6, gChain:8, gBoost:2.0, gOpt:1.25,      // 加速器開著甩尾集氣 ×2（一個加速器的時間可以集到 1～1.5 條）、角度在最佳範圍再 ×1.25
                                  // 集氣：每秒 38×（速度÷極速，最多 1.6）×角度係數；開著加速器甩尾速度快、集得更多；小噴 +6、連噴第 3 下起 +8
     optA:28, optB:42,                                                     // 最佳甩尾角度（集氣多、掉速少）
-    cutT:0.12, cutH:12, dblWin:0.9, kidYaw:1.0,                                       // 斷位甩：放開時往反方向打＝0.12 秒就回正；雙甩：放開後 0.9 秒內同方向再甩
+    cutT:0.12, cutH:12, dblWin:0.9, pw0:0.3, pwT:0.4, pwLo:0.5, pwK:0.6, pwDec:0.8, pwEnd:0.12,   // 甩尾力道：一按從小甩（0.3）開始，按住 0.4 秒變重甩（1）；力道小＝轉得少、角度小；放開甩尾鍵但方向鍵還按著＝拖飄（力道每秒 -0.8）
+    kidTurn:1.6, kidSnap:12, kidGrip:1.2, kidTop:0.88,   // 小孩模式：甩尾招式轉向、車身回正、一般轉向 ×1.2、極速 ×0.88（比較好控制）
+                                          // 斷位甩：放開時往反方向打＝0.12 秒就回正；雙甩：放開後 0.9 秒內同方向再甩
     winA:0.12, winB:0.6, perfW:0.12, miniT:0.5, miniPT:0.65, miniAcc:1.4, miniTop:5, miniKick:1.5,   // 小噴：時機 0.12～0.6 秒、完美、時間、加速度倍率、極速 +5、往前一衝
     okT:0.35, okB:12, tapT:0.15, tapB:6, chainWin:0.7, slipB:10, slipLoss:0.85,               // 小噴條件、點甩條件、接下一甩的時間、打滑（車頭沒回正）
     boostT:3.0, boostAcc:1.5, boostTop:10, slots:2,                       // 加速器 3 秒、×1.5、極速 +10、最多存 2 個
@@ -22295,7 +22297,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   const KTYPE=[{n:'輕快型',e:'🪶',d:'加速快、好甩；撞牆後會自動小噴',top:0.97,acc:1.07,steer:1.06,dw:1.05,mass:0.85,wallBoost:true},{n:'平衡型',e:'🏎️',d:'什麼都平均',top:1,acc:1,steer:1,dw:1,mass:1},{n:'重型',e:'🛡️',d:'極速高、不怕撞，加速慢一點',top:1.04,acc:0.93,steer:0.94,dw:0.96,mass:1.25}];
   const FLAMES=[['橘火','rgba(255,170,40,1)','rgba(255,60,0,0)'],['藍火','rgba(90,170,255,1)','rgba(40,60,255,0)'],['綠火','rgba(120,255,120,1)','rgba(0,160,40,0)'],['粉火','rgba(255,120,220,1)','rgba(220,0,140,0)'],['紫火','rgba(190,120,255,1)','rgba(100,0,220,0)']];
   const SKIDC=[['黑色','#15151a'],['藍色','#2a5ad8'],['粉紅','#e04a9a'],['彩虹','rainbow']];
-  const KIDDV={n:'小孩',top:1,mini:1,perf:1,chain:1,nitro:0,start:0,rb:0,err:0};   /* 小孩模式：招式都做到完美 */
+  const KIDDV={n:'小孩對手',top:0.62,mini:0.1,perf:0,chain:0,nitro:0.15,start:0.1,rb:2,err:0.6};   /* 小孩模式的電腦對手：開得慢、很少甩尾和開加速器；跑太前面會等小孩 */
   const KCOL=['#e83a3a','#2f7de0','#f2b51c','#2fae5a','#9a4ae0','#ff7ab0','#2ac4c4','#ff8a2a','#f4f4f4','#3a3a48'];
   const AIN=['小旋風','阿甩','噴噴','閃電妹','胖虎丸','小火箭','嘟嘟','風之子','布丁','阿飛','圓仔','小飆','米果','跳跳'];
 
@@ -22529,20 +22531,22 @@ var KT=(()=>{const K={on:false,ph:'off'};
   function nearIdx(TS,x,z,i0,r){const S=TS.S,N=TS.N;let b=i0,bd=1e18;for(let d=-r;d<=r;d++){const i=(i0+d+N)%N,p=S[i],dd=(x-p.x)**2+(z-p.z)**2;if(dd<bd){bd=dd;b=i;}}return b;}
   function ev(c,k,a){try{if(K.onEv)K.onEv(c,k,a);}catch(e){console.warn(e);}}
   function endDrift(c,why){if(!c.drift)return;const dd=c.drift;c.drift=0;c.rec=PH.recT;c.relT=0;c.relUsed=false;c.perfT=-1;c.dCount++;c.lastDir=dd;c.lastRel=c.t;
-    c.cut=why==='rel'&&c.steer*dd<-0.5;if(c.cut){c.rec=PH.cutT;if(!c.kidQuiet)ev(c,'cut',{});}c.kidQuiet=false;   /* 斷位甩：放開甩尾時往反方向打 → 車頭一下子拉直，馬上可以接下一甩 */
+    c.cut=why==='rel'&&(c.steer*dd<-0.5||(c.steerIn||0)*dd<-0.5||!!c.kidCutF);c.recKid=!!c.kidB;c.kidB=0;c.kidCutF=false;if(c.cut){c.rec=PH.cutT;if(!c.kidQuiet)ev(c,'cut',{});}c.kidQuiet=false;   /* 斷位甩：放開甩尾時往反方向打 → 車頭一下子拉直，馬上可以接下一甩 */
     const ok=!c.noMini&&(c.dT>=PH.okT&&c.dMax>=PH.okB||c.chainDrift&&c.dT>=PH.tapT&&c.dMax>=PH.tapB||c.kidMode&&c.dT>=0.05);   /* 小孩模式的短甩也算 */c.relOk=(why==='rel'||c.kidMode&&(why==='brk'||why==='slow'))&&ok;   /* 小孩模式：撞到減速、太慢放開也照樣小噴 */if(c.kidMode&&c.relOk&&!c.kidNoMini){c.aiPress=PH.winA+0.01;c.aiPerf=true;}if(c.kidNoMini)c.relOk=false;c.kidNoMini=false;   /* 小孩招式：放開就完美小噴（雙甩第一下不噴） */
     if(why==='brk'){c.sp*=0.92;}ev(c,'drift',{t:c.dT,b:c.dMax,why});}
   function doMini(c,perfect,k){const m=c.cm;c.miniT=(perfect?PH.miniPT:PH.miniT)*(k<1?0.8:1);c.miniK=k;c.miniP=perfect;c.sp+=PH.miniKick*m*k;
     c.chain=c.chainDrift?c.chain+1:1;c.lastMini=c.t;c.g+=c.chain>=3?PH.gChain:PH.gMini;ev(c,'mini',{perfect,chain:c.chain,assist:k<1});}
   function useNitro(c){const dt0=c.t-c.nitroT;if(c.boostT>0&&!c.dual&&dt0>=PH.dualA&&dt0<=PH.dualB){c.dual=true;ev(c,'dual',{});return true;}   /* 加速器二段：開了之後 0.3～0.55 秒再按一下（不用多一個） */
     if(c.n<=0)return false;c.n--;if(c.boostT<=0)c.dual=false;c.boostT+=PH.boostT;c.nitroT=c.t;ev(c,'nitro',{});return true;}
-  function phys(c,dt,TS,race){const P=PH,m=c.cm,I=c.inp,kt=c.kt||KTYPE[1],TG=(race&&race.grip)||1,top0=P.top*m*c.topK*kt.top;c.t+=dt;
+  function phys(c,dt,TS,race){const P=PH,m=c.cm,I=c.inp,kt=c.kt||KTYPE[1],TG=(race&&race.grip)||1,top0=P.top*m*c.topK*kt.top*(c.kidMode?P.kidTop:1);c.t+=dt;
     if(c.spinT>0){c.spinT-=dt;I.thr=false;I.drift=false;c.steer*=0.3;}   /* 被打中：轉圈、不能踩油門（車子轉，鏡頭不轉） */
     // ---- 甩尾開始／結束 ----
-    if(!c.drift){if(I.drift&&Math.abs(c.steer)>0.3&&c.sp>=P.dMin*m&&!c.fin){c.drift=Math.sign(c.steer);c.dT=0;c.dMax=0;c.kickT=P.kickT;c.noMini=false;
+    if(!c.drift){if(I.drift&&(Math.abs(c.steer)>0.3||c.kidDir)&&c.sp>=P.dMin*m&&!c.fin){c.drift=c.kidDir||Math.sign(c.steer);c.dP=P.pw0;   /* 小孩招式：直接往招式的方向甩（不用先轉方向盤） */c.dT=0;c.dMax=0;c.kickT=P.kickT;c.noMini=false;
         c.chainDrift=c.t-c.lastMini<=P.chainWin;c.relT=-1;if(c.lastDir===c.drift&&c.t-(c.lastRel||-9)<=P.dblWin)ev(c,'double',{});   /* 雙甩：同一個彎放開後馬上同方向再甩 */
         if(c.chainDrift&&!c.noSlip&&Math.abs(c.beta)>P.slipB*D2R){c.slipT=0.6;c.sp*=P.slipLoss;c.chain=0;c.chainDrift=false;c.noMini=true;ev(c,'slip',{});}c.noSlip=false;}}
-    else if(!I.drift)endDrift(c,'rel');else if(I.brk)endDrift(c,'brk');else if(c.sp<P.dMin*m*0.6)endDrift(c,'slow');
+    else{if(I.drift)c.dP=Math.min(1,(c.dP==null?1:c.dP)+dt/P.pwT);   /* 甩尾鍵按越久越重 */
+      const drag=!I.drift&&c.hum&&!c.kidB&&c.steer*c.drift>0.3&&(c.steerIn||0)*c.drift>0.3&&c.dP>P.pwEnd;if(drag)c.dP-=dt*P.pwDec;   /* 拖飄：放開甩尾鍵、方向鍵還按著＝繼續滑，慢慢變輕 */
+      if(!I.drift&&!drag)endDrift(c,'rel');else if(I.brk)endDrift(c,'brk');else if(c.sp<P.dMin*m*0.6)endDrift(c,'slow');}
     // ---- 速度 ----
     let top=top0,am=1;
     if(c.startT>0){am=Math.max(am,P.startAcc);top=Math.max(top,top0+P.startTop*m);}
@@ -22560,13 +22564,14 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(c.sp>top)c.sp=Math.max(top,c.sp-(c.off?10:P.over)*dt);
     // ---- 轉向 ----
     const vr=cl(Math.abs(c.sp)/(P.top*m),0,1.4),sm=Math.sqrt(m);
-    if(!c.drift){let w=(P.steerLo+(P.steerHi-P.steerLo)*Math.min(1,vr))*Math.min(1,Math.abs(c.sp)/4)*sm*kt.steer*(0.85+0.15*TG);c.h-=c.steer*w*(c.sp>=0?1:-1)*dt;
-      if(c.rec>0){c.rec-=dt;c.h+=wrapA(c.psi-c.h)*(1-Math.exp(-(c.cut?P.cutH:P.recH)*sm*dt));c.psi+=wrapA(c.h-c.psi)*(1-Math.exp(-P.recK*sm*Math.sqrt(TG)*dt));}
+    if(!c.drift){let w=(P.steerLo+(P.steerHi-P.steerLo)*Math.min(1,vr))*Math.min(1,Math.abs(c.sp)/4)*sm*kt.steer*(0.85+0.15*TG)*(c.kidMode?P.kidGrip:1);c.h-=c.steer*w*(c.sp>=0?1:-1)*dt;
+      if(c.rec>0){c.rec-=dt;if(c.recKid)c.h+=wrapA(c.psi-c.h)*(1-Math.exp(-P.kidSnap*dt));   /* 小孩招式放開：只有車身回正，前進方向不變（不會多轉） */else{c.h+=wrapA(c.psi-c.h)*(1-Math.exp(-(c.cut?P.cutH:P.recH)*sm*dt));c.psi+=wrapA(c.h-c.psi)*(1-Math.exp(-P.recK*sm*Math.sqrt(TG)*dt));}}
       else c.psi+=wrapA(c.h-c.psi)*(1-Math.exp(-P.gripK*TG*dt));
-      c.sp-=Math.sign(c.sp)*P.gripLoss*c.steer*c.steer*Math.min(1,vr)*Math.min(1,vr)*dt;}
-    else{const d=c.drift,sd=c.steer*d;let w=(P.dW+(sd>0?sd*P.dIn:sd*P.dOut))*sm*kt.dw;
-      if(c.kickT>0){const k=Math.min(c.kickT,dt);c.h-=d*P.kick/P.kickT*k;c.kickT-=k;}
-      c.h-=d*w*dt;if(c.kidYaw){const r=c.kidYaw*P.kidYaw*sm*dt;c.h-=r;c.psi-=r;}   /* 小孩招式：角度固定，◀ ▶ 微調路線 */c.psi+=wrapA(c.h-c.psi)*(1-Math.exp(-P.dK*sm*(0.75+0.25*TG)*dt));
+      c.sp-=Math.sign(c.sp)*P.gripLoss*(c.kidMode?0.5:1)*c.steer*c.steer*Math.min(1,vr)*Math.min(1,vr)*dt;}
+    else{const d=c.drift,sd=c.steer*d,pw=c.dP==null?1:c.dP,sc=P.pwLo+(1-P.pwLo)*pw;let w=(P.dW+(sd>0?sd*P.dIn:sd*P.dOut))*sm*kt.dw*sc;   /* 小甩轉得少、重甩轉得多 */
+      if(c.kidB){c.psi-=c.steer*P.kidTurn*sm*kt.dw*dt;const tb=-d*c.kidB*D2R;let b0=wrapA(c.h-c.psi);b0+=(tb-b0)*(1-Math.exp(-P.kidSnap*dt));c.h=c.psi+b0;}   /* 小孩招式：車身角度固定（招式決定），往哪裡開照 ◀ ▶（比平常轉得急），不按就直直滑 */
+      else{if(c.kickT>0){const k=Math.min(c.kickT,dt);c.h-=d*P.kick/P.kickT*k*sc;c.kickT-=k;}
+      c.h-=d*w*dt;c.psi+=wrapA(c.h-c.psi)*(1-Math.exp(-P.dK*(1+P.pwK*(1-pw))*sm*(0.75+0.25*TG)*dt));}   /* 小甩角度小 */
       let b=wrapA(c.h-c.psi);if(Math.abs(b)>P.bMax){c.psi=c.h-Math.sign(b)*P.bMax;b=Math.sign(b)*P.bMax;}
       const bd=Math.abs(b)/D2R;let loss=P.dLoss[2][1];for(const q of P.dLoss)if(bd<=q[0]){loss=q[1];break;}c.sp-=loss*dt;
       c.dT+=dt;c.dMax=Math.max(c.dMax,bd);
@@ -22596,7 +22601,8 @@ var KT=(()=>{const K={on:false,ph:'off'};
       if(vn>0&&ang0<8){const tx=vx-vn*nx,tz=vz-vn*nz;c.psi=Math.atan2(tx,tz);c.sp=Math.hypot(tx,tz)*0.995;}   /* 貼著牆擦過：只拿掉撞進去的方向，不一直扣速度 */
       else if(vn>0.3){const v=v0,ang=ang0;let f=0.45;for(const q of P.wallA)if(ang<q[0]){f=q[1];break;}
         let tx=vx-vn*nx,tz=vz-vn*nz;const tl=Math.hypot(tx,tz)||1;let nvx=tx/tl*v*f,nvz=tz/tl*v*f;if(ang>=45){nvx=tx/tl*Math.min(tl,v*f)-nx*P.bounce;nvz=tz/tl*Math.min(tl,v*f)-nz*P.bounce;}
-        const nv=Math.hypot(nvx,nvz);c.psi=Math.atan2(nvx,nvz);c.sp=nv;if(ang<45)c.h+=wrapA(c.psi-c.h)*0.35;else{c.h=wrapA(c.h);}
+        if(c.kidMode){if(tx*p.tx+tz*p.tz<0){tx=p.tx;tz=p.tz;}const tl2=Math.hypot(tx,tz)||1;nvx=tx/tl2*v*Math.max(f,0.72);nvz=tz/tl2*v*Math.max(f,0.72);}   /* 小孩模式：撞牆順著牆往前滑（不反彈、不轉成反方向） */
+        const nv=Math.hypot(nvx,nvz);c.psi=Math.atan2(nvx,nvz);c.sp=nv;if(c.kidMode)c.h+=wrapA(c.psi-c.h)*0.6;if(ang<45)c.h+=wrapA(c.psi-c.h)*0.35;else{c.h=wrapA(c.h);}
         if(c.drift){c.noMini=true;endDrift(c,'wall');}c.chain=0;c.wallT=0.5;if(c.boostT>0)c.boostT*=0.5;if(kt.wallBoost&&ang>=15&&c.wbCd<=0){c.wbT=0.35;c.wbCd=3;}ev(c,'wall',{ang,v});}}
     // ---- 尾流（在 race 裡算：要看別台車） ----
     // ---- 卡住、逆向 ----
@@ -22644,8 +22650,8 @@ var KT=(()=>{const K={on:false,ph:'off'};
   // ================= 比賽：倒數、圈數、名次、幽靈車、甩尾教室、電腦 =================
   let R=null;   // 這一場
   const LESSONS=[
-    {t:'甩尾',goal:3,d:'轉彎的時候按住「甩尾」（Shift），車尾會甩出去滑過彎道。<br>完成 3 次甩尾（滑 0.6 秒以上）。',chk:(k,a)=>k==='drift'&&a.t>=0.6&&a.b>=15},
-    {t:'單噴',goal:3,d:'甩尾放開後，車頭剛轉回來的時候按一下「噴」（↑／W，手機 ⚡噴）。<br>亮圈最亮時按最準。成功小噴 3 次。',chk:(k,a)=>k==='mini'},
+    {t:'甩尾',goal:3,d:'轉彎的時候按「甩尾」（Shift）：<b>輕點＝小甩</b>（轉一點點）、<b>按住＝重甩</b>（轉很多）。放開甩尾、方向鍵還按著＝繼續滑；放開方向鍵＝回正。<br>完成 3 次甩尾（滑 0.6 秒以上）。',chk:(k,a)=>k==='drift'&&a.t>=0.6&&a.b>=15},
+    {t:'單噴',goal:3,d:'甩尾結束（甩尾和方向鍵都放開）後，車頭剛轉回來的時候按一下「噴」（↑／W，手機 ⚡噴）。<br>亮圈最亮時按最準。成功小噴 3 次。',chk:(k,a)=>k==='mini'},
     {t:'雙噴',goal:2,d:'小噴之後馬上「點一下甩尾」再放開，再按一次噴 → 雙噴。<br>車頭還沒回正就接下一甩會打滑。完成雙噴 2 次。',chk:(k,a)=>k==='mini'&&a.chain>=2},
     {t:'連噴',goal:1,d:'直線上一直「點甩 → 噴 → 點甩 → 噴」接下去，就是連噴。<br>一口氣連噴 ×4。',chk:(k,a)=>k==='mini'&&a.chain>=4},
     {t:'加速器',goal:1,d:'甩尾會集氣，集滿一條就有一個加速器（右下角 🔥）。<br>這一課集氣加倍。按 Ctrl／空白鍵（手機 🔥）用掉一個。',chk:(k,a)=>k==='nitro'}];
@@ -22670,7 +22676,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     // 起跑位置：盃賽照積分倒過來、其他隨機（我在中間偏後）
     const order=ro.map((q,i)=>i);if(opt.grid)order.splice(0,order.length,...opt.grid);else if(ro.length>1){order.sort(()=>Math.random()-0.5);const mi=order.indexOf(0);order.splice(mi,1);order.splice(Math.min(order.length,4),0,0);}
     ro.forEach((q,i)=>{const isMe=q.k==='me'||(q.k==='net'&&opt.net&&q.id===opt.net.me);const c=newKart({me:isMe,cm,near:isMe,name:q.name,col:q.col,kt:KTYPE[q.kt|0]||KTYPE[1],flame:q.flame|0,skidc:q.skid|0,team:q.team==null?-1:q.team,rid:i,nid:q.id||null});
-      if(q.k==='ai'){const dv=DV[q.dv!=null?q.dv:SAVE.dv];c.ai={dv,lane:rnd(-0.25,0.25),state:'',tapT:0,chainCd:rnd(1,3),nitroCd:rnd(1,4),errT:0,err:0};c.topK=dv.top;}
+      if(q.k==='ai'){const dv=SAVE.kid&&!opt.net?KIDDV:DV[q.dv!=null?q.dv:SAVE.dv];c.ai={dv,lane:rnd(-0.25,0.25),state:'',tapT:0,chainCd:rnd(1,3),nitroCd:rnd(1,4),errT:0,err:0};c.topK=dv.top;if(dv.rb>1){c.ai.kk=0.85+0.27*i/7;c.gMul=0.3;}}
       if(q.k==='net'&&!isMe)c.remote=true;
       if(isMe){c.auto=SAVE.assist;R.me=c;}c.grid=order.indexOf(i);c.st=q.st;R.karts.push(c);});
     if(opt.net&&opt.net.role==='guest')for(const c of R.karts)if(c.ai){c.remote=true;}   /* 朋友那邊：電腦的車照房主送來的畫 */
@@ -22693,7 +22699,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
       if((c.ai&&!c.me)||c.fin)aiCtl(c,dt);else playerCtl(c,dt);   /* 我的車一律走 playerCtl（小孩模式、自動駕駛在裡面） */
       if(c.steerIn!==undefined){const tg=c.steerIn;c.steer+=cl(tg-c.steer,-7*dt,7*dt);if(c.analog)c.steer=tg;}
       phys(c,dt,TS,R);
-      if(c.stuckT>2.5)resetKart(c,TS);
+      if(c.stuckT>(c.kidMode?1.2:2.5)||c.kidMode&&c.wrongT>1.0)resetKart(c,TS);   /* 小孩模式：卡住、開反了很快自動放回賽道 */
       lapCheck(c);}
     kartHits(L);draftStep(L.filter(c=>!c.remote),dt);
     if(R.items)itemsTick(dt);
@@ -22735,7 +22741,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   function aiCtl(c,dt){const TS=R.TS,S=TS.S,N=TS.N,A=c.ai||(c.ai={dv:DV[3],lane:0,state:'',tapT:0,chainCd:2,nitroCd:2,errT:0,err:0}),dv=A.dv,I=c.inp;
     const top=PH.top*c.cm*c.topK,la=6+Math.max(0,c.sp)*0.42,j=(c.idx+Math.round(la/TS.ds))%N,q=S[j];
     // 追趕（簡單、普通）：落後很多稍微快、領先很多稍微慢
-    if(dv.rb&&c.ai&&!c.me&&R.me){const gap=c.prog-R.me.prog;c.topK=dv.top*(gap>90?0.96:gap<-90?1.04:1);}
+    if(dv.rb&&c.ai&&!c.me&&R.me){const gap=c.prog-R.me.prog;c.topK=dv.top*(dv.rb>1?(c.ai.kk||1)*(gap>60?0.8:1):(gap>90?0.96:gap<-90?1.04:1));}   /* 小孩對手：每台快慢不同、集氣只有三成，跑太前面等一下 */
     A.errT-=dt;if(A.errT<=0){A.errT=rnd(0.6,1.6);A.err=rnd(-1,1)*dv.err;}
     // 前面有車擋住：換到比較空的那邊超車
     A.avT=(A.avT||0)-dt;if(A.avT<=0){A.av=0;const sn=Math.sin(c.psi),cs=Math.cos(c.psi);for(const o of R.karts){if(o===c||o.ghost)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*sn+dz*cs,l=dx*cs-dz*sn;
@@ -22759,7 +22765,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     else{I.thr=c.sp<vlimD*1.08;if(c.sp>vlimD*(c.kidMode?1.25:1.4))I.brk=true;   /* 甩尾中太快：放油門（甩尾本身會掉速）；快太多才斷甩煞車 */
       // 甩尾中：照「到目標點需要轉多快」決定往內壓還是往外拉（純追蹤）
       const sm=Math.sqrt(c.cm),Ld=Math.max(5,Math.hypot(tx-c.x,tz-c.z)),need=-c.drift*2*Math.sin(wrapA(des-c.psi))/Ld*c.sp;
-      const sd=need>PH.dW*sm?(need-PH.dW*sm)/(PH.dIn*sm):(need-PH.dW*sm)/(PH.dOut*sm);c.steerIn=cl(sd,-1,1)*c.drift;
+      const scP=PH.pwLo+(1-PH.pwLo)*(c.dP==null?1:c.dP),dw0=PH.dW*sm*scP,sd=need>dw0?(need-dw0)/(PH.dIn*sm*scP):(need-dw0)/(PH.dOut*sm*scP);c.steerIn=cl(sd,-1,1)*c.drift;
       if(c.kidMode&&c.kidTech==='opt'&&km<1/22){const bd=Math.abs(c.beta)/D2R;   /* 急彎（半徑 22 m 以下）不硬推角度，先過彎 */let v=c.steerIn*c.drift;if(bd<PH.optA+2&&v<0.15&&need>0.3)v=Math.min(0.15+v*0.5,0.5);else if(bd>PH.optB-2)v=Math.min(v,-0.2);c.steerIn=cl(v,-1,1)*c.drift;}   /* 加速器最佳甩：角度保持在最佳範圍 */if(A.state==='tap')c.steerIn=c.drift*(c.dT<A.tapT*0.55?0.8:-0.5);   /* 點甩：先甩出去、再拉回來 */
       const pd=(c.x-S[c.idx].x)*S[c.idx].rx+(c.z-S[c.idx].z)*S[c.idx].rz,inner=-Math.sign(S[c.idx].k)*pd>S[c.idx].w-1.2;
       let rel=A.state==='tap'?c.dT>=A.tapT:inner||(need<0.25*sm&&c.dT>0.3)||(kn<1/95&&c.dT>0.35);   /* 加速器最佳甩：彎沒過完不放開 */
@@ -23115,7 +23121,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     else if(k==='record'){if(R.mode!=='learn'){feed('🏆 最快一圈新紀錄！','y');R.newRec=true;}}
     else if(k==='lap'){if(R.laps){if(a.n<R.laps){feed(`第 ${a.n} 圈 ${fmt(a.lt)}`,'g');snd('RC-S06',{vol:0.6},'ding');if(a.n===R.laps-1)big('最後一圈！',1.2);}}else feed(`一圈 ${fmt(a.lt)}`,'g');}
     else if(k==='finish'){big(R.mode==='ta'?`🏁 ${fmt(c.finT)}`:`🏁 第 ${standings().indexOf(c)+1} 名！`,2.5);}
-    else if(k==='reset')feed('↩️ 回到賽道','b');
+    else if(k==='reset')feed(c.kidMode?'🪄 幫你放回賽道了':'↩️ 回到賽道','b');
     else if(k==='item'){feed(`🎁 拿到 ${ITEMS[a.it].e} ${ITEMS[a.it].n}`,'y');snd('RC-S06',{vol:0.4,rate:1.4},'ding');hudDirty();}
     else if(k==='useitem'){hudDirty();if(a.it==='bubble')feed('🫧 泡泡罩保護 6 秒','b');else if(a.it==='rocket')snd('RC-S03',{vol:0.8},'takeoff');else if(a.it==='magnet')feed('🧲 衝向前面那台！','b');else if(a.it==='bolt'){feed('⚡ 落雷！前面的車都變小了','y');}}
     else if(k==='hurt'){const n={balloon:'🎈 被水球打中！',honey:'🍯 黏到蜂蜜，變慢了',bolt:'⚡ 被落雷打到，變小了'}[a.kind];feed(n||'被打中','r');snd('RC-S05',{vol:0.5},'thud');if(R.drift){R.drift.pot=0;R.drift.mult=1;}}
@@ -23138,7 +23144,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     const bl=SAVE.best[bkey()],br=SAVE.bestRace[bkey()],T=TRACKS[SAVE.trk],md=SAVE.mode,cupM=md==='cup',bd=SAVE.bestDrift[SAVE.trk+'|'+SAVE.cls+KS()];
     pan.innerHTML=`<h3>🏁 甩尾卡丁車</h3><p>甩尾集氣、出彎抓準時機<b>小噴</b>，直線接<b>連噴</b>，集滿一條開<b>加速器</b>！</p>
       <div class="lb">模式</div><div class="gd">${Object.keys(MODES).map(k=>B1('mode',k,MODES[k].n,MODES[k].s)).join('')}</div>
-      <div class="gd g2" style="margin-top:6px"><button data-tg="kid" class="${SAVE.kid?'on':''}">👶 小孩模式：${SAVE.kid?'開':'關'}<small>自己用左右鍵開，右邊按鈕是固定的甩尾招式</small></button><button data-a="kidhelp">❓ 小孩模式怎麼玩</button></div>
+      <div class="gd g2" style="margin-top:6px"><button data-tg="kid" class="${SAVE.kid?'on':''}">👶 小孩模式：${SAVE.kid?'開':'關'}<small>自己用左右鍵開，右邊按鈕是固定的甩尾招式；電腦對手開慢一點、會等你</small></button><button data-a="kidhelp">❓ 小孩模式怎麼玩</button></div>
       ${cupM?`<div class="lb">盃賽（3 條賽道連著跑，照名次加分）</div><div class="gd g3">${CUPS.map((c,i)=>B1('cup',i,c.n,c.t.map(t=>TRACKS[t].e).join(' ')+(SAVE.bestCup[i+'|'+SAVE.cls+KS()]?` 🏆${SAVE.bestCup[i+'|'+SAVE.cls+KS()]}`:''))).join('')}</div>`
         :`<div class="lb">賽道（${TRACK_IDS.length} 條）</div><div class="gd g3">${TRACK_IDS.map(id=>B1('trk',id,TRACKS[id].e+' '+TRACKS[id].n,TRACKS[id].lv)).join('')}</div><p style="font-size:12.5px">${esc(T.d)}</p>`}
       <div class="lb">速度</div><div class="gd">${CLS.map((c,i)=>B1('cls',i,c.e+' '+c.n)).join('')}</div>
@@ -23152,7 +23158,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
         <div class="lb">輔助</div><div class="gd g2"><button data-tg="assist" class="${SAVE.assist?'on':''}">小噴輔助<small>自動抓時機（效果七成）</small></button><button data-tg="ring" class="${SAVE.ring?'on':''}">小噴提示圈<small>亮到最亮時按</small></button>
           <button data-tg="autoG" class="${SAVE.autoG?'on':''}">自動集氣<small>開得快也會集氣</small></button><button data-tg="autoT" class="${SAVE.autoT?'on':''}">鍵盤自動油門<small>↑ 只用來小噴</small></button></div>
         <div class="lb">每秒張數</div><div class="gd g3">${B1('fps',60,'60','最順')}${B1('fps',45,'45','省電')}${B1('fps',30,'30','最省電')}</div></details>
-      <p style="font-size:12.5px">${touchOn()?(SAVE.kid?'👶 小孩模式：◀ ▶ 自己開，按著方向再按右邊招式＝往那邊甩。':'手機：自動油門；左手 ◀ ▶ 轉彎；右手按住「甩尾」、放開後點「⚡噴」；「🔥」開加速器、「🎁」用道具。'):(SAVE.kid?'👶 小孩模式（鍵盤）：← → 自己開，按著方向再按招式；1 單噴、2 多噴、3 雙甩、4 斷位甩、5／空白鍵 加速器、6 加速器最佳甩（也可以點右下的按鈕）；Z 道具、Esc 暫停':'鍵盤：← → 轉彎、↑ 油門（甩尾放開後再按一下＝小噴）、↓ 煞車、Shift 甩尾（按住）、Ctrl／空白鍵 加速器（開了馬上再按一下＝二段）、Z 用道具、C 視角、R 回賽道、Esc 暫停')}</p>
+      <p style="font-size:12.5px">${touchOn()?(SAVE.kid?'👶 小孩模式：◀ ▶ 自己開，右邊按鈕是甩尾招式（方向還是照你的 ◀ ▶）。':'手機：自動油門；左手 ◀ ▶ 轉彎；右手點「甩尾」＝小甩、按住＝重甩（◀ ▶ 還按著會繼續滑），甩完點「⚡噴」；「🔥」開加速器、「🎁」用道具。'):(SAVE.kid?'👶 小孩模式（鍵盤）：← → 自己開（方向一直是你的）；招式 1 單噴、2 多噴、3 雙甩、4 斷位甩、5／空白鍵 加速器、6 加速器最佳甩（也可以點右下的按鈕）；Z 道具、Esc 暫停':'鍵盤：← → 轉彎、↑ 油門（甩尾放開後再按一下＝小噴）、↓ 煞車、Shift 甩尾（輕點＝小甩、按住＝重甩；放開後方向鍵還按著＝繼續滑）、Ctrl／空白鍵 加速器（開了馬上再按一下＝二段）、Z 用道具、C 視角、R 回賽道、Esc 暫停')}</p>
       <button class="go" data-a="start">開始！</button><button data-a="exit">離開</button>`;
     pan.hidden=false;$('ktRes').hidden=true;ov.classList.add('nog');$('ktLes').hidden=true;}
   function previewRace(){newRace('free');R.mode='preview';R.go=false;R.ph='menu';K.ph='menu';}
@@ -23172,9 +23178,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(SAVE.mode==='cup'){K.cupS={id:SAVE.cup,ro:mkRoster('cup').map(q=>Object.assign(q,{pts:0})),n:0};cupRace();}else newRace(SAVE.mode);lessonUI();touchUI();}
   function cupRace(){const C=K.cupS,ord=C.ro.map((q,i)=>i).sort((a,b)=>(C.ro[a].pts-C.ro[b].pts)||Math.random()-0.5);   /* 分數少的排前面起跑 */
     pan.hidden=true;$('ktRes').hidden=true;ov.classList.remove('nog');newRace('cup',{trk:CUPS[C.id].t[C.n],roster:C.ro,cup:C,grid:ord});lessonUI();touchUI();feed(`🏆 ${CUPS[C.id].n} 第 ${C.n+1}／3 場`,'y');}
-  function kidHelp(){K.ph='menu';pan.innerHTML=`<h3>👶 小孩模式</h3><p>車子<b>自己開</b>：用 <b>◀ ▶</b>（鍵盤 ← →）轉彎，油門自動。</p><p>右邊的按鈕是<b>甩尾招式</b>：按著 ◀ 或 ▶ 再按招式，就往那邊甩；每一招甩的<b>角度、時間都固定</b>，放開後自動<b>完美小噴</b>。什麼時候按、選哪一招，要自己看彎道決定：</p>
-      <p>⚡ <b>單噴</b>（1）：甩 0.7 秒（大約轉 50°）＋小噴，一般的彎<br>💨 <b>多噴</b>（2）：左右點甩 4 下、噴 4 下（幾乎直直走），直線用<br>🌀 <b>雙甩</b>（3）：同方向甩兩下（大約轉 80°）＋小噴，大彎、髮夾彎用<br>✂️ <b>斷位甩</b>（4）：甩一下（大約轉 50°）馬上反打拉直＋小噴，S 彎、接下一個反方向的彎<br>🔥 <b>加速器</b>（5／空白鍵）：開加速器<br>✨ <b>加速器最佳甩</b>（6）：開著加速器用最佳角度甩 0.9 秒（大約轉 70°），氣集得最快</p>
-      <p>招式在甩的時候，按 ◀ ▶ 可以<b>微調</b>：往彎裡面按＝轉多一點，往外面按＝轉少一點。招式還沒做完再按，會接著做下一招；髮夾彎可以雙甩接單噴。🎓 校園（路窄、直角彎）和 ❄️ 雪道比較難。小孩模式的最快紀錄另外記，不會跟一般玩法比。</p><button class="go" data-a="menu">知道了</button>`;pan.hidden=false;}
+  function kidHelp(){K.ph='menu';pan.innerHTML=`<h3>👶 小孩模式</h3><p>車子<b>自己開</b>：用 <b>◀ ▶</b>（鍵盤 ← →）轉彎，油門自動，車子會開慢一點、比較好轉。</p><p>右邊的按鈕是<b>甩尾招式</b>：每一招車身甩的<b>角度、時間都固定</b>，放開後自動<b>完美小噴</b>。車子往哪裡開<b>還是照你的 ◀ ▶</b>：甩的時候按著方向會轉得比平常急，不按就直直滑。按招式時按著 ◀ 或 ▶，車身就往那邊甩（沒按就往前面的彎那邊甩）。</p><p>⚡ <b>單噴</b>（1）：甩 0.7 秒＋小噴，一般的彎<br>💨 <b>多噴</b>（2）：左右點甩 4 下、噴 4 下，直線用<br>🌀 <b>雙甩</b>（3）：甩兩下＋小噴，大彎、髮夾彎用<br>✂️ <b>斷位甩</b>（4）：甩一下馬上拉直＋小噴，S 彎用<br>🔥 <b>加速器</b>（5／空白鍵）：開加速器<br>✨ <b>加速器最佳甩</b>（6）：開著加速器用最佳角度甩 0.9 秒，氣集得最快</p><p>招式還沒做完再按，會接著做下一招。撞到牆會順著牆滑；開反了或卡住，會自動放回賽道。🎓 校園（路窄、直角彎）和 ❄️ 雪道比較難。小孩模式的最快紀錄另外記，不會跟一般玩法比。</p><button class="go" data-a="menu">知道了</button>`;pan.hidden=false;}
   function garage(){K.ph='menu';const B1=(k,v,lab,sub)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}${sub?`<small>${sub}</small>`:''}</button>`;
     pan.innerHTML=`<h3>🎨 改裝</h3><div class="lb">車型（差別很小，選喜歡的）</div><div class="gar">${KTYPE.map((k,i)=>B1('ktype',i,k.e+' '+k.n,k.d)).join('')}</div>
       <div class="lb">車身顏色</div><div class="cols">${KCOL.map((c,i)=>`<button data-col="${i}" class="${SAVE.col===i?'on':''}" style="background:${c}"></button>`).join('')}</div>
@@ -23209,7 +23213,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(R.drift){const D=R.drift,ds=`<div class="s">${Math.round(D.score)} 分</div><div class="p">${D.pot>0?'這一甩 +'+Math.round(D.pot)+(D.mult>1?' ×'+D.mult.toFixed(2):''):D.mult>1?'連噴加倍 ×'+D.mult.toFixed(2):'&nbsp;'}</div><div class="t">剩 ${Math.ceil(D.T)} 秒</div>`;if(hudC.ds!==ds){hudC.ds=ds;$('ktScore').innerHTML=ds;}}
     if(IT&&IT.flash>0){$('ktFlash').style.opacity=(IT.flash*0.9).toFixed(2);hudC.fl=1;}else if(hudC.fl){hudC.fl=0;$('ktFlash').style.opacity=0;}
     {const bd=Math.abs(me.beta)/D2R,op=!!(me.drift&&bd>=PH.optA&&bd<=PH.optB);if(hudC.op!==op){hudC.op=op;$('ktGauge').classList.toggle('opt',op);}}   /* 甩尾角度在最佳範圍：集氣條發亮 */
-    if(SAVE.kid){const KD=K.kd,el=$('ktKidL');let tx='';if(KD&&KD.run){const T=KIDT[KD.run.k];tx=T.e+' '+T.n+(KD.run.dir>0?' ▶':' ◀')+(KD.next?'　下一招 '+KIDT[KD.next].e:'');}else if(KD&&KD.pend)tx=KIDT[KD.pend.q].e+' 往哪邊甩？按 ◀ 或 ▶';
+    if(SAVE.kid){const KD=K.kd,el=$('ktKidL');let tx='';if(KD&&KD.run){const T=KIDT[KD.run.k];tx=T.e+' '+T.n+(KD.run.dir>0?' ▶':' ◀')+(KD.next?'　下一招 '+KIDT[KD.next].e:'');}else if(KD&&KD.pend)tx=KIDT[KD.pend.q].e+' '+KIDT[KD.pend.q].n;
       if(hudC.kl!==tx){hudC.kl=tx;el.textContent=tx;el.hidden=!tx;}const nb=$('ktKid').querySelectorAll('[data-k=nitro],[data-k=opt]'),no=me.n<=0&&me.boostT<=0;if(hudC.kn!==no){hudC.kn=no;nb.forEach(b=>b.classList.toggle('no',no));}}
     // 小噴提示圈
     const rg=$('ktRing');let rc='';if(SAVE.ring&&me.relT>=0&&me.relOk&&!me.relUsed){rc='on';if(me.perfT>=0&&me.relT>=me.perfT&&me.relT<=me.perfT+PH.perfW)rc='on hot';else if(me.relT>=PH.winA)rc='on go';}if(hudC.rg!==rc){hudC.rg=rc;rg.className='kui '+rc;}
@@ -23247,42 +23251,41 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(down&&c==='KeyP'){pauseMenu();return true;}
     if(e.ctrlKey)return false;return K.ph==='race';};
   // ================= 👶 小孩模式：自己開車（◀ ▶ 轉彎、油門自動），右邊按鈕＝「固定角度、固定時間」的甩尾招式 =================
-  //   招式＝一串步驟 [方向(1＝你按的方向、-1＝反方向), 甩尾角度(度), 甩多久(秒), 收尾]；收尾 rel＝放開＋完美小噴、cut＝反打放開（斷位）＋完美小噴、go＝不噴馬上接下一步
+  //   招式＝一串步驟 [車身甩哪邊(1＝你按的方向、-1＝反方向), 車身角度(度), 甩多久(秒), 收尾]；收尾 rel＝放開＋完美小噴、cut＝斷位（車身一下子拉直）＋完美小噴、go＝不噴馬上接下一步
+  //   招式只管「甩的樣子、時間、小噴」；車往哪裡開完全照小孩的 ◀ ▶（甩尾時轉得比平常急，不按就直直滑）
   const KIDT={single:{e:'⚡',n:'單噴',s:[[1,34,0.7,'rel']]},
-    chain:{e:'💨',n:'多噴',s:[[1,18,0.38,'rel'],[-1,18,0.38,'rel'],[1,15,0.28,'rel'],[-1,15,0.28,'rel']]},   /* 左右對稱，才不會偏到牆邊 */
+    chain:{e:'💨',n:'多噴',s:[[1,18,0.38,'rel'],[-1,18,0.38,'rel'],[1,15,0.28,'rel'],[-1,15,0.28,'rel']]},
     double:{e:'🌀',n:'雙甩',s:[[1,32,0.45,'go'],[1,36,0.5,'rel']]},
     cut:{e:'✂️',n:'斷位甩',s:[[1,38,0.55,'cut']]},
     nitro:{e:'🔥',n:'加速器'},
     opt:{e:'✨',n:'加速器最佳甩',s:[[1,36,0.9,'rel']],boost:true}};
   function kidSteer(){let s=(IN.R||IN.tR?1:0)-(IN.L||IN.tL?1:0),an=false;if(IN.jOn&&SAVE.ctl==='joy'){s=Math.abs(IN.jx)<0.12?0:IN.jx;an=true;}return [s,an];}
-  function kidCtl(c,dt){const KD=K.kd||(K.kd={run:null,pend:null,next:null,lastS:0,lastT:-9});c.kidMode=true;c.ai=null;const I=c.inp;
+  function kidSide(c){const TS=R.TS,S=TS.S,N=TS.N;let tot=0;for(let d=6;d<40;d+=TS.ds)tot+=S[(c.idx+Math.round(d/TS.ds))%N].k*TS.ds;return Math.abs(tot)>0.15?Math.sign(-tot):0;}   /* 前面的彎往哪邊（只用來決定車身甩哪一邊） */
+  function kidCtl(c,dt){const KD=K.kd||(K.kd={run:null,pend:null,next:null,lastS:0,lastT:-9,alt:1});c.kidMode=true;c.ai=null;const I=c.inp;
     const [s,an]=kidSteer();if(s!==0){KD.lastS=Math.sign(s);KD.lastT=c.t;}
-    I.brk=IN.dn||IN.tB;I.thr=!I.brk;I.tap=false;let mine=false;   /* 油門自動；鍵盤 ↓ 還是可以煞車 */
+    I.brk=IN.dn||IN.tB;I.thr=!I.brk;I.tap=false;c.kidDir=0;c.steerIn=s;c.analog=an;I.drift=false;   /* 油門自動；方向一律是小孩自己的 */
     if(IN.kidQ){const q=IN.kidQ;IN.kidQ=null;
       if(q==='nitro'){if(c.n>0)I.nitro=true;else feed('還沒有加速器：先甩尾集氣','r');}
       else if(KIDT[q]){if(KIDT[q].boost&&c.boostT<=0&&c.n<=0)feed('還沒有加速器：先用單噴、雙甩集氣','r');else if(KD.run)KD.next=q;else KD.pend={q,t:0};}}
-    // 選方向：按招式時按著的方向；剛剛（0.6 秒內）按過的方向；都沒有就等你按 ◀ ▶（0.8 秒）
-    if(KD.pend&&!KD.run){const P=KD.pend;P.t+=dt;const d=s!==0?Math.sign(s):c.t-KD.lastT<0.6?KD.lastS:0;
-      if(d){if(KIDT[P.q].boost&&c.boostT<=0)I.nitro=true;KD.run={k:P.q,i:0,ph:'start',t:0,dir:d,go:false};KD.pend=null;}
-      else if(P.t>0.8){if(P.q==='chain'){KD.run={k:'chain',i:0,ph:'start',t:0,dir:1,go:false};}else feed('按招式的時候要按著 ◀ 或 ▶（往哪邊甩）','y');KD.pend=null;}}
-    const Rn=KD.run;c.kidYaw=0;
+    // 車身甩哪邊：按著的方向；剛剛（0.6 秒內）按過的方向；都沒有（等 0.25 秒）就看前面的彎往哪邊
+    if(KD.pend&&!KD.run){const P=KD.pend;P.t+=dt;let d=s!==0?Math.sign(s):c.t-KD.lastT<0.6?KD.lastS:0;
+      if(!d&&P.t>0.25){d=kidSide(c);if(!d){d=KD.alt;KD.alt=-KD.alt;}}
+      if(d){if(KIDT[P.q].boost&&c.boostT<=0)I.nitro=true;KD.run={k:P.q,i:0,ph:'start',t:0,dir:d,go:false};KD.pend=null;}}
+    const Rn=KD.run;
     if(Rn){const T=KIDT[Rn.k],st=T.s[Math.min(Rn.i,T.s.length-1)],dir=Rn.dir*st[0];Rn.t+=dt;
-      if(Rn.ph==='start'){   /* 等上一個小噴噴完、車頭回正（不會打滑）才甩 */
-        const miniWait=!Rn.go&&c.relT>=0&&c.relOk&&!c.relUsed,ok=c.sp>=PH.dMin*c.cm&&!c.drift&&!miniWait&&(Rn.go||Math.abs(c.beta)<7*D2R||c.t-c.lastMini>PH.chainWin);
-        if(Rn.on&&c.drift){Rn.ph='drift';Rn.t=0;Rn.on=false;}
-        else if(ok||Rn.on){c.steerIn=dir;c.analog=false;mine=true;I.drift=c.steer*dir>0.3;   /* 方向盤轉到招式的方向才開始甩 */if(Rn.go)c.noSlip=true;Rn.on=true;if(Rn.t>2.5)KD.run=null;}
+      if(Rn.ph==='start'){   /* 等上一個小噴噴完、車身回正（不會打滑）才甩 */
+        const miniWait=!Rn.go&&c.relT>=0&&c.relOk&&!c.relUsed,ok=c.sp>=PH.dMin*c.cm&&!miniWait&&(Rn.go||Math.abs(c.beta)<7*D2R||c.t-c.lastMini>PH.chainWin);
+        if(c.drift&&Rn.on){Rn.ph='drift';Rn.t=0;Rn.on=false;}
+        else if(ok&&!c.drift){I.drift=true;c.kidDir=dir;c.kidB=st[1];if(Rn.go)c.noSlip=true;Rn.on=true;}
         else if(Rn.t>2){if(c.sp<PH.dMin*c.cm)feed('太慢了，甩不起來：先加速','y');KD.run=null;}}
       if(KD.run&&Rn.ph==='drift'){if(!c.drift){KD.run=null;}   /* 撞牆、被打中：招式中斷 */
-        else{const b=Math.abs(c.beta)/D2R,tg=st[1],ff=tg>=25?(tg-25)/20:(tg-25)/16;I.drift=true;c.steerIn=dir*cl(ff+(tg-b)*0.06,-1,1);c.analog=false;mine=true;c.kidYaw=s;   /* 固定角度；小孩的 ◀ ▶ 微調路線 */
-          if(Rn.t>=st[2]){if(st[3]==='cut'){Rn.ph='cut';Rn.t=0;}else{Rn.ph='rel';Rn.t=0;}}}}
-      if(KD.run&&Rn.ph==='cut'){if(!c.drift)KD.run=null;else{I.drift=true;c.steerIn=-dir;c.analog=false;mine=true;if(c.steer*dir<-0.55||Rn.t>0.3){Rn.ph='rel';Rn.t=0;}}}   /* 反打一下再放開＝斷位 */
-      if(KD.run&&Rn.ph==='rel'){I.drift=false;if(c.drift){c.kidNoMini=st[3]==='go';c.kidQuiet=st[3]!=='cut';}   /* 只在放開的那一格設定 */if(st[3]!=='cut'){c.steerIn=0;c.analog=false;}else c.steerIn=-dir;mine=true;
-        if(c.drift){/* 這一格放開 */}else{Rn.i++;if(Rn.i>=T.s.length){Rn.ph='end';Rn.t=0;}else{Rn.ph='start';Rn.t=0;Rn.go=st[3]==='go';}}}
+        else{I.drift=true;c.kidB=st[1];if(Rn.t>=st[2]){Rn.ph='rel';Rn.t=0;}}}
+      if(KD.run&&Rn.ph==='rel'){I.drift=false;if(c.drift){c.kidNoMini=st[3]==='go';c.kidQuiet=st[3]!=='cut';c.kidCutF=st[3]==='cut';}   /* 只在放開的那一格設定 */
+        else{Rn.i++;if(Rn.i>=T.s.length){Rn.ph='end';Rn.t=0;}else{Rn.ph='start';Rn.t=0;Rn.go=st[3]==='go';}}}
       if(KD.run&&Rn.ph==='end'&&(c.relUsed||c.relT<0||Rn.t>0.7))KD.run=null;
       if(!KD.run&&KD.next){KD.pend={q:KD.next,t:0};KD.next=null;}}
-    if(!mine){c.steerIn=s;c.analog=an;I.drift=false;}   /* 招式沒在甩的時候：方向完全自己控制 */
     if(IN.tapQ)IN.tapQ=false;if(IN.nitroQ){IN.nitroQ=false;I.nitro=true;}if(IN.itemQ){IN.itemQ=false;if(R.items)useItem(c);}if(K.ph!=='race'){I.thr=false;I.drift=false;}}
-  function playerCtl(c,dt){if(K.autoMe){c.kidMode=false;aiCtl(c,dt);return;}if(SAVE.kid){kidCtl(c,dt);return;}c.kidMode=false;const I=c.inp;
+  function playerCtl(c,dt){c.hum=false;if(K.autoMe){c.kidMode=false;aiCtl(c,dt);return;}if(SAVE.kid){kidCtl(c,dt);return;}c.kidMode=false;c.hum=true;const I=c.inp;
     let s=(IN.R||IN.tR?1:0)-(IN.L||IN.tL?1:0);c.analog=false;if(IN.jOn&&SAVE.ctl==='joy'){s=Math.abs(IN.jx)<0.12?0:IN.jx;c.analog=true;}c.steerIn=s;
     I.brk=IN.dn||IN.tB;const auto=touchOn()||SAVE.autoT;I.thr=auto?!I.brk:IN.up;I.drift=IN.sh||IN.tD;
     if(IN.tapQ){IN.tapQ=false;I.tap=true;}if(IN.nitroQ){IN.nitroQ=false;I.nitro=true;}if(IN.itemQ){IN.itemQ=false;if(R.items)useItem(c);}if(K.ph!=='race'){I.thr=false;I.drift=false;}}
