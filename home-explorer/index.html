@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-09.38"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-09.41"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -964,7 +964,7 @@
   <div class="grid" id="charO"></div>
   <label><span>髮色</span></label>
   <div class="grid" id="charH"></div>
-  <div class="grid"><button id="skMenu">穿上直排輪</button><button id="skModBtn">直排輪改裝</button><button id="wkMenu">🏁 開卡丁車</button><button id="dkMenu">變身：死亡騎士</button></div>
+  <div class="grid"><button id="skMenu">穿上直排輪</button><button id="skModBtn">直排輪改裝</button><button id="wkMenu">🏁 開卡丁車</button><button id="wkPickBtn">🎨 換卡丁車</button><button id="wkMenu">🏁 開卡丁車</button><button id="dkMenu">變身：死亡騎士</button></div>
   <h3 style="margin-top:14px">小遊戲</h3>
   <button id="gStart">🧟 殭屍來襲！開始</button>
   <button id="gFree">💥 自由破壞模式（沒有殭屍）</button>
@@ -23615,18 +23615,20 @@ var KT=(()=>{const K={on:false,ph:'off'};
     CAM.init=false;CAM.yInit=false;CAM.kb=0;WK.fov0=camera.fov;
     if(RIDE.btns)RIDE.btns.hidden=true;wkUI(true);wkEngStart();
     const b=document.getElementById('wkMenu');if(b)b.textContent='🏁 下車（卡丁車）';
-    toast(touchOn()?'🏁 開卡丁車：搖桿往前加速、往後煞車；右邊「甩尾」按住轉彎，放開按「小噴」；集滿用「加速器」。按「下車」離開':'🏁 開卡丁車：W／↑ 油門（放開再按＝小噴）、S 煞車、A D 轉彎、Shift 甩尾、Ctrl／空白鍵 加速器；F 下車');}
+    if(SAVE.kid)toast(touchOn()?'🏁 開卡丁車（👶 小孩模式）：搖桿自己開，右邊按鈕是甩尾招式；右上可以關掉小孩模式、🎨 換車':'🏁 開卡丁車（👶 小孩模式）：方向鍵自己開，數字鍵 1～6 甩尾招式、7 加速器；F 下車');else toast(touchOn()?'🏁 開卡丁車：搖桿往前加速、往後煞車；右下「甩尾」按住轉彎，放開按「小噴」；集滿用「加速器」；右上 🎨 換車':'🏁 開卡丁車：W／↑ 油門（放開再按＝小噴）、S 煞車、A D 轉彎、Shift 甩尾、Ctrl／空白鍵 加速器；F 下車');}
   function wkEnd(){if(!WK.on)return;WK.on=false;const W=WK.W;if(W&&W.S3.parent)W.S3.parent.remove(W.S3);wkUI(false);wkEngStop();
     if(WK.fov0){camera.fov=WK.fov0;camera.updateProjectionMatrix();}WK.last=WK.score;if(WK.score>WK.best){WK.best=WK.score;try{localStorage.setItem('home-wk-best',String(WK.best));}catch(_){}}
     WK.c=null;WK.v=null;WK.wr=null;const b=document.getElementById('wkMenu');if(b)b.textContent='🏁 開卡丁車';}
   const wkStopMsg=()=>`🏁 下車了${WK.last?`（這趟 ⭐ ${WK.last} 分，最高 ${WK.best} 分）`:''}`;
   // ---- 每一格（RIDE.step 呼叫）：讀操作 → 物理（固定每秒 120 次）→ 畫面 ----
   function wkStep(R,dt,f,s,run){const c=WK.c;if(!c||!WK.v)return;dt=Math.min(dt,0.1);const I=c.inp,dr=typeof DRONE!=='undefined'&&DRONE.on;
-    let st=0,thr=false,brk=false,drift=false;
-    if(!dr){st=Math.abs(s)<0.08?0:cl(s,-1,1);thr=f>0.15;brk=f<-0.3;drift=!!(keys.ShiftLeft||keys.ShiftRight||WK.bD);
-      const up=f>0.5;if(up&&!WK.prevUp)WK.qTap=true;WK.prevUp=up;   /* 放開油門再按一次＝小噴（跟賽道一樣） */
-      const nk=!!(keys.ControlLeft||keys.ControlRight||keys.Space||(typeof jumpHeld!=='undefined'&&jumpHeld));if(nk&&!WK.prevN)WK.qN=true;WK.prevN=nk;}
+    let st=0,thr=false,brk=false,drift=false;const kid=!!SAVE.kid;c.kidMode=kid;c.hum=!kid;
+    if(!dr&&!WK.pickOn){st=Math.abs(s)<0.08?0:cl(s,-1,1);thr=f>0.15;brk=f<-0.3;drift=!kid&&!!(keys.ShiftLeft||keys.ShiftRight||WK.bD);
+      const up=f>0.5;if(up&&!WK.prevUp&&!kid)WK.qTap=true;WK.prevUp=up;   /* 放開油門再按一次＝小噴（跟賽道一樣） */
+      const nk=!!(keys.ControlLeft||keys.ControlRight||keys.Space||(typeof jumpHeld!=='undefined'&&jumpHeld));if(nk&&!WK.prevN){if(kid)WK.kq='nitro';else WK.qN=true;}WK.prevN=nk;}
+    if(WK.pickOn){WK.qTap=false;WK.qN=false;WK.kq=null;}
     c.steerIn=st;c.analog=Math.abs(st)>0&&Math.abs(st)<0.98;I.thr=thr&&!brk;I.brk=brk;I.drift=drift;if(WK.qTap){WK.qTap=false;I.tap=true;}if(WK.qN){WK.qN=false;I.nitro=true;}
+    if(kid)wkKid(c,dt,st);else{c.kidDir=0;WK.kd=null;}   /* 小孩模式：方向自己開，右邊按鈕是固定的甩尾招式（跟賽道的小孩模式一樣） */
     WK.acc+=dt;let n=0;while(WK.acc>=DT&&n<14){c.px=c.x;c.pz=c.z;c.ph=c.h;c.pb=c.beta;c.py=c.y;
       {const tg=c.steerIn;c.steer+=cl(tg-c.steer,-7*DT,7*DT);if(c.analog)c.steer=tg;}
       phys(c,DT,null,WK.race);WK.acc-=DT;n++;}if(n>=14)WK.acc=0;
@@ -23640,8 +23642,28 @@ var KT=(()=>{const K={on:false,ph:'off'};
     player.pos.set(x,z);player.y=y;player.vy=0;player.ground=!c.air;player.vel.set(Math.sin(c.psi)*c.sp,Math.cos(c.psi)*c.sp);player.yaw=R.h;
     R.score=WK.score;wkEngStep(c);
     WK.hudT-=dt;if(WK.hudT<=0&&R.hud){WK.hudT=0.1;const g=Math.floor(c.g);const ph=touchOn()&&innerWidth<600;R.hud.textContent=`🏁 ${Math.round(Math.abs(c.sp)*3.6)} km/h　🔥${'●'.repeat(c.n)}${'○'.repeat(Math.max(0,PH.slots-c.n))}　集氣 ${g}%　⭐ ${WK.score}${ph?'':c.drift?'　💨 甩尾中':c.boostT>0?'　🔥 加速中':''}`;   /* 手機直拿：一行放得下 */
-      if(WK.btns){const nb=WK.btns.querySelector('[data-k="n"] b');if(nb)nb.textContent=String(c.n);WK.btns.querySelector('[data-k="n"]').classList.toggle('ok',c.n>0||c.boostT>0);}}
+      if(WK.btns){const nb=WK.btns.querySelector('[data-k="n"] b');if(nb)nb.textContent=String(c.n);WK.btns.querySelector('[data-k="n"]').classList.toggle('ok',c.n>0||c.boostT>0);if(SAVE.kid){const no=c.n<=0&&c.boostT<=0;for(const q of ['nitro','opt'])WK.btns.querySelector(`.kd [data-q="${q}"]`).classList.toggle('no',no);}}}
     if(WK.feedT>0){WK.feedT-=dt;if(WK.feedT<=0&&WK.feed)WK.feed.style.opacity=0;}}
+  // ---- 小孩模式（2026-12-09.39 使用者：「要增加小孩模式的按鈕」）：照賽道的小孩模式（kidCtl），只是大世界沒有賽道 → 甩哪邊＝按著的方向／剛按過的方向／左右輪流 ----
+  function wkKid(c,dt,s){const KD=WK.kd||(WK.kd={run:null,pend:null,next:null,lastS:0,lastT:-9,alt:1});const I=c.inp;
+    if(s!==0){KD.lastS=Math.sign(s);KD.lastT=c.t;}I.tap=false;c.kidDir=0;I.drift=false;
+    if(WK.kq){const q=WK.kq;WK.kq=null;
+      if(q==='nitro'){if(c.n>0)I.nitro=true;else wkFeed('還沒有加速器：先甩尾集氣');}
+      else if(KIDT[q]){if(KIDT[q].boost&&c.boostT<=0&&c.n<=0)wkFeed('還沒有加速器：先用小甩、重甩集氣');else if(KD.run)KD.next=q;else KD.pend={q,t:0};}}
+    if(KD.pend&&!KD.run){const P=KD.pend;P.t+=dt;let d=s!==0?Math.sign(s):c.t-KD.lastT<0.6?KD.lastS:0;
+      if(!d&&P.t>0.25){d=KD.alt;KD.alt=-KD.alt;}
+      if(d){if(KIDT[P.q].boost&&c.boostT<=0)I.nitro=true;KD.run={k:P.q,i:0,ph:'start',t:0,dir:d,go:false};KD.pend=null;wkFeed(KIDT[P.q].e+' '+KIDT[P.q].n+(d>0?' ▶':' ◀'));}}
+    const Rn=KD.run;
+    if(Rn){const T=KIDT[Rn.k],st=T.s[Math.min(Rn.i,T.s.length-1)],dir=Rn.dir*st[0];Rn.t+=dt;
+      if(Rn.ph==='start'){const miniWait=!Rn.go&&c.relT>=0&&c.relOk&&!c.relUsed,ok=c.sp>=PH.dMin*c.cm&&!miniWait&&(Rn.go||Math.abs(c.beta)<7*D2R||c.t-c.lastMini>PH.chainWin);
+        if(c.drift&&Rn.on){Rn.ph='drift';Rn.t=0;Rn.on=false;}
+        else if(ok&&!c.drift){I.drift=true;c.kidDir=dir;c.kidB=st[1];c.kidW=T.w||1;if(Rn.go)c.noSlip=true;Rn.on=true;}
+        else if(Rn.t>2){if(c.sp<PH.dMin*c.cm)wkFeed('太慢了，甩不起來：先加速');KD.run=null;}}
+      if(KD.run&&Rn.ph==='drift'){if(!c.drift)KD.run=null;else{I.drift=true;c.kidB=st[1];c.kidW=T.w||1;if(Rn.t>=st[2]){Rn.ph='rel';Rn.t=0;}}}
+      if(KD.run&&Rn.ph==='rel'){I.drift=false;if(c.drift){c.kidNoMini=st[3]==='go';c.kidQuiet=st[3]!=='cut';c.kidCutF=st[3]==='cut';}
+        else{Rn.i++;if(Rn.i>=T.s.length){Rn.ph='end';Rn.t=0;}else{Rn.ph='start';Rn.t=0;Rn.go=st[3]==='go';}}}
+      if(KD.run&&Rn.ph==='end'&&(c.relUsed||c.relT<0||Rn.t>0.7))KD.run=null;
+      if(!KD.run&&KD.next){KD.pend={q:KD.next,t:0};KD.next=null;}}}
   // ---- 鏡頭：跟賽道一樣（跟行進方向、不跟車頭甩；近追車／遠追車／防暈模式照卡丁車設定）；第一人稱＝駕駛座 ----
   function wkCam(R,dt){const c=WK.c;if(!c)return;if(WK.drv)avatar.root.visible=false;   /* 坐可愛人物：自己的大世界人物藏起來（鏡頭在人物更新之後才跑） */
     if(view==='first'&&WK.drv){const fx=-Math.sin(R.h),fz=-Math.cos(R.h);camera.position.set(R.x+fx*0.32,R.y+1.45,R.z+fz*0.32);camera.rotation.set(player.pitch*0.5-0.16+R.pitch,R.h,0,'YXZ');return;}   /* 坐可愛人物：鏡頭放在頭的前上方（不然在頭裡面，畫面一片黑；車頭有大動物頭的也看得到前面） */
@@ -23669,15 +23691,72 @@ var KT=(()=>{const K={on:false,ph:'off'};
     else if(k==='wall'){snd('RC-S05',{vol:cl(a.v/30,0.15,0.8)},'thud');}
     else if(k==='gLost')wkFeed(`💥 甩尾中撞到，這一甩的氣少一半`);
     else if(k==='wallboost')wkFeed('⚡ 撞牆小噴');}
-  // ---- 手機按鈕（右下，跟大世界開車的按鈕同一個位置）＋提示字（上面，不擋畫面中間） ----
-  function wkUI(on){
-    if(on&&!WK.btns){const css=document.createElement('style');css.textContent='#wkBtns{position:fixed;right:24px;bottom:236px;display:flex;flex-direction:column;gap:10px;z-index:11}#wkBtns[hidden]{display:none!important}#wkBtns button{width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,26,34,.72);color:#fff;font:800 15px/1.1 '+FONT+';display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}#wkBtns button small{font-size:10px;opacity:.75;font-weight:700}#wkBtns button.on{background:rgba(255,140,30,.9)}#wkBtns button[data-k="n"]{opacity:.55}#wkBtns button[data-k="n"].ok{opacity:1;background:rgba(220,60,30,.85)}#wkFeed{position:fixed;left:50%;top:calc(48px + var(--sat,0px));transform:translateX(-50%);z-index:12;color:#fff;font:900 18px/1.2 '+FONT+';text-shadow:0 2px 4px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}';document.head.appendChild(css);
-      const d=document.createElement('div');d.id='wkBtns';d.innerHTML='<button data-k="d">💨<span>甩尾</span><small>Shift</small></button><button data-k="t">⚡<span>小噴</span><small>再按↑</small></button><button data-k="n">🔥<b>0</b><small>Ctrl</small></button>';document.body.appendChild(d);
-      for(const ev of ['touchstart','pointerdown','mousedown'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
-      const bd=d.querySelector('[data-k="d"]');bd.addEventListener('pointerdown',e=>{e.preventDefault();WK.bD=true;bd.classList.add('on');});for(const ev of ['pointerup','pointercancel','pointerleave'])bd.addEventListener(ev,()=>{WK.bD=false;bd.classList.remove('on');});
-      d.querySelector('[data-k="t"]').addEventListener('pointerdown',e=>{e.preventDefault();WK.qTap=true;});d.querySelector('[data-k="n"]').addEventListener('pointerdown',e=>{e.preventDefault();WK.qN=true;});
-      WK.btns=d;const f=document.createElement('div');f.id='wkFeed';document.body.appendChild(f);WK.feed=f;}
-    if(WK.btns){WK.btns.hidden=!on;WK.bD=false;WK.btns.querySelector('[data-k="d"]').classList.remove('on');}if(WK.feed){WK.feed.style.opacity=0;WK.feedT=0;}}
+  // ---- 手機按鈕＋上面的「小孩模式／換卡丁車」＋提示字（2026-12-09.39 使用者：「手機橫向都看不到甩尾、還有跑步切換按鈕」「要增加小孩模式的按鈕」「卡丁車更換的地方獨立出來」）----
+  //   右下角一團（橫拿、直拿都放得下）：一般＝💨甩尾（最大顆、在最右下）、⚡小噴（左邊）、🔥加速器（上面）；小孩模式＝跟賽道一樣的招式按鈕。
+  //   開卡丁車時「跳」「走路／跑步」鈕藏起來（卡丁車用不到）。右上兩顆小鈕：👶 小孩模式開關、🎨 換卡丁車（打開換車面板）。
+  const KIDK=['light','single','chain','double','cut','opt','nitro'];
+  function wkCss(){if(document.getElementById('wkCss'))return;const F=FONT,css=document.createElement('style');css.id='wkCss';css.textContent=
+    'body.wkon #jumpBtn,body.wkon #runBtn{visibility:hidden!important}'+
+    '#wkBtns{position:fixed;right:calc(18px + var(--sar,0px));bottom:calc(18px + var(--sab,0px));z-index:11;user-select:none;-webkit-user-select:none}body:not(.touch) #wkBtns{bottom:232px;right:24px}@media (orientation:portrait){body.touch #wkBtns{bottom:calc(100px + var(--sab,0px))}}'+
+    '#wkBtns[hidden],#wkBtns>div[hidden]{display:none!important}#wkBtns button{border:2px solid rgba(255,255,255,.85);color:#fff;font:800 15px/1.1 '+F+';display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;padding:0;text-shadow:0 1px 2px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}#wkBtns small{font-size:10px;opacity:.75;font-weight:700}body.touch #wkBtns small{display:none}'+
+    '#wkBtns .nm{display:grid;grid-template-columns:68px 88px;grid-template-rows:68px 88px;gap:10px;grid-template-areas:". n" "t d"}#wkBtns .nm button{border-radius:50%;background:rgba(20,26,34,.72);width:68px;height:68px;place-self:center}'+
+    '#wkBtns .nm [data-k=d]{grid-area:d;width:88px;height:88px;font-size:17px;background:rgba(40,120,220,.7)}#wkBtns .nm [data-k=t]{grid-area:t}#wkBtns .nm [data-k=n]{grid-area:n;opacity:.55}#wkBtns .nm [data-k=n].ok{opacity:1;background:rgba(220,60,30,.85)}#wkBtns .nm button.on{background:rgba(255,140,30,.92)!important}'+
+    '#wkBtns .kd{display:grid;grid-template-columns:repeat(2,76px);gap:7px}#wkBtns .kd button{height:50px;border-radius:15px;border:3px solid rgba(255,255,255,.5);font-size:12.5px;line-height:1.15}#wkBtns .kd button b{display:block;font-size:21px}#wkBtns .kd [data-k=nitro]{grid-column:span 2}'+
+    '#wkBtns .kd [data-k=light]{background:rgba(60,170,100,.78)}#wkBtns .kd [data-k=single]{background:rgba(225,70,60,.8)}#wkBtns .kd [data-k=chain]{background:rgba(40,180,200,.75)}#wkBtns .kd [data-k=double]{background:rgba(140,90,230,.75)}#wkBtns .kd [data-k=cut]{background:rgba(230,90,150,.75)}#wkBtns .kd [data-k=opt]{background:rgba(230,180,20,.85);color:#2a1a00;text-shadow:none}#wkBtns .kd [data-k=nitro]{background:rgba(240,120,20,.8)}#wkBtns .kd button.on{border-color:#ffe066;box-shadow:0 0 12px #ffd23f}#wkBtns .kd button.no{opacity:.42}'+
+    '@media (orientation:landscape) and (max-height:420px){#wkBtns .kd{grid-template-columns:repeat(2,72px);gap:6px}#wkBtns .kd button{height:46px;font-size:11.5px}#wkBtns .kd button b{font-size:19px}}'+
+    '#wkTop{position:fixed;right:calc(12px + var(--sar,0px));top:calc(66px + var(--sat,0px));z-index:12;display:flex;gap:6px}#wkTop[hidden]{display:none!important}#wkTop button{border:2px solid rgba(255,255,255,.7);background:rgba(20,26,34,.78);color:#fff;border-radius:18px;padding:6px 11px;font:800 13px/1.1 '+F+';white-space:nowrap;-webkit-tap-highlight-color:transparent}#wkTop button.on{background:rgba(60,170,100,.92);border-color:#c8f7d6}'+
+    '@media (orientation:landscape) and (max-height:520px){body.touch #wkTop{top:calc(66px + var(--sat,0px));flex-direction:column;align-items:flex-end;gap:5px}body.touch #wkTop button{padding:5px 10px}body.touch #wkTop .x{display:none}}@media (orientation:portrait){body.touch #wkTop{top:calc(134px + var(--sat,0px))}}'+
+    '#wkFeed{position:fixed;left:50%;top:calc(48px + var(--sat,0px));transform:translateX(-50%);z-index:12;color:#fff;font:900 18px/1.2 '+F+';text-shadow:0 2px 4px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}body.touch #wkFeed{top:calc(104px + var(--sat,0px))}@media (orientation:portrait){body.touch #wkFeed{top:calc(178px + var(--sat,0px))}}'+
+    '#wkPick{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:21;padding:12px 14px;width:min(600px,94vw);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;color:var(--ink,#fff)}#wkPick[hidden]{display:none!important}#wkPick h3{margin:0;font-size:17px;text-align:center}'+
+    '#wkPick .lb{font-size:12.5px;font-weight:800;opacity:.85;margin-top:2px}#wkPick .gd{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}#wkPick .tg{display:grid;grid-template-columns:1fr 1fr;gap:6px}'+
+    '#wkPick .gd button,#wkPick .tg button{padding:7px 7px;border-radius:10px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:inherit;font:800 13px/1.25 '+F+';text-align:left}#wkPick .tg button{text-align:center;font-size:14px}#wkPick small{display:block;font-size:10.5px;opacity:.72;font-weight:600}#wkPick button.on{border-color:#ffcf2f;background:rgba(255,207,47,.24)}#wkPick .tg button.on{border-color:#7fe3a0;background:rgba(60,170,100,.32)}'+
+    '#wkPick .cols{display:flex;flex-wrap:wrap;gap:7px}#wkPick .cols button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);padding:0}#wkPick .cols button.on{border-color:#fff;box-shadow:0 0 0 3px #ffcf2f}#wkPick .note{font-size:11px;opacity:.7;margin:0}'+
+    '#wkPick .ft{position:sticky;bottom:-12px;display:flex;gap:8px;padding:6px 0 0;background:inherit}#wkPick .ft button{flex:1;padding:11px;border-radius:10px;border:0;font:800 15px/1.1 '+F+';color:#fff;background:linear-gradient(90deg,#e94f8a,#ff9a3a)}#wkPick .ft .go{background:linear-gradient(90deg,#2fa35a,#3cb6d8)}'+
+    '@media (orientation:landscape) and (max-height:520px){#wkPick{padding:8px 12px;gap:6px}#wkPick .gd{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px}#wkPick .gd button{padding:5px 6px;font-size:12px}#wkPick .gd small{display:none}}';
+    document.head.appendChild(css);}
+  const stopEv=el=>{for(const ev of ['touchstart','pointerdown','mousedown','click','wheel'])el.addEventListener(ev,e=>e.stopPropagation(),{passive:true});};
+  function wkUI(on){wkCss();
+    if(on&&!WK.btns){
+      const d=document.createElement('div');d.id='wkBtns';
+      d.innerHTML='<div class="nm"><button data-k="n">🔥<b>0</b><small>Ctrl</small></button><button data-k="t">⚡<span>小噴</span><small>再按↑</small></button><button data-k="d">💨<span>甩尾</span><small>Shift</small></button></div>'+
+        '<div class="kd" hidden>'+KIDK.map((k,i)=>`<button data-q="${k}"><b>${KIDT[k].e}</b>${k==='opt'?'最佳甩':KIDT[k].n}</button>`).join('')+'</div>';
+      d.querySelectorAll('.kd button').forEach(b=>b.dataset.k=b.dataset.q);document.body.appendChild(d);stopEv(d);
+      const bd=d.querySelector('.nm [data-k="d"]');bd.addEventListener('pointerdown',e=>{e.preventDefault();WK.bD=true;bd.classList.add('on');});for(const ev of ['pointerup','pointercancel','pointerleave'])bd.addEventListener(ev,()=>{WK.bD=false;bd.classList.remove('on');});
+      d.querySelector('.nm [data-k="t"]').addEventListener('pointerdown',e=>{e.preventDefault();WK.qTap=true;});d.querySelector('.nm [data-k="n"]').addEventListener('pointerdown',e=>{e.preventDefault();WK.qN=true;});
+      for(const b of d.querySelectorAll('.kd button'))b.addEventListener('pointerdown',e=>{e.preventDefault();WK.kq=b.dataset.q;b.classList.add('on');setTimeout(()=>b.classList.remove('on'),220);});
+      WK.btns=d;
+      const t=document.createElement('div');t.id='wkTop';t.innerHTML='<button data-a="kid"></button><button data-a="pick">🎨 換<span class="x">卡丁</span>車</button>';document.body.appendChild(t);stopEv(t);WK.top=t;
+      t.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='kid')wkSetKid(!SAVE.kid);else wkPick(true);});
+      const f=document.createElement('div');f.id='wkFeed';document.body.appendChild(f);WK.feed=f;}
+    document.body.classList.toggle('wkon',!!on);
+    if(WK.btns){WK.btns.hidden=!on;WK.bD=false;WK.btns.querySelector('.nm [data-k="d"]').classList.remove('on');WK.top.hidden=!on;wkKidUI();}
+    if(WK.feed){WK.feed.style.opacity=0;WK.feedT=0;}if(!on)wkPick(false);}
+  function wkKidUI(){if(!WK.btns)return;const k=!!SAVE.kid;WK.btns.querySelector('.nm').hidden=k;WK.btns.querySelector('.kd').hidden=!k;
+    const b=WK.top.querySelector('[data-a="kid"]');b.classList.toggle('on',k);b.innerHTML='👶 小孩<span class="x">模式</span>：'+(k?'開':'關');}
+  function wkSetKid(v){SAVE.kid=!!v;save();WK.kd=null;WK.kq=null;if(WK.c){WK.c.kidDir=0;WK.c.kidMode=SAVE.kid;WK.c.hum=!SAVE.kid;}wkKidUI();if(WK.pickOn)wkPickDraw();
+    if(WK.on)toast(SAVE.kid?(touchOn()?'👶 小孩模式：搖桿自己開，右邊按鈕是甩尾招式（甩哪邊照搖桿的方向）':'👶 小孩模式：自己開，數字鍵 1～6 是甩尾招式、7 或 Ctrl 加速器'):'小孩模式關掉了：💨 甩尾、⚡ 小噴自己來');}
+  // ---- 換卡丁車面板（選單「人物 → 🎨 換卡丁車」，開車中按右上「🎨 換車」）：外殼、坐誰、顏色、噴火、小孩模式；開車中換＝馬上換 ----
+  function wkPick(on){let P=document.getElementById('wkPick');if(!on){if(P)P.hidden=true;WK.pickOn=false;return;}wkCss();
+    if(!P){P=document.createElement('div');P.id='wkPick';P.className='panel';document.body.appendChild(P);stopEv(P);P.addEventListener('click',wkPickClick);}
+    WK.pickOn=true;wkPickDraw();P.hidden=false;P.scrollTop=0;}
+  function wkPickDraw(){const P=document.getElementById('wkPick');if(!P)return;const B=(k,v,lab,sub)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}${sub?`<small>${sub}</small>`:''}</button>`;
+    P.innerHTML=`<h3>🎨 換卡丁車</h3>
+      <div class="tg"><button data-kid="1" class="${SAVE.kid?'on':''}">👶 小孩模式：${SAVE.kid?'開':'關'}<small>自己開方向，右邊按鈕是甩尾招式</small></button><button data-wkc="1" class="${SAVE.wkChar!==false?'on':''}">🧸 ${SAVE.wkChar!==false?'坐可愛人物':'坐我自己'}<small>按一下切換・基本款都坐自己</small></button></div>
+      <div class="lb">外殼（點一下就換）</div><div class="gd">${SHELLS.map((s,i)=>B('shell',i,s.e+' '+s.n,s.d)).join('')}</div>
+      <div class="lb">車身顏色（基本款、經典賽車紅看得出來）</div><div class="cols">${KCOL.map((c,i)=>`<button data-col="${i}" class="${SAVE.col===i?'on':''}" style="background:${c}" aria-label="顏色 ${i+1}"></button>`).join('')}</div>
+      <div class="lb">加速器噴火</div><div class="gd" style="grid-template-columns:repeat(5,1fr)">${FLAMES.map((f,i)=>B('flame',i,f[0])).join('')}</div>
+      <p class="note">車型、速度、條紋顏色、煞車痕在卡丁車場的「🎨 改裝」也可以換（兩邊是同一台車）。</p>
+      <div class="ft">${WK.on?'':'<button class="go" data-a="go">🏁 開這台上路</button>'}<button data-a="ok">好了</button></div>`;}
+  function wkPickClick(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.a==='ok'){wkPick(false);return;}if(d.a==='go'){wkPick(false);wkGo();return;}
+    if(d.kid!==undefined){wkSetKid(!SAVE.kid);return;}
+    if(d.wkc!==undefined){SAVE.wkChar=SAVE.wkChar===false;save();wkSwap();wkPickDraw();return;}
+    for(const k of ['shell','col','flame'])if(d[k]!==undefined){SAVE[k]=+d[k];save();wkSwap();wkPickDraw();if(k==='shell')toast(`${SHELLS[SAVE.shell].e} ${SHELLS[SAVE.shell].n}`);return;}}
+  /* 開車中換外殼／顏色：換掉大世界那台的模型（舊的拿出場景就自動放掉網格），朋友那邊看 wkLook 變了也會換 */
+  function wkSwap(){if(!WK.on||!RIDE.on||RIDE.k!=='kart'||!WK.c)return;const old=RIDE.obj,o=wkModel();o.rotation.order='YXZ';if(old){o.position.copy(old.position);o.rotation.copy(old.rotation);}
+    scene.add(o);RIDE.obj=o;RIDE.wh=[];if(old&&old.parent)old.parent.remove(old);const c=WK.c;c.v=o.userData.wk;WK.v=c.v;WK.wr=o;c.flame=SAVE.flame;WK.drv=wkDrv(wkLook());if(!WK.drv)avatar.root.visible=true;}
+  /* 電腦：小孩模式的數字鍵 1～7（跟賽道一樣） */
+  addEventListener('keydown',e=>{if(!WK.on||!SAVE.kid||e.repeat)return;const m={Digit1:'light',Digit2:'single',Digit3:'chain',Digit4:'double',Digit5:'cut',Digit6:'opt',Digit7:'nitro',Numpad1:'light',Numpad2:'single',Numpad3:'chain',Numpad4:'double',Numpad5:'cut',Numpad6:'opt',Numpad7:'nitro'}[e.code];if(m)WK.kq=m;});
   // ---- 引擎聲（跟賽道一樣自己合成；接在音效音量上） ----
   function wkEngStart(){if(WK.eng)return;try{const A=AUDIO.A,c=A&&A.ctx;if(!c)return;const out=A.sfx||A.master||c.destination;
       const g=c.createGain();g.gain.value=0;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const o1=c.createOscillator(),o2=c.createOscillator();o1.type='sawtooth';o2.type='square';o1.frequency.value=60;o2.frequency.value=30;
@@ -23691,8 +23770,11 @@ var KT=(()=>{const K={on:false,ph:'off'};
       if(on&&R.A.root.visible){R.A.root.visible=false;R.rd.o.visible=true;}
       for(const t of [R.tag,R.gt]){if(!t)continue;if(on){if(t.parent!==R.rd.o){R.rd.o.add(t);t.position.set(0,t===R.tag?1.75:2.07,0);}}else if(t.parent!==R.A.root){R.A.root.add(t);t.position.set(0,t===R.tag?2.15:2.47,0);}}}}
   // ---- 選單按鈕 ----
-  {const b=document.getElementById('wkMenu');if(b)b.onclick=()=>{try{menu.hidden=true;bMenu.classList.remove('on');}catch(_){}if(RIDE.on&&RIDE.k==='kart')RIDE.stop();else wkGo();};}
-  Object.assign(K,{wRem:wkRem,wDrv:wkDrv,wDbg:()=>({RIDE,player,keys,camera,scene,renderer,view,SKATE}),wModel:wkModel,wStep:wkStep,wCam:wkCam,wEnd:wkEnd,wStopMsg:wkStopMsg,wLook:wkLook,wGo:wkGo,wk:WK});
+  /* 選單收起來（卡丁車裡的 menu 是卡丁車場自己的選單函式，所以用 id 找大世界的選單） */
+  function wkMenuClose(){const m=document.getElementById('menu'),b=document.getElementById('bMenu');if(m)m.hidden=true;if(b)b.classList.remove('on');}
+  {const b=document.getElementById('wkPickBtn');if(b)b.onclick=()=>{wkMenuClose();wkPick(true);};}
+  {const b=document.getElementById('wkMenu');if(b)b.onclick=()=>{wkMenuClose();if(RIDE.on&&RIDE.k==='kart')RIDE.stop();else wkGo();};}
+  Object.assign(K,{wRem:wkRem,wDrv:wkDrv,wDbg:()=>({RIDE,player,keys,camera,scene,renderer,view,SKATE}),wModel:wkModel,wStep:wkStep,wCam:wkCam,wEnd:wkEnd,wStopMsg:wkStopMsg,wLook:wkLook,wGo:wkGo,wPick:wkPick,wSetKid:wkSetKid,wk:WK});
   // ================= 畫面上的東西（名次、圈數、集氣條、加速器、提示、小地圖、手機按鈕、選單） =================
   let ov=null,pan=null,dirty=true,fdT=0,bigT=0,comboT=0;
   const IN={L:false,R:false,up:false,dn:false,sh:false,tL:false,tR:false,tD:false,tB:false,jx:0,jOn:false,tapQ:false,nitroQ:false,itemQ:false,kidQ:null};
