@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-09.44"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-09.45"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23261,7 +23261,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     // 幽靈車紀錄（每 0.1 秒）
     if(R.mode==='ta'&&!R.me.fin){R.gT+=dt;if(R.gT>=0.1){R.gT-=0.1;R.gRec.push(Math.round(R.me.x*10)/10,Math.round(R.me.z*10)/10,Math.round(R.me.h*100)/100,Math.round(R.me.y*10)/10);}}
     if(R.ph==='go'){if(R.net){if(typeof netFinishCheck==='function')netFinishCheck();}
-      else if(R.laps&&R.me.fin){if(R.mode==='ta'||L.every(c=>c.fin)||R.t-R.me.finT>12)finish();}}}
+      else if(R.laps&&R.me.fin){if(R.mode==='ta'||L.every(c=>c.fin)||R.t-R.me.finT>2)finish();}}}   /* 2026-12-09.45 使用者：「自己一個人玩，跑完不要等所有電腦跑完，直接用目前排名」→ 衝線 2 秒（看完過終點）就結算，電腦照現在的位置排 */
   function lapCheck(c){const R0=R,TS=R0.TS;if(R0.mode==='drift')return;const done=Math.floor(c.prog/TS.len);
     if(done>c.lapsDone&&c.prog>0){c.lapsDone=done;const lt=R0.t-c.lapT0;c.lapT0=R0.t;if(done>=1){c.laps.push(lt);if(c.me)onLap(c,lt);}
       if(R0.laps&&done>=R0.laps&&!c.fin){c.fin=true;c.finT=R0.t;R0.fin.push(c);c.place=R0.fin.length;if(c.me)ev(c,'finish',{});}}}
@@ -23926,7 +23926,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   function previewRace(){newRace('free');R.mode='preview';R.go=false;R.ph='menu';K.ph='menu';}
   function pauseMenu(){if(!R||K.ph!=='race')return;K.ph='pause';pan.innerHTML=`<h3>⏸ 暫停</h3><button class="go" data-a="resume">繼續</button><button data-a="restart">重新開始</button><button data-a="menu">回選單</button><button data-a="exit">離開</button>`;pan.hidden=false;}
   function results(){K.ph='res';const r=R.res,e=$('ktRes');let rows='';const tm=R.mode==='team';
-    r.L.forEach((q,i)=>{rows+=`<tr class="${q.me?'me':''}"><td>${i+1}</td><td><span class="dot" style="background:${tm&&q.team>=0?TEAMC[q.team]:q.col}"></span>${esc(q.name)}</td><td>${q.t!=null?fmt(q.t):'—'}</td><td>${tm||R.mode==='cup'?'+'+q.pts+' 分':q.best!=null?fmt(q.best):''}</td></tr>`;});
+    r.L.forEach((q,i)=>{rows+=`<tr class="${q.me?'me':''}"><td>${i+1}</td><td><span class="dot" style="background:${tm&&q.team>=0?TEAMC[q.team]:q.col}"></span>${esc(q.name)}</td><td>${q.t!=null?fmt(q.t):R.net?'—':'<small style="opacity:.7">還在跑</small>'}</td><td>${tm||R.mode==='cup'?'+'+q.pts+' 分':q.best!=null?fmt(q.best):''}</td></tr>`;});
     const me=r.L.find(q=>q.me)||r.L[0],pl=r.L.indexOf(me)+1,btn=R.net?(R.net.role==='host'?'<button class="go" data-a="menu">回選單（可以再邀請）</button>':'<button class="go" data-a="menu">回選單</button>')+'<button data-a="exit">離開</button>':'<button class="go" data-a="again">再跑一次</button><button data-a="menu">回選單</button><button data-a="exit">離開</button>';
     const tbl=`<table><tr><td></td><td>車手</td><td>完賽</td><td>${tm||R.mode==='cup'?'得分':'最快一圈'}</td></tr>${rows}</table>`;
     if(R.mode==='team'){e.innerHTML=`<h3>${r.win?'🎉 '+TEAMN[me.team]+'獲勝！':'😢 '+TEAMN[1-me.team]+'贏了'}</h3><p>${TEAMN[0]} ${r.tp[0]} 分 ： ${TEAMN[1]} ${r.tp[1]} 分</p>${tbl}<p>💰 零用錢 +${r.money}</p>${btn}`;e.hidden=false;ov.classList.add('nog');return;}
