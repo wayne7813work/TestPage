@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-09.14"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-09.29"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22342,7 +22342,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   // ================= 存檔 =================
   const SAVE=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('home-kt')||'{}')||{};}catch(_){}if(!o||typeof o!=='object'||Array.isArray(o))o={};
     const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-    return {kid:!!o.kid,mode:['race','item','team','cup','drift','ta','learn','free'].includes(o.mode)?o.mode:'race',ktype:[0,1,2].includes(o.ktype)?o.ktype:1,col2:Number.isInteger(o.col2)?o.col2%10:8,flame:[0,1,2,3,4].includes(o.flame)?o.flame:0,skid:[0,1,2,3].includes(o.skid)?o.skid:0,shell:Number.isInteger(o.shell)&&o.shell>=0&&o.shell<=24?o.shell:0,cup:[0,1,2].includes(o.cup)?o.cup:0,bestDrift:ob(o.bestDrift),bestCup:ob(o.bestCup),trk:TRACKS[o.trk]?o.trk:'park',cls:[0,1,2,3].includes(o.cls)?o.cls:1,dv:[0,1,2,3].includes(o.dv)?o.dv:1,
+    return {kid:!!o.kid,mode:['race','item','team','cup','drift','ta','learn','free'].includes(o.mode)?o.mode:'race',ktype:[0,1,2].includes(o.ktype)?o.ktype:1,col2:Number.isInteger(o.col2)?o.col2%10:8,flame:[0,1,2,3,4].includes(o.flame)?o.flame:0,skid:[0,1,2,3].includes(o.skid)?o.skid:0,toon:o.toon!==false,shell:Number.isInteger(o.shell)&&o.shell>=0&&o.shell<=24?o.shell:0,cup:[0,1,2].includes(o.cup)?o.cup:0,bestDrift:ob(o.bestDrift),bestCup:ob(o.bestCup),trk:TRACKS[o.trk]?o.trk:'park',cls:[0,1,2,3].includes(o.cls)?o.cls:1,dv:[0,1,2,3].includes(o.dv)?o.dv:1,
       view:[0,1,2].includes(o.view)?o.view:0,ctl:o.ctl==='joy'?'joy':'btn',assist:!!o.assist,ring:o.ring!==false,autoG:!!o.autoG,autoT:!!o.autoT,col:(o.col|0)%KCOL.length,
       fps:[60,45,30].includes(o.fps)?o.fps:60,best:ob(o.best),bestRace:ob(o.bestRace),ghost:ob(o.ghost),les:ob(o.les),plays:o.plays|0};})();
   const save=()=>{try{localStorage.setItem('home-kt',JSON.stringify(SAVE));}catch(_){/* 幽靈車太大存不下：先丟掉幽靈車 */try{SAVE.ghost={};localStorage.setItem('home-kt',JSON.stringify(SAVE));}catch(__){}}};
@@ -22493,43 +22493,71 @@ var KT=(()=>{const K={on:false,ph:'off'};
       W.smoke=[];for(let i=0;i<28;i++){const sp=new THREE.Sprite(M(new THREE.SpriteMaterial({map:W.smM,transparent:true,depthWrite:false,opacity:0,color:'#ffffff'})));sp.visible=false;S3.add(sp);W.smoke.push({sp,t:0,life:1});}
       {const vc=(g,c)=>{g=g.toNonIndexed();const C=new THREE.Color(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=C.r;a[i*3+1]=C.g;a[i*3+2]=C.b;}g.setAttribute('color',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');return g;};   /* 輪胎＋輪框合成一個網格（一次畫完） */
         const t1=vc(new THREE.CylinderGeometry(1,1,1,14).rotateZ(Math.PI/2),'#1c1c22'),t2=vc(new THREE.CylinderGeometry(0.55,0.55,1.04,8).rotateZ(Math.PI/2),'#e8c040');W.wheelG=G(mergeGeometries([t1,t2],false));t1.dispose();t2.dispose();
-        W.wheelC={};W.wheelFor=s=>{if(!s)return W.wheelG;const k=s.t+s.r+s.h;if(!W.wheelC[k]){const a=vc(new THREE.CylinderGeometry(1,1,1,16).rotateZ(Math.PI/2),s.t),b=vc(new THREE.CylinderGeometry(0.62,0.62,1.05,12).rotateZ(Math.PI/2),s.r),c=vc(new THREE.CylinderGeometry(0.24,0.24,1.1,8).rotateZ(Math.PI/2),s.h);W.wheelC[k]=G(mergeGeometries([a,b,c],false));a.dispose();b.dispose();c.dispose();}return W.wheelC[k];};   /* 每款外殼自己的輪框顏色（共用、離開才放掉） */}
+        W.wheelC={};W.wheelFor=s=>{if(!s)return W.wheelG;const k=s.t+s.r+s.h+(s.p||'')+(s.k||'')+(s.ts||'')+(s.lemon?'L':'');if(!W.wheelC[k]&&s.lemon){const sa=(g,v)=>{g.setAttribute('stripe',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v),1));return g;},P=[sa(vc(new THREE.CylinderGeometry(1,1,1,18).rotateZ(Math.PI/2),s.t),2),sa(vc(new THREE.CylinderGeometry(0.74,0.74,1.03,18).rotateZ(Math.PI/2),s.r),0),sa(vc(new THREE.CylinderGeometry(0.67,0.67,1.045,18).rotateZ(Math.PI/2),'#fffbe0'),0),sa(vc(new THREE.CylinderGeometry(0.62,0.62,1.06,18).rotateZ(Math.PI/2),'#fbe25a'),0),sa(vc(new THREE.CylinderGeometry(0.11,0.11,1.08,10).rotateZ(Math.PI/2),s.h),0)];for(let i=0;i<4;i++)P.push(sa(vc(new THREE.BoxGeometry(1.075,0.035,1.22).rotateX(i*Math.PI/4),s.h),0));const m=G(mergeGeometries(P,false));m.userData.stp=true;for(const g of P)g.dispose();W.wheelC[k]=m;}   /* 檸檬片輪子：西瓜條紋輪胎＋黃皮、白瓣線 */if(!W.wheelC[k]){const X=(g,c)=>vc(g.rotateZ(Math.PI/2),c),Cl=(r,l,n)=>new THREE.CylinderGeometry(r,r,l,n||16),dk='#'+new THREE.Color(s.r).multiplyScalar(0.7).getHexString(),k2=s.k,P=[X(Cl(1,1,18),s.t)];   /* 輪框大一點＋內圈深色＋輪框花樣（照原圖） */
+          const F=(g,c,x0)=>{for(const sd of [-1,1])P.push(vc(g.clone().translate(sd*x0,0,0),c));g.dispose();},disc=(r,y,z,sz)=>Cl(r,0.03,12).rotateZ(Math.PI/2).scale(1,1,sz||1).translate(0,y,z);
+          if(k2==='donut'){P.push(X(Cl(0.88,1.03),s.r),X(Cl(0.3,1.08,12),s.t));const SC=['#ff4a4a','#ffd23f','#4ab0ff','#5ad86a','#ffffff'];for(let i=0;i<14;i++){const a=i*2.4,r=0.45+(i%3)*0.13;F(new THREE.BoxGeometry(0.03,0.05,0.16).rotateX(a*1.7).translate(0,Math.sin(a)*r,Math.cos(a)*r),SC[i%5],0.53);}}
+          else{P.push(X(Cl(0.74,1.05),s.r),X(Cl(0.6,1.07),dk),X(Cl(0.3,1.1,12),s.h));
+            if(k2==='paw'){F(disc(0.15,-0.05,0,1.15),s.p||'#ff9ab0',0.555);for(const [y,z] of [[0.13,-0.14],[0.19,0],[0.13,0.14]])F(disc(0.065,y,z),s.p||'#ff9ab0',0.555);}
+            else if(k2==='star'){const sp=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,q=i%2?0.11:0.25;i?sp.lineTo(Math.cos(a)*q,Math.sin(a)*q):sp.moveTo(Math.cos(a)*q,Math.sin(a)*q);}F(new THREE.ExtrudeGeometry(sp,{depth:0.03,bevelEnabled:false}).rotateY(Math.PI/2),s.p||'#ffd23f',0.555);}
+            else if(k2==='flake'){for(let i=0;i<3;i++)F(new THREE.BoxGeometry(0.03,0.56,0.05).rotateX(i*Math.PI/3),s.p||'#ffffff',0.56);}
+            else if(k2==='button'){for(const [y,z] of [[0.11,0.11],[0.11,-0.11],[-0.11,0.11],[-0.11,-0.11]])F(disc(0.05,y,z),'#3a2414',0.555);for(const a of [1,-1])F(new THREE.BoxGeometry(0.03,0.42,0.035).rotateX(a*Math.PI/4),s.p||'#5a3a20',0.565);}
+            else if(k2==='vinyl'){F(disc(0.73,0,0),s.p||'#22f0ff',0.527);F(disc(0.67,0,0),'#16161c',0.535);F(disc(0.5,0,0),'#2c2c36',0.54);F(disc(0.46,0,0),'#16161c',0.545);F(disc(0.27,0,0),s.h,0.55);F(disc(0.05,0,0),'#ffffff',0.556);}
+            else if(k2==='spoke'){for(let i=0;i<5;i++)F(new THREE.BoxGeometry(0.03,0.62,0.09).translate(0,0.31,0).rotateX(i*Math.PI*0.4),s.p||s.h,0.54);}}
+          if(s.ts)P.forEach((g,i)=>g.setAttribute('stripe',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(i===0?s.ts:0),1)));const mw=G(mergeGeometries(P,false));mw.userData.stp=!!s.ts;W.wheelC[k]=mw;for(const g of P)g.dispose();}return W.wheelC[k];};   /* 每款外殼自己的輪框顏色（共用、離開才放掉） */}
       W.bubG=G(new THREE.SphereGeometry(1.55,16,12));W.bubM=M(new THREE.MeshLambertMaterial({color:'#9ae0ff',emissive:'#3a8ad8',emissiveIntensity:0.4,transparent:true,opacity:0.32,depthWrite:false}));   /* 泡泡罩 */
-      W.kartM=M(new THREE.MeshLambertMaterial({vertexColors:true}));W.kartM2=M(new THREE.MeshPhongMaterial({vertexColors:true,shininess:70,specular:'#666666'}));W.lampM=M(new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));W.halM=M(new THREE.SpriteMaterial({map:W.smM,color:'#fff0b0',transparent:true,opacity:0.75,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));   /* 外殼：亮面烤漆 */W.ghostM=M(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:0.38,depthWrite:false}));}
+      W.kartM=M(new THREE.MeshLambertMaterial({vertexColors:true}));W.kartM2=M(new THREE.MeshPhongMaterial({vertexColors:true,shininess:70,specular:'#666666'}));W.lampM=M(new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));W.toonG=X(new THREE.DataTexture(new Uint8Array([172,222,255]),3,1,THREE.RedFormat));W.toonG.minFilter=W.toonG.magFilter=THREE.NearestFilter;W.toonG.generateMipmaps=false;W.toonG.needsUpdate=true;W.toonM=M(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:W.toonG}));W.toonM.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*0.16;');};W.toonM.customProgramCacheKey=()=>'ktlift';   /* 顏色亮一點（照原圖的粉嫩感） */   /* 卡通上色：明暗分 3 階 */
+      {const stp=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float stripe;varying float vStp;varying vec3 vOP;varying vec3 vON;').replace('#include <begin_vertex>','#include <begin_vertex>\nvStp=stripe;vOP=position;vON=normal;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vStp;varying vec3 vOP;varying vec3 vON;').replace('#include <color_fragment>','#include <color_fragment>\nif(vStp>4.5){vec2 q=vec2(vOP.x+vOP.z*0.3,vOP.y+vOP.z*0.7)*9.0;float a=step(0.5,fract(q.x)),b=step(0.5,fract(q.y));diffuseColor.rgb*=a*b>0.5?0.5:(a+b>0.5?0.76:1.0);}else if(vStp>3.5){vec3 an=abs(vON);vec2 uv=an.y>=an.x&&an.y>=an.z?vOP.xz:(an.z>=an.x?vOP.xy:vOP.zy);float f1=fract((uv.x+uv.y)*7.0),f2=fract((uv.x-uv.y)*7.0);float l=min(min(f1,1.0-f1),min(f2,1.0-f2));diffuseColor.rgb*=l<0.07?0.55:(0.95+0.25*smoothstep(0.08,0.5,l));}else if(vStp>2.5){float h=vOP.x*1.3+vOP.y*1.7+vOP.z*0.9;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.7)+0.3*cos(6.2832*(h+vec3(0.0,0.33,0.67))),0.85);}else if(vStp>0.5){vec3 an=abs(vON);float u=vStp>1.5?atan(vOP.y,vOP.z)*1.6:((an.x>=an.z&&an.x>=an.y)?vOP.z:(an.z>=an.y?vOP.x:vOP.x+vOP.z*0.6));float t=sin(u*(vStp>1.5?11.0:12.0)+sin(vOP.y*9.0+u*2.0)*0.7);diffuseColor.rgb=t>0.35?vec3(0.025,0.21,0.042):(t>0.0?vec3(0.05,0.33,0.06):vec3(0.24,0.66,0.14));}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*0.16;');};m.customProgramCacheKey=()=>'ktstp'+m.type;return M(m);};   /* 西瓜皮條紋：在著色程式裡畫（模型不用很多面） */
+        W.toonS=stp(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:W.toonG}));W.phongS=stp(new THREE.MeshPhongMaterial({vertexColors:true,shininess:60,specular:'#555555'}));}
+      W.mdlC={};W.model=k=>{if(W.mdlC[k])return W.mdlC[k];const d=KTM[k],L=c=>c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4),b64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer;};   /* Blender 做的模型（kt11_models.js）解碼 */
+        const dec=(m,ws)=>{const p=new Int16Array(b64(m.p)),n=new Int8Array(b64(m.n)),c=new Uint8Array(b64(m.c)),t=new Uint8Array(b64(m.t)),ib=b64(m.i),idx=m.nv<65536?new Uint16Array(ib):new Uint32Array(ib);const P=new Float32Array(p.length),N=new Float32Array(n.length),Cc=new Float32Array(c.length),S=new Float32Array(t.length);for(let i=0;i<p.length;i++){P[i]=p[i]/32767*m.s;N[i]=n[i]/127;Cc[i]=L(c[i]/255);}for(let i=0;i<t.length;i++)S[i]=t[i]*ws;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(Cc,3));g.setAttribute('stripe',new THREE.BufferAttribute(S,1));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeBoundingSphere();return G(g);};
+        return W.mdlC[k]={body:dec(d.body,1),wheel:dec(d.wheel,2)};};
+      {const olM=t=>{const m=new THREE.MeshBasicMaterial({color:'#2a1c26',side:THREE.BackSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  transformed += normal * '+t.toFixed(4)+';');};m.customProgramCacheKey=()=>'ktol'+t;return M(m);};W.olM=olM(0.022);W.olW=olM(0.08);}   /* 黑色外框線（往外推一點的背面） */
+      W.decT=X(ctex(512,128,(x)=>{const E=(cx,cy,rx,ry)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);x.fill();};   /* 畫上去的臉：動漫眼、動物眼、嘴巴、腮紅、笑眼 */
+        x.save();x.translate(48,66);x.fillStyle='#3a2216';E(0,0,36,52);const g=x.createLinearGradient(0,-48,0,48);g.addColorStop(0,'#3a2010');g.addColorStop(0.6,'#8a5a2a');g.addColorStop(1,'#e0a858');x.fillStyle=g;E(0,3,30,45);x.fillStyle='#1a0e08';E(0,7,15,23);x.fillStyle='#ffffff';E(-11,-17,10,13);E(12,17,5,6);x.strokeStyle='#1a0e08';x.lineWidth=9;x.lineCap='round';x.beginPath();x.ellipse(0,4,39,55,0,Math.PI*1.13,Math.PI*1.87);x.stroke();x.restore();
+        x.save();x.translate(144,64);x.fillStyle='#14141a';E(0,0,34,46);x.fillStyle='#ffffff';E(-11,-16,12,15);E(11,15,6,7);x.restore();
+        x.save();x.translate(256,40);x.beginPath();x.moveTo(-42,-16);x.quadraticCurveTo(0,-6,42,-16);x.quadraticCurveTo(32,38,0,40);x.quadraticCurveTo(-32,38,-42,-16);x.closePath();x.fillStyle='#8a2030';x.fill();x.save();x.clip();x.fillStyle='#ff7a8a';E(0,34,24,15);x.restore();x.strokeStyle='#3a1018';x.lineWidth=5;x.stroke();x.restore();
+        x.save();x.translate(368,32);const r=x.createRadialGradient(0,0,2,0,0,44);r.addColorStop(0,'rgba(255,110,140,.8)');r.addColorStop(1,'rgba(255,110,140,0)');x.fillStyle=r;x.scale(1,0.6);E(0,0,44,44);x.restore();
+        x.save();x.translate(464,40);x.strokeStyle='#2a1810';x.lineWidth=10;x.lineCap='round';x.beginPath();x.arc(0,16,30,Math.PI*1.15,Math.PI*1.85);x.stroke();x.restore();}));
+      W.decM=M(new THREE.MeshBasicMaterial({map:W.decT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));W.halM=M(new THREE.SpriteMaterial({map:W.smM,color:'#fff0b0',transparent:true,opacity:0.75,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));   /* 外殼：亮面烤漆 */W.ghostM=M(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:0.38,depthWrite:false}));}
     // 煞車痕（一個網格，環狀緩衝）
     {const NQ=2400,pos=new Float32Array(NQ*4*3),idx=[];for(let i=0;i<NQ;i++){const a=i*4;idx.push(a,a+1,a+2,a+2,a+1,a+3);}const g=G(new THREE.BufferGeometry());g.setAttribute('position',new THREE.BufferAttribute(pos,3));const col=new Float32Array(NQ*4*3);g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);
       const m=new THREE.Mesh(g,M(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));m.frustumCulled=false;m.renderOrder=1;S3.add(m);W.skid={g,pos,col,NQ,n:0};}
     W3=W;return W;}
 
   // 卡丁車模型（不會動的部分合成一個網格、用頂點顏色；輪子另外）
-  function kartGeo(col,driver,helm,st,sh){st=st||'#f4f4f4';const parts=[],lamps=[],halo=[];let T=parts;const C=new THREE.Color();
-    const add=(g,c,x,y,z,rx,ry,rz)=>{g=g.index?g.toNonIndexed():g;if(rx||ry||rz)g.rotateX(rx||0).rotateY(ry||0).rotateZ(rz||0);g.translate(x,y,z);C.set(c);const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=C.r;a[i*3+1]=C.g;a[i*3+2]=C.b;}g.setAttribute('color',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');T.push(g);};
+  function kartGeo(col,driver,helm,st,sh){st=st||'#f4f4f4';const parts=[],lamps=[],halo=[];let T=parts,STP=0,hasS=false;const C=new THREE.Color();
+    const add=(g,c,x,y,z,rx,ry,rz)=>{g=g.index?g.toNonIndexed():g;if(rx||ry||rz)g.rotateX(rx||0).rotateY(ry||0).rotateZ(rz||0);g.translate(x,y,z);C.set(c);const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=C.r;a[i*3+1]=C.g;a[i*3+2]=C.b;}g.setAttribute('color',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');const sa=new Float32Array(n);if(STP){sa.fill(STP);hasS=true;}g.setAttribute('stripe',new THREE.BufferAttribute(sa,1));T.push(g);};add.S=v=>{STP=v;};   /* S(1)＝之後加的零件畫西瓜皮條紋 */
     const Lp=(g,c,x,y,z,rx,ry,rz)=>{T=lamps;add(g,c,x,y,z,rx,ry,rz);T=parts;};   /* 車燈：另外合成一個會發亮的網格 */
+    const decs=[],DR={eyeK:[0,0,96,128],eyeA:[96,0,192,128],mouth:[192,0,320,96],blush:[320,0,416,64],eyeC:[416,0,512,64]};
+    const Dc=(n,w,h,x,y,z,rx,ry)=>{const r=DR[n],g=new THREE.PlaneGeometry(w,h),uv=g.attributes.uv;for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,(r[0]+u*(r[2]-r[0]))/512,1-(r[1]+(1-v)*(r[3]-r[1]))/128);}if(rx||ry)g.rotateX(rx||0).rotateY(ry||0);g.translate(x,y,z);decs.push(g);};   /* 畫上去的臉（貼圖） */
     const Bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(r0,r1,h,s)=>new THREE.CylinderGeometry(r0,r1,h,s||10);
     /* 側面輪廓擠出來的圓角塊：pts＝[[z,y],...]（車頭方向 +z），寬 w，中心 x */
     const Pf=(pts,w,c,x,bv)=>{const s=new THREE.Shape();pts.forEach(([z,y],i)=>i?s.lineTo(z,y):s.moveTo(z,y));bv=bv||0;
       const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(0.01,w-bv*2),bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:4});g.translate(0,0,-(w-bv*2)/2).rotateY(-Math.PI/2);add(g,c,x,0,0);};
-    const exh=[],SK=sh>0&&SHB[sh]?shellKit(add,Lp,Pf,halo,exh):null;let whl=null;SK&&(SK.col=col,SK.st=st);   /* 8 款外殼在 kt9_shells.js */
-    if(SK){whl=SHB[sh](SK);}else{
+    const exh=[],SK=sh>0&&SHB[sh]?shellKit(add,Lp,Pf,halo,exh,Dc):null;let whl=null;SK&&(SK.col=col,SK.st=st);   /* 8 款外殼在 kt9_shells.js */
+    if(SK){whl=MDL[sh]?(MDL[sh].fx(SK),null):SHB[sh](SK);}else{
     add(Bx(1.2,0.16,2.0),col,0,0.24,0);add(Bx(0.9,0.2,0.7),col,0,0.36,0.62);add(Bx(1.0,0.12,0.4),col,0,0.3,1.02,-0.25);   // 底盤、車頭、鼻子
     add(Bx(1.15,0.18,0.24),st,0,0.26,1.18);add(Bx(1.3,0.18,0.2),'#2a2a30',0,0.26,-1.12);for(const s of [-1,1]){Lp(Cy(0.07,0.07,0.02,14),'#fff8d8',s*0.3,0.41,0.98,Math.PI/2);halo.push([s*0.3,0.41,1.0]);Lp(Bx(0.16,0.07,0.02),'#ff2a20',s*0.5,0.28,-1.225);}                            // 前後保險桿
     for(const s of [-1,1]){add(Bx(0.26,0.24,1.0),col,s*0.62,0.32,0);add(Bx(0.06,0.06,1.0),st,s*0.76,0.4,0);add(Bx(0.28,0.05,0.5),st,s*0.62,0.45,0.1);}       // 側箱＋白線
     add(Bx(0.56,0.12,0.5),'#2a2a30',0,0.38,-0.32);add(Bx(0.56,0.5,0.12),'#2a2a30',0,0.6,-0.58,0.2);                         // 座椅
-    add(Cy(0.03,0.03,0.42,6),'#2a2a30',0,0.52,0.28,-1.0);add(new THREE.TorusGeometry(0.16,0.03,6,16),'#2a2a30',0,0.64,0.12,-0.95);   // 方向盤
+    add(Cy(0.028,0.028,0.47,6),'#2a2a30',0,0.545,0.42,-0.96);add(new THREE.TorusGeometry(0.16,0.03,6,16),'#2a2a30',0,0.7,0.21,-0.5);   // 方向盤
     add(Bx(0.6,0.3,0.36),'#6a6a74',0,0.44,-0.86);for(const s of [-1,1])add(Cy(0.06,0.07,0.32,8),'#b8b8c0',s*0.2,0.5,-1.12,Math.PI/2);   // 引擎、排氣管
     add(Bx(1.1,0.06,0.3),col,0,0.86,-1.02);for(const s of [-1,1])add(Bx(0.06,0.32,0.06),'#2a2a30',s*0.45,0.7,-1.02);          // 小尾翼
     }
     if(driver&&SK)CHB[sh](SK);else if(driver){add(Bx(0.42,0.5,0.3),col,0,0.72,-0.25,-0.15);add(new THREE.SphereGeometry(0.2,10,8),'#f0c8a0',0,1.12,-0.2);add(new THREE.SphereGeometry(0.235,10,8,0,Math.PI*2,0,Math.PI*0.62),helm,0,1.14,-0.22);
-      add(Bx(0.36,0.06,0.04),'#202838',0,1.14,-0.01);for(const s of [-1,1]){add(Bx(0.1,0.1,0.42),col,s*0.2,0.78,0.0,0.3);add(Bx(0.12,0.12,0.5),'#2a3a5a',s*0.14,0.44,0.22,0.1);}}
+      add(Bx(0.36,0.06,0.04),'#202838',0,1.14,-0.01);for(const s of [-1,1]){add(Bx(0.1,0.1,0.44),col,s*0.19,0.74,0.0,0.12);add(Bx(0.12,0.12,0.5),'#2a3a5a',s*0.14,0.44,0.22,0.1);}}
     const g=mergeGeometries(parts,false);for(const p of parts)p.dispose();if(!sh)g.computeVertexNormals();   /* 新外殼保留原本的法線（圓的地方看起來滑順） */
-    if(lamps.length){g.userData.lamp=mergeGeometries(lamps,false);for(const p of lamps)p.dispose();}g.userData.halo=halo;g.userData.exh=exh;g.userData.whl=whl;return g;}
+    if(lamps.length){g.userData.lamp=mergeGeometries(lamps,false);for(const p of lamps)p.dispose();}if(decs.length){g.userData.decal=mergeGeometries(decs,false);for(const p of decs)p.dispose();}g.userData.halo=halo;g.userData.exh=exh;g.userData.whl=whl;g.userData.stp=hasS;return g;}
   function makeKart(W,col,opt){opt=opt||{};const g=new THREE.Group(),lean=new THREE.Group();g.add(lean);
-    const geo=kartGeo(col,!!opt.driver,opt.helm||'#ffffff',opt.st,opt.sh|0);geo.userData.own=true;   /* 每台車自己的網格：換場時 dropKart 放掉（不放 W.geo，免得越開越多） */const body=new THREE.Mesh(geo,opt.ghost?W.ghostM:opt.sh?W.kartM2:W.kartM);lean.add(body);
+    const geo=kartGeo(col,!!opt.driver,opt.helm||'#ffffff',opt.st,opt.sh|0);geo.userData.own=true;   /* 每台車自己的網格：換場時 dropKart 放掉（不放 W.geo，免得越開越多） */const toon=!!opt.sh&&!opt.ghost&&SAVE.toon!==false;const body=new THREE.Mesh(geo,opt.ghost?W.ghostM:opt.sh?(geo.userData.stp?(toon?W.toonS:W.phongS):toon?W.toonM:W.kartM2):W.kartM);lean.add(body);
+    const olOK=toon&&!(typeof LITE!=='undefined'&&LITE.on),ol=[];if(olOK){const m=new THREE.Mesh(geo,W.olM);lean.add(m);ol.push(m);}   /* 卡通風格：外框線（輕量模式不畫） */
+    const MD=MDL[opt.sh];if(MD&&!opt.ghost){const mg=W.model(MD.key),mm=new THREE.Mesh(mg.body,toon?W.toonS:W.phongS);lean.add(mm);if(olOK){const m=new THREE.Mesh(mg.body,W.olM);lean.add(m);ol.push(m);}}   /* Blender 做的外殼模型（共用網格） */
+    if(geo.userData.decal&&!opt.ghost){geo.userData.decal.userData.own=true;const dm=new THREE.Mesh(geo.userData.decal,W.decM);dm.renderOrder=1;lean.add(dm);}
     if(geo.userData.lamp&&!opt.ghost){geo.userData.lamp.userData.own=true;lean.add(new THREE.Mesh(geo.userData.lamp,W.lampM));for(const [x,y,z,hs] of geo.userData.halo){const sp=new THREE.Sprite(W.halM);sp.position.set(x,y,z);sp.scale.setScalar(hs||0.42);lean.add(sp);}}   /* 車燈發亮＋光暈 */
-    const wh=[];for(const [x,z,r,w] of [[-0.74,0.7,0.25,0.22],[0.74,0.7,0.25,0.22],[-0.76,-0.72,0.29,0.3],[0.76,-0.72,0.29,0.3]]){const piv=new THREE.Group();piv.position.set(x,r,z);const t=new THREE.Mesh(W.wheelFor(geo.userData.whl),opt.ghost?W.ghostM:W.kartM);t.scale.set(w,r,r);piv.add(t);g.add(piv);wh.push({piv,t,r});}
+    const wh=[];for(const [x,z,r,w] of [[-0.74,0.7,0.25,0.22],[0.74,0.7,0.25,0.22],[-0.76,-0.72,0.29,0.3],[0.76,-0.72,0.29,0.3]]){const piv=new THREE.Group();piv.position.set(x,r,z);const wg=MD&&!opt.ghost?W.model(MD.key).wheel:W.wheelFor(geo.userData.whl),t=new THREE.Mesh(wg,opt.ghost?W.ghostM:MD||wg.userData.stp?(toon?W.toonS:W.phongS):toon?W.toonM:W.kartM);t.scale.set(w,r,r);if(olOK){const m=new THREE.Mesh(wg,W.olW);t.add(m);ol.push(m);}piv.add(t);g.add(piv);wh.push({piv,t,r});}
     let sh=null;if(!opt.ghost){sh=new THREE.Mesh(W.shG,W.shM);sh.position.y=0.03;g.add(sh);}
     const fl=[];if(!opt.ghost)for(const [x,y,z] of (geo.userData.exh.length?geo.userData.exh:[[-0.2,0.5,-1.32],[0.2,0.5,-1.32]])){const sp=new THREE.Sprite(W.flM.mini);sp.position.set(x,y,z);sp.userData.z0=z;   /* 加速器從排氣管口噴 */sp.visible=false;lean.add(sp);fl.push(sp);}
-    W.S3.add(g);return {g,lean,body,wh,fl,sh};}
+    W.S3.add(g);return {g,lean,body,wh,fl,sh,ol};}
   function dropKart(W,v){if(!v||!v.g)return;W.S3.remove(v.g);if(v.ring){W.S3.remove(v.ring);v.ring.material.dispose();v.ring=null;}v.g.traverse(o=>{if(o.geometry&&o.geometry.userData.own)o.geometry.dispose();if(o.material&&o.material.userData&&o.material.userData.own)o.material.dispose();});}   /* 換場：把舊車的網格／材質放掉 */
   const SKC=new THREE.Color();
   function skidAdd(W,x0,z0,x1,z1,w,y,ci){const S=W.skid,i=S.n%S.NQ,p=S.pos,a=i*12;const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;y=(y||0)+0.04;
@@ -22542,7 +22570,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     for(const g of W.geo)if(!seen.has(g)){seen.add(g);g.dispose();}for(const m of W.mat)if(!seen.has(m)){seen.add(m);m.dispose();}for(const t of W.tex)t.dispose();W3=null;}
   // ===== 8 款外殼＋對應的可愛人物（照使用者給的造型圖做；每款都有車燈、排氣管，加速器從排氣管噴） =====
   // 座標：車頭 +z、上 +y；前輪 (±0.74, r0.25, z0.7)、後輪 (±0.76, r0.29, z−0.72)；座墊頂 y≈0.44、方向盤 (0,0.64,0.12)
-  function shellKit(add,Lp,Pf,halo,exh){
+  function shellKit(add,Lp,Pf,halo,exh,Dc){
     const V3=THREE.Vector3,B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,Math.max(6,Math.round((s||12)*0.75))),
       Sp=(rx,ry,rz,s)=>{s=Math.max(6,Math.round((s||14)*0.72));return new THREE.SphereGeometry(1,s,Math.max(5,(s*0.7)|0)).scale(rx,ry==null?rx:ry,rz==null?rx:rz);},
       Tor=(R,r,a,s)=>new THREE.TorusGeometry(R,r,5,Math.max(8,Math.round((s||16)*0.75)),a||Math.PI*2);
@@ -22563,142 +22591,165 @@ var KT=(()=>{const K={on:false,ph:'off'};
     /* 正面輪廓擠出來的薄片：pts＝[[x,y],...]，厚 d（z 方向） */
     const Px=(pts,d,c,x,y,z,rx,ry,rz)=>{const s=new THREE.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);add(g,c,x,y,z,rx,ry,rz);};
     /* 卡通眼睛：黑橢圓＋亮點；閉眼＝彎彎的線 */
-    const eye=(x,y,z,r,c)=>{add(Sp(r*0.8,r,r*0.45,10),c||'#1a1a1a',x,y,z);add(Sp(r*0.32,null,null,6),'#ffffff',x+r*0.3,y+r*0.35,z+r*0.35);};
-    const eyeC=(x,y,z,r)=>add(Tor(r,r*0.22,Math.PI,8),'#2a1a1a',x,y,z);
-    return {add,Lp,Pf,Px,B,Cy,Sp,Tor,rb,limb,star,Cn,hl,tl,ex,eye,eyeC,halo,exh};}
+    const eye=(x,y,z,r,c)=>{if(Dc&&!c){Dc('eyeA',r*1.8,r*2.3,x,y,z+r*0.45+0.012,0,x*1.2);return;}add(Sp(r*0.8,r,r*0.45,10),c||'#1a1a1a',x,y,z);add(Sp(r*0.32,null,null,6),'#ffffff',x+r*0.3,y+r*0.35,z+r*0.35);};
+    const eyeC=(x,y,z,r)=>{if(Dc){Dc('eyeC',r*2.6,r*1.7,x,y,z+0.035,0,x*1.2);return;}add(Tor(r,r*0.22,Math.PI,8),'#2a1a1a',x,y,z);};
+    /* 沿著輪廓頂端的細帶（車頭白線、糖霜）：P＝[[z,y],...] */
+    const band=(P,w,c,x,th,dy)=>{th=th||0.025;dy=dy||0.004;Pf(P.map(([z,y])=>[z,y+dy]).concat(P.slice().reverse().map(([z,y])=>[z,y+dy-th])),w,c,x);};
+    /* 兩點之間的發亮細條（霓虹線） */
+    const lseg=(a,b,th,c)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz),h=Math.hypot(dx,dz);Lp(B(th,th,L),c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,Math.atan2(-dy,h),Math.atan2(dx,dz));};
+    /* 前面的弧形保險桿（平躺半圓）：半徑 R、粗 r、中心 (y,z)；cols 多色＝拐杖糖條紋 */
+    const arc=(R,r,c,y,z,cols)=>{if(!cols){add(Tor(R,r,Math.PI,18).rotateX(Math.PI/2),c,0,y,z);return;}const n=16;for(let i=0;i<n;i++){const a0=i/n*Math.PI,a1=(i+1)/n*Math.PI;limb([Math.cos(a0)*R,y,z+Math.sin(a0)*R],[Math.cos(a1)*R,y,z+Math.sin(a1)*R],r,cols[i%cols.length],null,false);}};
+    /* 條紋管子（拐杖糖）：沿折線 pts 一段一段換顏色，轉角補小球 */
+    const stube=(pts,r,cols,seg)=>{seg=seg||0.09;let k=0;for(let i=0;i<pts.length-1;i++){const A=pts[i],E=pts[i+1],L=Math.hypot(E[0]-A[0],E[1]-A[1],E[2]-A[2]),n=Math.max(1,Math.round(L/seg));for(let j=0;j<n;j++){const f0=j/n,f1=(j+1)/n,P0=A.map((v,q)=>v+(E[q]-v)*f0),P1=A.map((v,q)=>v+(E[q]-v)*f1);limb(P0,P1,r,cols[k++%cols.length],null,false);}if(i>0)add(Sp(r,null,null,8),cols[(k+1)%cols.length],A[0],A[1],A[2]);}};
+    /* 貼在橢球表面的零件（龜殼片、鱗片）：零件的正面朝 +z */
+    const onE=(g,c,cx,cy,cz,ex,ey,ez,la,lo,off)=>{const px=ex*Math.cos(la)*Math.sin(lo),py=ey*Math.sin(la),pz=ez*Math.cos(la)*Math.cos(lo);let nx=px/(ex*ex),ny=py/(ey*ey),nz=pz/(ez*ez);const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;off=off||0;add(g,c,cx+px+nx*off,cy+py+ny*off,cz+pz+nz*off,-Math.asin(ny),Math.atan2(nx,nz));};
+    return {add,S:add.S,Lp,Pf,Px,B,Cy,Sp,Tor,rb,band,lseg,arc,stube,onE,limb,star,Cn,hl,tl,ex,eye,eyeC,Dc,halo,exh};}
 
   /* 共用車架：底板、側桿、後保險桿、座椅、方向盤、引擎 */
   function chassis(T,o){const {add,B,Cy,rb}=T;
     add(B(0.92,0.07,2.0),o.frame||'#2a2a30',0,0.17,-0.08);
     if(o.bars!==false){for(const s of [-1,1])add(Cy(0.035,0.035,0.78,8),o.bar||'#3a3a44',s*0.66,0.24,-0.02,Math.PI/2);add(Cy(0.04,0.04,1.25,8),o.bar||'#3a3a44',0,0.24,-1.17,0,0,Math.PI/2);}
-    add(rb(0.5,0.12,0.44,0.05),o.seat,0,0.38,-0.3);add(rb(0.52,0.52,0.12,0.05),o.seat2||o.seat,0,0.62,-0.56,0.2);
-    add(Cy(0.03,0.03,0.42,6),'#2a2a30',0,0.52,0.28,-1.0);add(T.Tor(0.16,0.032,0,16),o.wheel||'#2a2a30',0,0.64,0.12,-0.95);
+    {const sc=o.seat,si=o.seat2||o.seat;add(rb(0.52,0.13,0.46,0.06),sc,0,0.38,-0.3);add(rb(0.42,0.035,0.36,0.015),si,0,0.455,-0.28);add(rb(0.56,0.62,0.12,0.08),sc,0,0.65,-0.58,0.2);add(rb(0.4,0.46,0.035,0.03),si,0,0.65,-0.515,0.2);for(const s of [-1,1])add(rb(0.07,0.34,0.44,0.03),sc,s*0.275,0.5,-0.36,0.12);}   /* 包覆型座椅：椅背、椅墊、兩邊護板 */
+    T.limb([0,0.69,0.23],[0,0.4,0.62],0.028,'#2a2a30',null,false);add(T.Tor(0.16,0.032,0,16),o.wheel||'#2a2a30',0,0.7,0.21,-0.5);add(B(0.3,0.026,0.02),'#2a2a30',0,0.7,0.21,-0.5);add(Cy(0.045,0.045,0.04,10),o.hub||'#3a3a44',0,0.7,0.215,Math.PI/2-0.5);   /* 方向盤：照原圖立起來、在駕駛前面 */
     if(o.engine!==false)add(rb(0.5,0.26,0.3,0.05),o.engine||'#4a4a54',0,0.38,-0.92);}
 
   /* 車殼：每款回傳輪子顏色 {t 胎, r 框, h 軸} */
   const SHB=[null,
-  // 1 經典賽車紅：楔形車頭＋黃星星、白線側箱、大尾翼
-  T=>{const {add,B,rb,Pf,star,hl,tl,ex}=T,c=T.col,w='#f4f4f4',k='#222228';
-    chassis(T,{seat:k,engine:'#3a3a44'});
-    Pf([[1.3,0.18],[1.3,0.27],[0.95,0.36],[0.3,0.5],[-0.05,0.5],[-0.05,0.18]],0.6,c,0,0.05);
-    star(0.12,0.03,'#ffd23f',0,0.475,0.62,0.2);
-    add(B(1.42,0.05,0.28),k,0,0.18,1.24);for(const s of [-1,1]){add(rb(0.05,0.17,0.34,0.02),c,s*0.72,0.23,1.24);add(B(0.04,0.04,0.3),w,s*0.72,0.32,1.24);}
-    for(const s of [-1,1]){Pf([[0.42,0.17],[0.42,0.27],[0.22,0.4],[-0.7,0.44],[-0.95,0.36],[-0.95,0.17]],0.24,c,s*0.47,0.04);add(B(0.02,0.04,1.05),w,s*0.6,0.34,-0.25);add(B(0.02,0.04,1.05),w,s*0.6,0.27,-0.25);}
-    for(const s of [-1,1])hl(s*0.19,0.25,1.35,0.05,'#e8e8e8');
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),k,s*0.3,0.8,-1.1,-0.25);add(rb(1.4,0.07,0.38,0.03),c,0,1.03,-1.16,0.12);add(B(1.4,0.02,0.1),w,0,1.07,-1.06,0.12);for(const s of [-1,1])add(rb(0.05,0.32,0.48,0.02),c,s*0.72,1.0,-1.14);
-    for(const s of [-1,1]){ex(s*0.17,0.44,-1.05,0.3,0.06,'#d0d0d8',0.25);tl(s*0.6,0.28,-1.0,0.045);}
-    return {t:'#1c1c22',r:'#d0d0d8',h:'#505058'};},
-  // 2 甜心糖果屋：粉紅蛋糕車身、奶油滴、彩色糖粒、拐杖糖桿、棒棒糖、甜甜圈輪子
-  T=>{const {add,B,Cy,Sp,Tor,rb,hl,tl,ex}=T,P='#ff9ec8',F='#ffd9ea',CH='#7a4a2a',R='#ff3a7a';let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-    chassis(T,{seat:'#ffb6d5',seat2:'#ffb6d5',engine:false,bars:false});
-    add(rb(0.88,0.3,0.92,0.13),P,0,0.36,0.76);add(rb(0.92,0.075,0.96,0.04),F,0,0.53,0.76);
-    for(const [x,z,l] of [[-0.43,1.24,0.1],[-0.05,1.245,0.15],[0.43,1.24,0.09],[-0.46,0.5,0.12],[-0.46,0.9,0.08],[0.46,0.62,0.14],[0.46,1.02,0.09]]){add(Cy(0.035,0.035,l,8),F,x,0.52-l/2,z);add(Sp(0.042,null,null,8),F,x,0.52-l,z);}
-    const SC=['#ff4a4a','#ffd23f','#4ab0ff','#5ad86a','#ffffff','#b07aff'];for(let i=0;i<20;i++)add(B(0.07,0.022,0.022),SC[i%6],-0.36+rnd()*0.72,0.575,0.36+rnd()*0.78,0,rnd()*3);
-    for(const s of [-1,1])for(let i=0;i<8;i++)add(Cy(0.046,0.046,0.105,10),i%2?'#ffffff':R,s*0.66,0.26,0.36-i*0.105,Math.PI/2);
-    for(let i=0;i<9;i++)add(Cy(0.055,0.055,0.11,10),i%2?'#ffffff':R,-0.44+i*0.11,0.25,1.3,0,0,Math.PI/2);for(const s of [-1,1])add(Sp(0.06,null,null,10),R,s*0.5,0.25,1.3);
-    for(const s of [-1,1]){add(rb(0.16,0.26,0.95,0.06),P,s*0.45,0.33,-0.35);add(rb(0.17,0.05,0.97,0.025),F,s*0.45,0.47,-0.35);}
-    add(rb(0.72,0.3,0.4,0.05),CH,0,0.4,-0.97);for(let i=0;i<3;i++)add(B(0.73,0.012,0.02),'#5a3418',0,0.552,-1.1+i*0.12);for(let i=0;i<3;i++)add(B(0.02,0.012,0.41),'#5a3418',-0.2+i*0.2,0.552,-0.97);
-    for(let i=-1;i<=1;i++)add(B(0.07,0.46,0.012),'#ffffff',i*0.15,0.615,-0.495,0.2);
-    add(Cy(0.018,0.018,0.72,6),'#ffffff',0.3,0.92,-1.02);add(Cy(0.17,0.17,0.06,20),'#ff5aa0',0.3,1.36,-1.02,0,0,Math.PI/2);for(const s of [-1,1]){add(Tor(0.11,0.024,0,20).rotateY(Math.PI/2),'#ffffff',0.3+s*0.033,1.36,-1.02);add(Tor(0.05,0.02,0,14).rotateY(Math.PI/2),'#ffe14a',0.3+s*0.033,1.36,-1.02);}
-    for(const s of [-1,1])hl(s*0.26,0.4,1.235,0.07,'#ffffff');
-    for(const s of [-1,1]){ex(s*0.2,0.32,-1.15,0.18,0.055,'#e8e8f0',0.15);tl(s*0.24,0.47,-1.175,0.045);}
-    return {t:'#6a3a1e',r:'#ff9ac8',h:'#ffffff'};},
-  // 3 萌萌小恐龍：恐龍頭車頭（眼睛、牙齒）、背刺、尾巴、刺刺尾翼
-  T=>{const {add,Cy,Sp,Cn,rb,hl,tl,ex}=T,G='#5cc85a',G2='#3e9e3e',LG='#d8ec7a',S='#e8e04a';
-    chassis(T,{seat:'#ffd84a',engine:'#3a6a3a',bar:G2});
-    for(const s of [-1,1])add(rb(0.2,0.28,1.1,0.08),G,s*0.45,0.33,-0.3);
-    add(rb(0.7,0.28,0.6,0.12),G,0,0.36,0.45);add(rb(1.0,0.12,0.14,0.05),G2,0,0.24,1.14);
-    add(Sp(0.34,0.27,0.32,16),G,0,0.58,0.92);add(Sp(0.3,0.16,0.25,16),G,0,0.55,1.14);add(Sp(0.27,0.1,0.22,14),LG,0,0.42,1.12);
-    for(const x of [-0.16,-0.08,0,0.08,0.16])add(Cn(0.024,0.06,4),'#ffffff',x,0.44,1.12+0.25*Math.sqrt(Math.max(0,1-(x/0.3)**2))-0.03,Math.PI);
-    for(const s of [-1,1]){add(Sp(0.085,null,null,12),'#ffffff',s*0.15,0.75,1.07);add(Sp(0.05,null,null,10),'#1a1a1a',s*0.15,0.755,1.135);add(Sp(0.018,null,null,6),'#ffffff',s*0.15+0.02,0.78,1.175);add(Sp(0.02,null,null,6),'#2a4a2a',s*0.07,0.62,1.37);add(Sp(0.05,0.02,0.035,8),'#ff9ab0',s*0.25,0.55,1.1);}
-    for(const [y,z,r,th] of [[0.86,0.98,0.055,0.25],[0.86,0.84,0.065,0],[0.8,0.7,0.055,-0.3]])add(Cn(r,0.12),S,0,y,z,th);
+  // 1 經典賽車紅：圓鼻子＋白圈黃星星＋兩條白線、圓眼睛車燈、紅色前翼、白線側箱、紅座椅、白線大尾翼
+  T=>{const {add,B,Cy,rb,Pf,star,hl,tl,ex,band}=T,c=T.col,w='#f8f8f8',k='#222228',d2='#a81818';
+    chassis(T,{seat:c,seat2:d2,engine:'#7a7a84',frame:d2,bar:'#9a9aa4'});
+    Pf([[1.14,0.25],[1.15,0.3],[1.02,0.38],[0.68,0.46],[0.25,0.5],[0.04,0.46],[0.04,0.25]],0.66,c,0,0.08);   // 圓鼻子（加圓角後外面再大 0.08）
+    for(const s of [-1,1])band([[1.1,0.46],[1.02,0.465],[0.68,0.545],[0.25,0.585]],0.07,w,s*0.13,0.03,0.0);
+    add(Cy(0.1,0.1,0.02,18),w,0,0.515,0.82,0.23);star(0.07,0.02,'#ffd23f',0,0.523,0.82,0.23);
+    for(const s of [-1,1])hl(s*0.2,0.28,1.24,0.06,'#ffffff');
+    add(rb(1.16,0.05,0.22,0.02),c,0,0.17,1.25);add(B(1.04,0.025,0.2),k,0,0.135,1.25);for(const s of [-1,1]){add(rb(0.05,0.17,0.3,0.02),c,s*0.58,0.22,1.24);add(B(0.056,0.03,0.26),w,s*0.58,0.26,1.24);}
+    for(const s of [-1,1]){Pf([[0.36,0.22],[0.36,0.28],[0.2,0.38],[-0.66,0.42],[-0.9,0.33],[-0.9,0.22]],0.26,c,s*0.47,0.05);for(const y of [0.36,0.29])add(B(0.02,0.035,0.95),w,s*0.605,y,-0.25);}
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),'#7a7a84',s*0.3,0.8,-1.1,-0.25);add(rb(1.44,0.08,0.42,0.035),c,0,1.03,-1.16,0.12);for(const z of [-1.08,-1.22])add(B(1.44,0.012,0.06),w,0,1.074,z,0.12);for(const s of [-1,1])add(rb(0.05,0.34,0.52,0.02),c,s*0.74,1.0,-1.15);
+    for(const s of [-1,1]){ex(s*0.17,0.46,-1.05,0.3,0.065,'#e4e4ec',0.3);tl(s*0.6,0.28,-0.98,0.045);}
+    return {t:'#26262c',r:'#d8d8e0',h:'#9a9aa4',k:'spoke',p:'#b0b0ba'};},
+  // 2 甜心糖果屋：窄窄的粉紅圓鼻子＋上面奶油糖霜往下滴＋彩色糖粒、拐杖糖管子框保險桿、巧克力底＋奶油糖霜側箱、粉白直條紋座椅、後面拐杖糖、棒棒糖、甜甜圈輪子
+  T=>{const {add,B,Cy,Sp,Tor,rb,Pf,hl,tl,ex,band,stube}=T,P='#ff9ec8',F='#fff4f2',CH='#8a5230',R='#ff3a6a';let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;const CC=[R,'#ffffff'],SC=['#ff4a4a','#ffd23f','#4ab0ff','#5ad86a','#ffffff','#b07aff'];
+    chassis(T,{seat:P,seat2:'#ffffff',engine:false,bars:false,frame:'#e87aa8'});
+    Pf([[1.1,0.24],[1.1,0.3],[0.95,0.38],[0.55,0.46],[0.2,0.5],[0.04,0.46],[0.04,0.24]],0.42,P,0,0.08);
+    band([[1.19,0.38],[1.12,0.44],[1.02,0.465],[0.75,0.525]],0.5,F,0,0.045,0.0);
+    for(const [x,z,l] of [[-0.14,1.15,0.1],[0.04,1.16,0.16],[0.18,1.14,0.08],[-0.26,0.95,0.12],[0.26,1.0,0.09],[0.26,0.82,0.14],[-0.26,0.8,0.08]]){const y=z>1.0?0.4:0.43+(1.0-z)*0.2;add(Cy(0.03,0.03,l,8),F,x,y-l/2,z);add(Sp(0.036,null,null,8),F,x,y-l,z);}
+    for(let i=0;i<14;i++){const z=0.78+rnd()*0.3,y=0.585-(z-0.78)*0.27;add(B(0.06,0.02,0.02),SC[i%6],-0.18+rnd()*0.36,y,z,0,rnd()*3);}
+    stube([[-0.56,0.2,0.62],[-0.56,0.2,1.22],[-0.44,0.3,1.36],[0.44,0.3,1.36],[0.56,0.2,1.22],[0.56,0.2,0.62]],0.04,CC,0.12);
+    for(const s of [-1,1])stube([[s*0.33,0.24,1.0],[s*0.42,0.38,1.18],[s*0.44,0.32,1.33]],0.03,CC,0.11);
+    for(const s of [-1,1]){add(rb(0.25,0.18,0.9,0.06),CH,s*0.46,0.3,-0.32);add(rb(0.27,0.1,0.92,0.05),F,s*0.46,0.43,-0.32);for(const z of [0.05,-0.35,-0.68])add(Sp(0.035,0.05,0.035,8),F,s*0.595,0.37,z);for(let i=0;i<6;i++)add(B(0.06,0.02,0.02),SC[(i+3)%6],s*0.46+(rnd()-0.5)*0.16,0.485,-0.7+i*0.15,0,rnd()*3);}
+    for(const x of [-0.12,0.12])add(B(0.08,0.46,0.012),P,x,0.65,-0.497,0.2);for(const x of [-0.12,0.12])add(B(0.08,0.014,0.34),P,x,0.474,-0.28);
+    for(const s of [-1,1])stube([[s*0.3,0.42,-0.9],[s*0.3,0.86,-0.98],[s*0.3,0.98,-1.08],[s*0.3,0.94,-1.2],[s*0.3,0.84,-1.22]],0.04,CC,0.12);
+    add(rb(0.5,0.22,0.3,0.05),'#ffb6d5',0,0.42,-0.95);
+    add(Cy(0.018,0.018,0.72,6),'#ffffff',0.12,0.92,-1.02);add(Cy(0.17,0.17,0.06,20),'#ff5aa0',0.12,1.36,-1.02,0,0,Math.PI/2);for(const s of [-1,1]){add(Tor(0.11,0.024,0,20).rotateY(Math.PI/2),'#ffffff',0.12+s*0.033,1.36,-1.02);add(Tor(0.05,0.02,0,14).rotateY(Math.PI/2),'#ffe14a',0.12+s*0.033,1.36,-1.02);}
+    for(const s of [-1,1])hl(s*0.15,0.3,1.195,0.05,'#ffffff');
+    for(const s of [-1,1]){ex(s*0.2,0.34,-1.1,0.18,0.05,'#ffffff',0.3);tl(s*0.42,0.3,-0.8,0.045);}
+    return {t:'#8a5428',r:'#ff9ac8',h:'#ffffff',k:'donut'};},
+  // 3 萌萌小恐龍：大大的恐龍頭（大眼睛、笑嘴、牙齒、頭上刺）、黃綠弧形保險桿、側箱黃刺、尾巴、刺刺尾翼
+  T=>{const {add,Cy,Sp,Cn,rb,hl,tl,ex,eye,arc,Dc}=T,G='#62d062',G2='#3ea83e',LG='#dff08a',S='#f0e04a';
+    chassis(T,{seat:'#ffd84a',seat2:'#ffe98a',engine:'#3a6a3a',bar:G2,frame:G2});
+    for(const s of [-1,1]){add(rb(0.22,0.28,1.0,0.08),G,s*0.46,0.33,-0.3);for(const z of [0.0,-0.3,-0.6])add(Cn(0.05,0.12),S,s*0.46,0.53,z);}
+    add(rb(0.72,0.28,0.55,0.12),G,0,0.36,0.42);arc(0.66,0.038,'#c8dc4a',0.22,0.74);
+    add(Sp(0.4,0.31,0.36,18),G,0,0.6,0.92);add(Sp(0.34,0.17,0.28,16),G,0,0.54,1.14);add(Sp(0.3,0.1,0.24,14),LG,0,0.41,1.12);
+    for(const x of [-0.18,-0.09,0,0.09,0.18])add(Cn(0.026,0.065,4),'#ffffff',x,0.44,1.12+0.27*Math.sqrt(Math.max(0,1-(x/0.32)**2))-0.03,Math.PI);
+    for(const s of [-1,1]){add(Sp(0.09,0.105,0.04,12),'#ffffff',s*0.16,0.78,1.155);eye(s*0.16,0.775,1.14,0.07);add(Sp(0.02,null,null,6),'#2a4a2a',s*0.07,0.6,1.405);}
+    if(Dc)for(const s of [-1,1])Dc('blush',0.1,0.05,s*0.27,0.62,1.17,0,s*0.7);
+    for(const [y,z,r,th] of [[0.9,1.0,0.055,0.25],[0.91,0.86,0.07,0],[0.86,0.7,0.06,-0.3]])add(Cn(r,0.13),S,0,y,z,th);
     add(Cy(0.01,0.2,0.75,12),G,0,0.42,-1.35,-Math.PI/2);for(const [y,z,r] of [[0.6,-1.08,0.06],[0.56,-1.28,0.05],[0.5,-1.48,0.04]])add(Cn(r,0.11),S,0,y,z,-0.3);
-    for(const s of [-1,1])add(rb(0.05,0.4,0.08,0.02),G2,s*0.32,0.8,-1.0,-0.2);add(rb(1.2,0.06,0.3,0.03),G,0,1.0,-1.04,0.1);for(let i=-2;i<=2;i++)add(Cn(0.045,0.1),S,i*0.24,1.07,-1.04);
-    for(const s of [-1,1])hl(s*0.38,0.25,1.21,0.055,'#f4f4f4');
+    for(const s of [-1,1])add(rb(0.05,0.4,0.08,0.02),G2,s*0.32,0.8,-1.0,-0.2);add(rb(1.24,0.07,0.32,0.03),G,0,1.0,-1.04,0.1);for(let i=-2;i<=2;i++)add(Cn(0.05,0.11),S,i*0.24,1.08,-1.04);
+    for(const s of [-1,1])hl(s*0.4,0.25,1.18,0.05,'#f4f4f4');
     for(const s of [-1,1]){ex(s*0.32,0.36,-1.05,0.25,0.055,'#c8c8d0',0.3);tl(s*0.45,0.3,-0.86,0.045);}
-    return {t:'#1c1c22',r:'#ffd84a',h:'#3e9e3e'};},
-  // 4 活力小蜜蜂：黃黑條紋、觸角、條紋大肚子＋針、透明感翅膀、蜂蜜棒
-  T=>{const {add,Cy,Sp,Tor,Cn,rb,limb,hl,tl,ex}=T,Y='#ffc820',K='#2a2a2a';
-    chassis(T,{seat:K,engine:'#3a3a3a',bar:K});
-    add(rb(0.84,0.3,0.9,0.13),Y,0,0.37,0.75);for(const z of [0.95,0.62])add(rb(0.87,0.32,0.12,0.06),K,0,0.37,z);add(rb(0.92,0.1,0.12,0.04),K,0,0.24,1.24);
-    for(const s of [-1,1]){limb([s*0.12,0.5,1.0],[s*0.19,0.8,1.12],0.014,K,0.014,false);add(Sp(0.045,null,null,10),K,s*0.19,0.82,1.13);}
-    for(const s of [-1,1]){add(rb(0.18,0.28,1.0,0.07),Y,s*0.45,0.33,-0.33);for(const z of [-0.1,-0.5])add(rb(0.19,0.29,0.1,0.04),K,s*0.45,0.33,z);}
-    add(Sp(0.4,0.32,0.5,16),Y,0,0.6,-1.0);for(const [z,f] of [[-0.84,0.95],[-1.08,0.985],[-1.3,0.8]])add(Tor(1,0.09,0,24).scale(0.4*f,0.32*f,1),K,0,0.6,z);add(Cn(0.06,0.18,8),K,0,0.6,-1.57,-Math.PI/2);
-    for(const s of [-1,1]){add(Sp(0.4,0.025,0.21,12),'#eef9ff',s*0.36,0.98,-0.66,0,-s*0.55,s*0.22);}
-    add(Cy(0.02,0.02,0.42,6),'#a06a30',-0.34,1.05,-1.12,0,0,0.3);for(let i=0;i<3;i++)add(Cy(0.075,0.075,0.04,12),'#e8a020',-0.4,1.24+i*0.055,-1.12,0,0,0.3);add(Sp(0.05,null,null,8),'#e8a020',-0.42,1.4,-1.12);
-    for(const s of [-1,1])hl(s*0.27,0.42,1.2,0.07,K);
-    for(const s of [-1,1]){ex(s*0.3,0.34,-1.2,0.2,0.055,'#c8c8d0',0.35);tl(s*0.15,0.62,-1.47,0.04);}
-    return {t:'#1c1c22',r:'#ffc820',h:'#2a2a2a'};},
-  // 5 未來霓虹：深色尖車身、發亮的霓虹線（青＋桃紅）、LED 車燈
-  T=>{const {add,Lp,B,Tor,rb,Pf,hl,tl,ex,halo}=T,D='#1e1e2a',P='#2c2c40',C='#22f0ff',M='#ff3ad8';
-    chassis(T,{seat:P,frame:'#15151c',bar:P,engine:'#2a2a38'});
-    Pf([[1.3,0.18],[1.3,0.26],[0.95,0.36],[0.3,0.5],[-0.05,0.5],[-0.05,0.18]],0.6,D,0,0.05);
-    for(const s of [-1,1]){Lp(B(0.025,0.02,0.68),C,s*0.31,0.485,0.625,0.21);Lp(B(0.02,0.02,0.3),M,s*0.07,0.475,0.86,0.21,s*0.45);}
-    for(const s of [-1,1]){Pf([[0.42,0.17],[0.42,0.25],[0.25,0.38],[-0.75,0.42],[-0.95,0.3],[-0.95,0.17]],0.24,P,s*0.47,0.02);Lp(B(0.015,0.025,1.1),C,s*0.6,0.31,-0.25);Lp(B(0.015,0.02,1.1),M,s*0.6,0.21,-0.25);}
-    add(B(1.45,0.04,0.28),D,0,0.18,1.24);Lp(B(1.45,0.02,0.02),C,0,0.2,1.385);for(const s of [-1,1])add(rb(0.04,0.16,0.32,0.015),P,s*0.73,0.23,1.24);
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),D,s*0.3,0.8,-1.1,-0.25);add(B(1.42,0.05,0.38),D,0,1.04,-1.16,0.12);Lp(B(1.42,0.02,0.02),M,0,1.08,-0.975,0.12);for(const s of [-1,1]){add(B(0.04,0.32,0.48),P,s*0.73,1.0,-1.14);Lp(B(0.045,0.02,0.48),C,s*0.73,1.165,-1.14);}
-    for(const s of [-1,1]){add(B(0.22,0.06,0.02),'#101018',s*0.17,0.25,1.345);Lp(B(0.19,0.035,0.02),'#e8fcff',s*0.17,0.25,1.36);halo.push([s*0.17,0.25,1.4,0.4]);}
+    return {t:'#2a3a2a',r:'#d8e85a',h:'#3e9e3e',k:'spoke',p:'#a8c040'};},
+  // 4 活力小蜜蜂：車頭是黃黑條紋的蜜蜂肚子＋觸角、金色弧形保險桿、蜂巢側箱、咖啡色座椅、翅膀、蜂蜜罐
+  T=>{const {add,Cy,Sp,Tor,Cn,rb,limb,hl,tl,ex,arc}=T,Y='#ffc820',K='#2e2a26',GD='#e8a818';
+    chassis(T,{seat:'#5a3a24',seat2:'#7a5236',engine:'#5a4a3a',bar:GD,frame:'#3a3028'});
+    add(Sp(0.38,0.3,0.5,18),Y,0,0.44,0.84);for(const [z,f] of [[0.62,0.9],[0.86,1.0],[1.1,0.82]])add(Tor(1,0.07,0,24).scale(0.38*f,0.3*f,1),K,0,0.44,z);add(Sp(0.14,0.12,0.1,12),K,0,0.44,1.31);
+    for(const s of [-1,1]){limb([s*0.1,0.66,0.62],[s*0.2,0.98,0.72],0.016,K,0.016,false);add(Sp(0.05,null,null,10),K,s*0.2,1.0,0.73);}
+    arc(0.7,0.04,GD,0.2,0.66);add(rb(0.9,0.08,0.12,0.04),K,0,0.2,1.32);
+    for(const s of [-1,1]){add(rb(0.22,0.28,0.95,0.07),'#f0a818',s*0.46,0.33,-0.3);for(let r=0;r<3;r++)for(let i=0;i<5;i++)add(Cy(0.052,0.052,0.02,6),'#ffd848',s*0.575,0.25+r*0.085,0.06-i*0.16-(r%2)*0.08,0,0,Math.PI/2);add(rb(0.23,0.04,0.96,0.02),GD,s*0.46,0.47,-0.3);}
+    for(const s of [-1,1]){add(Sp(0.2,0.02,0.36,12),'#eaf8ff',s*0.3,1.05,-0.95,0.5,0,s*0.65);add(Sp(0.13,0.016,0.26,10),'#eaf8ff',s*0.24,0.9,-1.08,0.9,0,s*0.5);add(Sp(0.21,0.004,0.37,12),'#8ac8e8',s*0.3,1.05,-0.95,0.5,0,s*0.65);}
+    add(Sp(0.17,0.16,0.17,14),'#f0a020',0.0,0.76,-1.02);add(Cy(0.12,0.12,0.06,14),'#d88a10',0,0.92,-1.02);add(Sp(0.13,0.04,0.13,12),'#ffd040',0,0.95,-1.02);add(Cy(0.015,0.015,0.32,6),'#a06a30',0.06,1.06,-1.02,0,0,-0.3);for(let i=0;i<3;i++)add(Cy(0.045,0.045,0.025,10),'#e8a020',0.1-i*0.01,1.18+i*0.035,-1.02,0,0,-0.3);
+    for(const s of [-1,1])hl(s*0.24,0.38,1.18,0.055,K);
+    for(const s of [-1,1]){ex(s*0.3,0.34,-1.12,0.2,0.055,'#c8c8d0',0.35);tl(s*0.42,0.3,-0.8,0.045);}
+    return {t:'#3a2a1a',r:'#ffc820',h:'#6a4a1a',k:'spoke',p:'#d89a10'};},
+  // 5 未來霓虹：深藍紫車身、輪廓都有發亮的青色／桃紅霓虹線、LED 車燈、霓虹尾翼
+  T=>{const {add,Lp,B,Tor,rb,Pf,hl,tl,ex,halo,lseg}=T,D='#1c1c3a',P='#2c2456',C='#22f0ff',M='#ff3ad8';
+    chassis(T,{seat:'#24243e',seat2:'#34345a',frame:'#16162a',bar:P,engine:'#2a2a48'});
+    Pf([[1.14,0.25],[1.15,0.3],[1.02,0.38],[0.68,0.46],[0.25,0.5],[0.04,0.46],[0.04,0.25]],0.66,D,0,0.08);
+    const NT=[[1.23,0.3],[1.1,0.45],[0.68,0.54],[0.25,0.58],[0.0,0.54]];for(const s of [-1,1])for(let i=0;i<NT.length-1;i++)lseg([s*0.3,NT[i][1],NT[i][0]],[s*0.3,NT[i+1][1],NT[i+1][0]],0.022,C);
+    for(const s of [-1,1])lseg([s*0.06,0.55,0.95],[s*0.16,0.59,0.45],0.02,M);
+    for(const s of [-1,1]){Pf([[0.36,0.22],[0.36,0.28],[0.2,0.38],[-0.66,0.42],[-0.9,0.33],[-0.9,0.22]],0.26,P,s*0.47,0.05);lseg([s*0.605,0.33,0.4],[s*0.605,0.46,0.22],0.02,C);lseg([s*0.605,0.46,0.22],[s*0.605,0.47,-0.7],0.02,C);lseg([s*0.605,0.25,0.38],[s*0.605,0.25,-0.92],0.018,M);}
+    add(rb(1.46,0.05,0.26,0.02),D,0,0.17,1.3);Lp(B(1.46,0.02,0.02),C,0,0.2,1.435);for(const s of [-1,1]){add(rb(0.05,0.17,0.36,0.02),P,s*0.73,0.22,1.28);lseg([s*0.758,0.3,1.12],[s*0.758,0.3,1.44],0.02,M);}
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),D,s*0.3,0.8,-1.1,-0.25);add(rb(1.44,0.07,0.42,0.03),D,0,1.04,-1.16,0.12);Lp(B(1.44,0.02,0.02),M,0,1.075,-0.95,0.12);Lp(B(1.44,0.02,0.02),C,0,1.035,-1.37,0.12);for(const s of [-1,1]){add(rb(0.05,0.34,0.52,0.02),P,s*0.74,1.0,-1.15);lseg([s*0.768,1.17,-0.9],[s*0.768,1.17,-1.4],0.022,C);lseg([s*0.768,0.84,-0.9],[s*0.768,1.17,-0.9],0.02,M);}
+    for(const x of [-0.12,0.12])Lp(B(0.025,0.4,0.012),C,x,0.65,-0.497,0.2);
+    for(const s of [-1,1]){add(B(0.22,0.06,0.02),'#101018',s*0.17,0.28,1.235);Lp(B(0.19,0.035,0.02),'#e8fcff',s*0.17,0.28,1.25);halo.push([s*0.17,0.28,1.29,0.4]);}
     Lp(B(0.46,0.035,0.02),M,0,0.33,-1.075);
-    for(const s of [-1,1]){const e=ex(s*0.2,0.45,-1.05,0.28,0.06,'#3a3a48',0.25);Lp(Tor(0.068,0.013,0,14),C,e[0],e[1],e[2],0.25);}
-    return {t:'#141418',r:'#22d8f0',h:'#1a1a24'};},
-  // 6 軟萌橘貓：貓頭車頭（耳朵、眼睛、鬍鬚、鼻子）、肉球保險桿、條紋、捲捲尾巴
-  T=>{const {add,B,Cy,Sp,Tor,Cn,rb,hl,tl,ex}=T,O='#ff9a3c',O2='#e0681a',CR='#fff0d8',PK='#ff9ab0',K='#2a1a1a';
-    chassis(T,{seat:'#ffe2b0',engine:'#c87a3a',bar:O2});
-    add(rb(0.78,0.28,0.6,0.12),O,0,0.35,0.5);add(rb(1.1,0.11,0.15,0.05),O,0,0.24,1.1);
-    for(const s of [-1,1]){add(rb(0.2,0.28,1.1,0.08),O,s*0.45,0.33,-0.3);for(const z of [0.05,-0.25,-0.55])add(B(0.215,0.02,0.06),O2,s*0.45,0.475,z);}
-    add(Sp(0.36,0.3,0.3,16),O,0,0.58,0.95);for(const x of [-0.08,0,0.08])add(B(0.04,0.02,0.13),O2,x,0.873,0.9,0.25);
-    add(Sp(0.2,0.12,0.12,12),CR,0,0.5,1.2);add(Sp(0.04,0.03,0.03,8),PK,0,0.585,1.31);for(const s of [-1,1])add(Tor(0.04,0.01,Math.PI,8).rotateZ(Math.PI),K,s*0.04,0.535,1.315);
-    for(const s of [-1,1]){add(Sp(0.07,0.09,0.04,12),K,s*0.15,0.68,1.19,0,s*0.35);add(Sp(0.025,null,null,6),'#ffffff',s*0.15+0.022,0.72,1.225);add(Sp(0.05,0.02,0.03,8),PK,s*0.25,0.55,1.15);
-      add(Cn(0.11,0.2,8),O,s*0.2,0.9,0.92,0,0,-s*0.28);add(Cn(0.06,0.12,8),PK,s*0.2,0.89,0.975,0,0,-s*0.28);
-      for(const a of [0.15,-0.1])add(B(0.2,0.008,0.008),'#5a3a2a',s*0.3,0.5+a*0.2,1.15,0,0,s*a);
-      add(Sp(0.13,0.08,0.12,12),CR,s*0.26,0.27,1.2);for(const d of [-0.06,0,0.06])add(Sp(0.026,null,null,6),PK,s*0.26+d,0.3,1.31);}
+    for(const s of [-1,1]){const e=ex(s*0.2,0.45,-1.05,0.28,0.06,'#3a3a58',0.25);Lp(Tor(0.068,0.013,0,14),C,e[0],e[1],e[2],0.25);}
+    return {t:'#141418',r:'#22d8f0',h:'#1a1a2e',k:'spoke',p:'#ff3ad8'};},
+  // 6 軟萌橘貓：大貓頭趴在車頭（大眼睛、ω 嘴、鬍鬚、耳朵）、奶油色前爪保險桿、虎斑條紋、奶油座椅＋肉球、捲捲尾巴
+  T=>{const {add,B,Cy,Sp,Tor,Cn,rb,hl,tl,ex,eye,arc,Dc}=T,O='#ffa850',O2='#e8782a',CR='#fff2dc',PK='#ff9ab0',K='#2a1a1a';
+    chassis(T,{seat:'#ffe6c0',seat2:'#fff6e6',engine:'#c87a3a',bar:O2,frame:O2});
+    add(rb(0.78,0.28,0.55,0.12),O,0,0.35,0.48);for(const x of [-0.2,0,0.2])add(B(0.05,0.02,0.4),O2,x,0.495,0.48);
+    arc(0.68,0.075,CR,0.24,0.66);
+    for(const s of [-1,1]){add(rb(0.22,0.28,1.0,0.08),O,s*0.46,0.33,-0.3);for(const z of [0.1,-0.15,-0.4,-0.65])add(B(0.225,0.02,0.07),O2,s*0.46,0.475,z);for(const z of [0.1,-0.15,-0.4,-0.65])add(B(0.02,0.16,0.07),O2,s*0.575,0.38,z);}
+    add(Sp(0.38,0.32,0.32,18),O,0,0.62,0.98);for(const x of [-0.09,0,0.09])add(B(0.045,0.02,0.14),O2,x,0.935,0.92,0.25);
+    add(Sp(0.21,0.13,0.12,12),CR,0,0.53,1.23);add(Sp(0.04,0.03,0.03,8),PK,0,0.62,1.345);for(const s of [-1,1])add(Tor(0.042,0.011,Math.PI,8).rotateZ(Math.PI),K,s*0.042,0.565,1.35);
+    for(const s of [-1,1]){add(Sp(0.085,0.1,0.04,12),'#ffffff',s*0.16,0.72,1.235);eye(s*0.16,0.72,1.225,0.075);if(Dc)Dc('blush',0.1,0.05,s*0.27,0.6,1.24,0,s*0.6);
+      add(Cn(0.12,0.22,8),O,s*0.21,0.96,0.94,0,0,-s*0.28);add(Cn(0.065,0.13,8),PK,s*0.21,0.95,0.995,0,0,-s*0.28);
+      for(const a of [0.15,-0.1])add(B(0.22,0.008,0.008),'#5a3a2a',s*0.33,0.53+a*0.2,1.2,0,0,s*a);
+      add(Sp(0.14,0.085,0.13,12),CR,s*0.26,0.28,1.26);for(const d of [-0.06,0,0.06])add(Sp(0.026,null,null,6),PK,s*0.26+d,0.31,1.38);}
     for(let i=0;i<18;i++){const t=i/17;add(Sp(0.088-t*0.022,null,null,10),i>=15?CR:((i/3)|0)%2?O2:O,0.3,0.45+0.85*t,-1.08-0.32*Math.sin(t*Math.PI));}
-    add(Sp(0.07,0.055,0.02,10),PK,0,0.58,-0.495);for(const [x,y] of [[-0.07,0.69],[0,0.71],[0.07,0.69]])add(Sp(0.028,0.028,0.015,8),PK,x,y,-0.52);
-    for(const s of [-1,1])hl(s*0.48,0.25,1.18,0.05,CR);
+    add(Sp(0.07,0.055,0.02,10),PK,0,0.6,-0.5);for(const [x,y] of [[-0.07,0.71],[0,0.73],[0.07,0.71]])add(Sp(0.028,0.028,0.015,8),PK,x,y,-0.525);add(Sp(0.05,0.012,0.04,8),PK,0,0.477,-0.25);
+    for(const s of [-1,1])hl(s*0.48,0.26,1.16,0.05,CR);
     for(const x of [-0.32,-0.14]){ex(x,0.36,-1.05,0.25,0.05,'#c8c8d0',0.3);}for(const s of [-1,1])tl(s*0.45,0.3,-0.86,0.045);
-    return {t:'#2a2420',r:'#ffe2b0',h:'#ff9a3c'};},
-  // 7 萌鯊突擊號：鯊魚頭車頭（張嘴、牙齒、眼睛、鰓）、背鰭、尾鰭、胸鰭、白肚子
-  T=>{const {add,B,Sp,Cn,rb,Pf,hl,tl,ex}=T,Bl='#4a8ee0',B2='#3a74c4',W='#f4f8ff',MO='#3a1a28';
-    chassis(T,{seat:'#cfe4ff',engine:'#3a4a6a',bar:B2});
-    for(const s of [-1,1]){add(rb(0.2,0.28,1.1,0.08),Bl,s*0.45,0.33,-0.3);add(rb(0.205,0.09,1.0,0.04),W,s*0.45,0.235,-0.3);add(Sp(0.18,0.025,0.1,10),Bl,s*0.6,0.3,0.25,0,s*0.4,-s*0.3);}
-    add(Sp(0.4,0.27,0.55,18),Bl,0,0.48,0.82);add(Sp(0.38,0.2,0.5,16),W,0,0.4,0.86);
-    add(Sp(0.24,0.1,0.12,14),MO,0,0.4,1.3);add(Sp(0.2,0.04,0.08,10),'#e05a6a',0,0.34,1.33);
-    for(const x of [-0.16,-0.08,0,0.08,0.16]){const z=1.37-1.5*x*x;add(Cn(0.025,0.06,4),'#ffffff',x,0.46,z,Math.PI);add(Cn(0.022,0.05,4),'#ffffff',x,0.335,z-0.01);}
-    for(const s of [-1,1]){add(Sp(0.07,null,null,12),'#ffffff',s*0.25,0.6,1.1);add(Sp(0.042,null,null,10),'#141414',s*0.27,0.61,1.155);add(Sp(0.015,null,null,6),'#ffffff',s*0.28,0.635,1.19);for(const z of [0.62,0.55,0.48])add(B(0.012,0.12,0.02),B2,s*0.372,0.5,z);}
-    Pf([[-0.62,0.55],[-1.0,1.15],[-1.1,1.12],[-1.08,0.55]],0.07,Bl,0,0.02);
-    add(Sp(0.25,0.18,0.35,14),Bl,0,0.42,-1.1);Pf([[-1.12,0.42],[-1.5,0.92],[-1.58,0.9],[-1.32,0.42]],0.06,Bl,0,0.015);Pf([[-1.15,0.36],[-1.45,0.12],[-1.5,0.16],[-1.3,0.4]],0.06,Bl,0,0.015);
-    for(const s of [-1,1])hl(s*0.3,0.32,1.1,0.055,W);
+    return {t:'#5a3a24',r:'#ffe2c0',h:'#ffffff',k:'paw',p:'#ff9ab0'};},
+  // 7 萌鯊突擊號：大鯊魚頭車頭（藍背白肚、張大嘴、尖牙、大眼睛、鰓）、白色弧形前翼、胸鰭、浪花側箱、背鰭、尾鰭尾翼
+  T=>{const {add,B,Sp,Cn,Tor,rb,Pf,hl,tl,ex,eye,arc,Dc}=T,Bl='#5aa8f0',B2='#3a84d4',W='#f6faff',MO='#4a1a2a';
+    chassis(T,{seat:'#e0eeff',seat2:'#ffffff',engine:'#4a5a7a',bar:B2,frame:B2});
+    for(const s of [-1,1]){add(rb(0.22,0.28,1.0,0.08),Bl,s*0.46,0.33,-0.3);add(rb(0.225,0.09,0.95,0.04),W,s*0.46,0.235,-0.3);for(const z of [-0.1,-0.45])add(Tor(0.07,0.014,Math.PI,10).rotateY(Math.PI/2),W,s*0.575,0.36,z);add(Sp(0.2,0.025,0.11,10),Bl,s*0.62,0.3,0.25,0,s*0.4,-s*0.3);}
+    arc(0.68,0.04,W,0.2,0.68);
+    add(Sp(0.42,0.29,0.56,18),Bl,0,0.5,0.82);add(Sp(0.4,0.21,0.52,16),W,0,0.41,0.86);
+    add(Sp(0.27,0.12,0.13,14),MO,0,0.41,1.31);add(Sp(0.22,0.045,0.08,10),'#e05a6a',0,0.35,1.34);
+    for(const x of [-0.2,-0.12,-0.04,0.04,0.12,0.2]){const z=1.39-1.3*x*x;add(Cn(0.03,0.075,4),'#ffffff',x,0.49,z,Math.PI);add(Cn(0.026,0.06,4),'#ffffff',x,0.335,z-0.01);}
+    for(const s of [-1,1]){add(Sp(0.08,0.095,0.04,12),'#ffffff',s*0.24,0.64,1.14,0,s*0.4);eye(s*0.24,0.64,1.13,0.07);for(const z of [0.62,0.55,0.48])add(B(0.012,0.13,0.02),B2,s*0.392,0.52,z);}
+    if(Dc)for(const s of [-1,1])Dc('blush',0.09,0.045,s*0.33,0.55,1.1,0,s*0.8);
+    Pf([[-0.62,0.55],[-1.0,1.18],[-1.12,1.15],[-1.08,0.55]],0.07,Bl,0,0.02);
+    add(Sp(0.25,0.18,0.35,14),Bl,0,0.42,-1.1);Pf([[-1.12,0.42],[-1.5,0.95],[-1.6,0.93],[-1.32,0.42]],0.06,Bl,0,0.015);Pf([[-1.15,0.36],[-1.45,0.12],[-1.5,0.16],[-1.3,0.4]],0.06,Bl,0,0.015);
+    for(const s of [-1,1])hl(s*0.33,0.3,1.08,0.05,W);
     for(const s of [-1,1]){ex(s*0.3,0.36,-1.05,0.25,0.055,'#c8c8d0',0.3);tl(s*0.45,0.3,-0.86,0.045);}
-    return {t:'#1c1c22',r:'#d8e8ff',h:'#3a74c4'};},
-  // 8 復古蒸氣龐克：黃銅鍋爐車頭＋大頭燈、煙囪、齒輪、銅管、發條鑰匙、蒸汽排氣管
-  T=>{const {add,Lp,B,Cy,Sp,Tor,rb,Pf,hl,tl,ex,halo}=T,BR='#c8963c',CU='#b8683a',DB='#5a3e24',LE='#7a3a1e',IR='#3a3530';
-    chassis(T,{seat:LE,frame:IR,bar:CU,engine:DB});
-    add(Cy(0.27,0.27,0.85,18),BR,0,0.46,0.78,Math.PI/2);for(const z of [0.45,0.75,1.05])add(Tor(0.275,0.03,0,20),CU,0,0.46,z);
-    add(Cy(0.25,0.25,0.04,18),DB,0,0.46,1.215,Math.PI/2);for(let i=0;i<8;i++){const a=i*Math.PI/4;add(Sp(0.016,null,null,6),BR,Math.cos(a)*0.2,0.46+Math.sin(a)*0.2,1.24);}
-    add(Cy(0.14,0.14,0.08,18),BR,0,0.5,1.25,Math.PI/2);Lp(Cy(0.105,0.105,0.02,18),'#fff2c0',0,0.5,1.297,Math.PI/2);halo.push([0,0.5,1.33,0.8]);
-    add(Cy(0.06,0.08,0.26,12),IR,0,0.83,1.0);add(Cy(0.11,0.07,0.09,12),IR,0,0.99,1.0);add(Tor(0.07,0.012,0,12).rotateX(Math.PI/2),BR,0,0.8,1.0);
-    Pf([[1.4,0.16],[1.22,0.32],[1.1,0.32],[1.1,0.16]],0.8,IR,0);
-    for(const s of [-1,1]){hl(s*0.4,0.36,1.18,0.045,BR);
-      add(rb(0.18,0.26,1.0,0.05),DB,s*0.46,0.32,-0.32);add(B(0.19,0.02,1.0),BR,s*0.46,0.455,-0.32);add(Cy(0.03,0.03,1.1,8),CU,s*0.36,0.52,0.0,Math.PI/2);
-      add(Cy(0.13,0.13,0.03,16),CU,s*0.565,0.33,-0.35,0,0,Math.PI/2);add(Cy(0.05,0.05,0.04,10),BR,s*0.575,0.33,-0.35,0,0,Math.PI/2);for(let i=0;i<10;i++){const a=i*Math.PI/5;add(B(0.03,0.05,0.05),CU,s*0.565,0.33+Math.sin(a)*0.15,-0.35+Math.cos(a)*0.15,a);}}
+    return {t:'#26262c',r:'#c8ccd4',h:'#7a8a9a',k:'spoke',p:'#9aa4b0'};},
+  // 8 復古蒸氣龐克：黃銅鍋爐車頭＋大頭燈、排障器柵欄、煙囪、齒輪、銅管、壓力錶、皮椅、發條鑰匙、蒸汽排氣管
+  T=>{const {add,Lp,B,Cy,Sp,Tor,rb,hl,tl,ex,halo}=T,BR='#e0aa48',CU='#c87840',DB='#6a4a2c',LE='#8a4424',IR='#4a4038';
+    chassis(T,{seat:LE,seat2:'#a8582e',frame:IR,bar:CU,engine:DB});
+    add(Cy(0.28,0.28,0.85,18),BR,0,0.46,0.78,Math.PI/2);for(const z of [0.45,0.75,1.05])add(Tor(0.285,0.03,0,20),CU,0,0.46,z);
+    add(Cy(0.26,0.26,0.04,18),DB,0,0.46,1.215,Math.PI/2);for(let i=0;i<8;i++){const a=i*Math.PI/4;add(Sp(0.018,null,null,6),BR,Math.cos(a)*0.21,0.46+Math.sin(a)*0.21,1.24);}
+    add(Cy(0.15,0.15,0.08,18),BR,0,0.5,1.25,Math.PI/2);Lp(Cy(0.115,0.115,0.02,18),'#fff2c0',0,0.5,1.297,Math.PI/2);halo.push([0,0.5,1.33,0.8]);
+    add(Cy(0.06,0.08,0.26,12),IR,0,0.84,1.0);add(Cy(0.11,0.07,0.09,12),IR,0,1.0,1.0);add(Tor(0.07,0.012,0,12).rotateX(Math.PI/2),BR,0,0.8,1.0);
+    for(let i=-3;i<=3;i++)add(B(0.035,0.2,0.04),BR,i*0.1,0.25,1.34-Math.abs(i)*0.03,-0.35);add(B(0.74,0.04,0.06),BR,0,0.15,1.38);add(B(0.74,0.035,0.05),CU,0,0.34,1.28);
+    add(Cy(0.07,0.07,0.03,14),'#f4ecd8',0.2,0.75,0.62,0.6);add(Tor(0.07,0.012,0,14),BR,0.2,0.75,0.62,0.6);add(B(0.006,0.05,0.01),'#2a2a2a',0.2,0.765,0.635,0.6,0,0.6);
+    for(const s of [-1,1]){hl(s*0.42,0.36,1.18,0.045,BR);
+      add(rb(0.2,0.26,1.0,0.05),DB,s*0.46,0.32,-0.32);add(B(0.21,0.02,1.0),BR,s*0.46,0.455,-0.32);add(Cy(0.03,0.03,1.1,8),CU,s*0.36,0.52,0.0,Math.PI/2);for(let i=0;i<5;i++)add(Sp(0.014,null,null,6),BR,s*0.565,0.42,0.1-i*0.2);
+      add(Cy(0.14,0.14,0.03,16),BR,s*0.575,0.32,-0.38,0,0,Math.PI/2);add(Cy(0.05,0.05,0.04,10),CU,s*0.585,0.32,-0.38,0,0,Math.PI/2);for(let i=0;i<10;i++){const a=i*Math.PI/5;add(B(0.03,0.05,0.05),BR,s*0.575,0.32+Math.sin(a)*0.16,-0.38+Math.cos(a)*0.16,a);}
+      add(Cy(0.09,0.09,0.03,14),CU,s*0.575,0.36,-0.08,0,0,Math.PI/2);for(let i=0;i<8;i++){const a=i*Math.PI/4;add(B(0.03,0.035,0.035),CU,s*0.575,0.36+Math.sin(a)*0.1,-0.08+Math.cos(a)*0.1,a);}}
     add(Cy(0.025,0.025,0.3,8),BR,0,0.66,-1.12);for(const s of [-1,1])add(Tor(0.085,0.025,0,14).rotateY(Math.PI/2),BR,0,0.92,-1.12+s*0.09);
     for(let i=0;i<3;i++)for(const s of [-1,1])add(Sp(0.018,null,null,6),DB,s*0.12,0.52+i*0.12,-0.5+i*0.024);
     for(const s of [-1,1]){const e=ex(s*0.25,0.5,-1.0,0.32,0.06,BR,0.6);add(new THREE.CylinderGeometry(0.065,0.1,0.08,12,1,true),BR,e[0],e[1]+0.03,e[2]-0.02,Math.PI/2+0.6);tl(s*0.45,0.33,-0.83,0.045);}
-    return {t:'#2a2018',r:'#d8a840',h:'#5a3e24'};}
+    return {t:'#2a2018',r:'#d8a840',h:'#8a5a24',k:'spoke',p:'#b8862a'};}
   ];
 
   /* ===== 對應的可愛人物（坐姿；大頭 Q 版） ===== */
   const SK='#ffe9d8',HA='#6a3e22';
   function kidBody(T,o){const {add,Sp,rb,limb}=T;
     add(rb(0.34,0.36,0.26,0.11),o.suit,0,0.66,-0.3,-0.12);if(o.belly)add(Sp(0.12,0.13,0.05,12),o.belly,0,0.63,-0.17);
-    for(const s of [-1,1]){limb([s*0.17,0.78,-0.28],[s*0.15,0.71,-0.03],0.055,o.suit);limb([s*0.15,0.71,-0.03],[s*0.13,0.67,0.09],0.05,o.sleeve||o.suit);add(Sp(0.058,null,null,10),o.glove||SK,s*0.13,0.67,0.11);
+    for(const s of [-1,1]){limb([s*0.17,0.78,-0.28],[s*0.18,0.72,-0.04],0.055,o.suit);limb([s*0.18,0.72,-0.04],[s*0.165,0.7,0.15],0.05,o.sleeve||o.suit);add(Sp(0.058,null,null,10),o.glove||SK,s*0.16,0.7,0.2);   /* 手握方向盤左右兩邊 */
       limb([s*0.1,0.48,-0.24],[s*0.11,0.52,0.12],0.072,o.leg||o.suit);limb([s*0.11,0.52,0.12],[s*0.11,0.32,0.26],0.062,o.leg||o.suit);add(Sp(0.075,0.06,0.11,10),o.shoe||'#f4f4f4',s*0.11,0.29,0.31);}}
   function kidFace(T,o){const {add,Sp,Tor,Lp,B}=T;o=o||{};
     add(Sp(0.19,0.17,0.12,16),SK,0,1.03,-0.05);
     if(o.visor){add(B(0.3,0.075,0.03),'#20202a',0,1.05,0.06);Lp(B(0.27,0.05,0.02),o.visor,0,1.05,0.078);}
+    else if(T.Dc)for(const s of [-1,1])T.Dc('eyeK',0.078,0.104,s*0.077,1.045,0.067,0,s*0.42);
     else for(const s of [-1,1]){add(Sp(0.036,0.05,0.02,10),'#2a1a14',s*0.075,1.04,0.06);add(Sp(0.014,null,null,6),'#ffffff',s*0.075+0.013,1.062,0.077);}
-    add(Tor(0.03,0.009,Math.PI,8).rotateZ(Math.PI),'#9a3a2a',0,0.975,0.068);for(const s of [-1,1])add(Sp(0.032,0.018,0.012,8),'#ff9aa8',s*0.125,1.0,0.045);}
-  const HOOD=(T,c)=>T.add(T.Sp(0.28,null,null,18),c,0,1.07,-0.24);
+    if(T.Dc){T.Dc('mouth',0.07,0.05,0,0.962,0.066,-0.4);for(const s of [-1,1])T.Dc('blush',0.07,0.04,s*0.13,0.995,0.04,0,s*0.8);}
+    else{add(Tor(0.03,0.009,Math.PI,8).rotateZ(Math.PI),'#9a3a2a',0,0.975,0.068);for(const s of [-1,1])add(Sp(0.032,0.018,0.012,8),'#ff9aa8',s*0.125,1.0,0.045);}}
+  const HOOD=(T,c)=>{T.add(T.Sp(0.28,null,null,18),c,0,1.07,-0.24);T.add(T.Sp(0.16,0.055,0.065,12),HA,0,1.155,0.0);};   /* 帽子底下露一點瀏海 */
   const HAIR=(T,c)=>{T.add(T.Sp(0.255,null,null,16),c,0,1.08,-0.25);T.add(T.Sp(0.17,0.065,0.07,12),c,0,1.16,0.0);};
   const CHB=[null,
   // 1 賽車手：紅安全帽＋黃星星、紅賽車服白線
@@ -22742,156 +22793,202 @@ var KT=(()=>{const K={on:false,ph:'off'};
   const hoodEars=(T,c,inner,kind,y)=>{y=y||1.3;for(const s of [-1,1]){if(kind==='round'){T.add(T.Sp(0.085,0.085,0.05,10),c,s*0.19,y+0.02,-0.22);T.add(T.Sp(0.05,0.05,0.03,8),inner,s*0.19,y+0.02,-0.18);}else{T.add(T.Cn(0.085,0.18,6),c,s*0.15,y+0.03,-0.2,0,0,-s*0.35);T.add(T.Cn(0.045,0.1,6),inner,s*0.15,y+0.02,-0.165,0,0,-s*0.35);}}};
   const longHair=(T,c)=>T.add(T.Sp(0.24,0.3,0.13,12),c,0,0.96,-0.37);
   SHB.push(
-  // 9 幽靈南瓜：發亮的南瓜臉車頭、紫色車架、蠟燭、蝙蝠翅膀、小幽靈
-  T=>{const {add,Lp,Sp,Cy,Cn,Px,B,halo}=T,O='#ff8a1a',O2='#e8680a',PU='#7a3ac8',Y='#ffd040';
-    base2(T,{seat:'#ff9a3a',engine:'#3a3a44',bar:PU,pod:'#ff9a3a',hood:'#3a2a4a',bump:PU});
-    for(const [x,sx] of [[0,0.2],[-0.14,0.17],[0.14,0.17],[-0.24,0.12],[0.24,0.12]])add(Sp(sx,0.27,0.27,14),x&&Math.abs(x)<0.2?O2:O,x,0.56,0.95);
-    add(Cy(0.03,0.05,0.13,6),'#3a7a2a',0,0.86,0.93,0,0,0.25);
-    for(const s of [-1,1])Lp(Cy(0.06,0.06,0.012,3),Y,s*0.1,0.65,1.21,-Math.PI/2);Lp(Cy(0.035,0.035,0.012,3),Y,0,0.57,1.225,-Math.PI/2);Lp(B(0.26,0.05,0.012),Y,0,0.47,1.2);for(const x of [-0.06,0.06])add(B(0.03,0.025,0.02),O,x,0.488,1.205);halo.push([0,0.56,1.28,0.7]);
-    for(const s of [-1,1]){add(Cy(0.04,0.045,0.22,8),'#f4eedc',s*0.35,0.62,-1.0);Lp(Sp(0.035,0.055,0.035,8),'#ffb030',s*0.35,0.78,-1.0);halo.push([s*0.35,0.79,-1.0,0.3]);
-      add(Sp(0.06,0.07,0.02,8),'#ffffff',s*0.56,0.35,-0.42);for(const d of [-0.02,0.02])add(Sp(0.01,null,null,6),'#2a2a2a',s*0.572,0.36,-0.42+d);}
-    for(const s of [-1,1])add(B(0.04,0.4,0.04),PU,s*0.22,0.82,-1.05);add(Sp(0.1,0.09,0.08,10),'#2a2030',0,1.06,-1.05);for(const s of [-1,1]){add(Cn(0.03,0.07,4),'#2a2030',s*0.05,1.16,-1.05);Lp(Sp(0.015,null,null,6),Y,s*0.035,1.08,-0.98);
-      Px([[0.06,0.02],[0.62,0.22],[0.54,0.04],[0.44,0.09],[0.36,-0.06],[0.24,0.02],[0.12,-0.08]].map(([x,y])=>[s*x,y]),0.025,O,0,1.06,-1.05);}
-    stdLamps(T,PU);stdRear(T,'#9a7ad8');return {t:'#1c1c22',r:'#ff8a1a',h:'#7a3ac8'};},
-  // 10 冰雪企鵝：企鵝車頭、冰塊＋冰柱、冰尾翼、小魚
-  T=>{const {add,Sp,Cn,Px,B,rb,eye}=T,IC='#bfe8f8',IC2='#e8f8ff',NV='#2a3a5c',OR='#ffa020';
-    base2(T,{seat:'#d8f0ff',engine:'#7a9ab8',bar:'#8ac0e0',pod:IC,hood:IC,bump:IC2});
-    add(Sp(0.32,0.34,0.28,14),NV,0,0.6,0.95);add(Sp(0.24,0.27,0.16,12),'#ffffff',0,0.55,1.1);for(const s of [-1,1]){eye(s*0.1,0.74,1.17,0.045);add(Sp(0.04,0.025,0.015,8),'#ffa0b0',s*0.17,0.63,1.17);add(Sp(0.06,0.18,0.1,10),NV,s*0.32,0.55,0.98,0,0,s*0.4);add(Sp(0.08,0.03,0.1,8),OR,s*0.12,0.25,1.22);}
-    add(Cn(0.06,0.13,8),OR,0,0.66,1.28,Math.PI/2);
-    for(const s of [-1,1]){add(rb(0.22,0.12,0.3,0.03),IC2,s*0.45,0.52,-0.1);add(rb(0.22,0.12,0.3,0.03),IC2,s*0.45,0.52,-0.5);for(const z of [0.1,-0.15,-0.4,-0.65])add(Cn(0.03,0.1,5),'#f4fcff',s*0.56,0.16,z,Math.PI);}
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),IC,s*0.3,0.8,-1.1,-0.25);add(rb(1.36,0.07,0.36,0.03),IC2,0,1.03,-1.16,0.12);for(let i=-2;i<=2;i++)add(Cn(0.03,0.1,5),'#f4fcff',i*0.25,0.95,-1.05,Math.PI);
-    add(Sp(0.16,0.07,0.05,10),'#6a90c0',0.4,0.84,-0.95);Px([[0,0],[0.1,0.07],[0.1,-0.07]],0.03,'#6a90c0',0.54,0.84,-0.95);add(Sp(0.015,null,null,6),'#1a1a1a',0.3,0.86,-0.92);
-    stdLamps(T,'#ffffff');stdRear(T,'#d8e8f8');return {t:'#2a3a5c',r:'#d8f4ff',h:'#8ac0e0'};},
-  // 11 太空宇航兔：白色太空車頭＋藍色玻璃罩＋兔耳、橘色線條、紅蘿蔔火箭
-  T=>{const {add,Lp,Sp,Cn,B,rb,star,halo}=T,W='#f4f4f8',OR='#ff8a2a',GL='#203a6a';
-    base2(T,{seat:OR,engine:'#9aa0aa',bar:'#c8c8d0',pod:W,bump:W});
-    add(rb(0.8,0.36,0.85,0.18),W,0,0.4,0.82);    add(B(0.1,0.012,0.84),OR,0,0.583,0.82);add(Sp(0.22,0.15,0.22,14),GL,0,0.6,0.9);add(Sp(0.05,0.03,0.02,8),'#8ab0ff',-0.08,0.69,1.05);
-    for(const s of [-1,1]){add(Sp(0.06,0.2,0.04,10),W,s*0.12,0.8,0.62,0,0,-s*0.15);add(Sp(0.035,0.15,0.02,8),'#ffb0c8',s*0.12,0.8,0.645,0,0,-s*0.15);add(B(0.21,0.04,1.0),OR,s*0.45,0.36,-0.3);star(0.06,0.02,'#ffd23f',s*0.45,0.475,-0.55);}
-    add(B(0.42,0.1,0.02),'#5a5a64',0,0.3,1.25);for(let i=-1;i<=1;i++)add(B(0.4,0.012,0.012),'#9a9aa4',0,0.3+i*0.03,1.262);
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),W,s*0.3,0.8,-1.1,-0.25);add(rb(1.36,0.07,0.36,0.03),W,0,1.03,-1.16,0.12);for(const s of [-1,1])add(B(0.08,0.012,0.36),OR,s*0.3,1.07,-1.16,0.12);
-    add(Cn(0.1,0.42,10),OR,0.42,0.62,-0.9,Math.PI/2);for(const a of [-0.4,0,0.4])add(Cn(0.03,0.14,4),'#3aa84a',0.42,0.62+a*0.1,-1.15,-Math.PI/2+a);Lp(Cn(0.07,0.18,8),'#ffb030',0.42,0.62,-1.28,-Math.PI/2);halo.push([0.42,0.62,-1.32,0.45]);
-    stdLamps(T,'#c8c8d0');stdRear(T);return {t:'#2a2a30',r:'#c8c8d0',h:'#ff8a2a'};},
-  // 12 夏日西瓜：西瓜皮條紋車身、車頭大西瓜片、西瓜尾翼、檸檬輪子、吸管
-  T=>{const {add,Sp,Cy,Px,B,rb}=T,G='#2a8a3a',G2='#7ad070',R='#ff4a5a',WR='#f4ffe8',K='#1a1a1a';
-    base2(T,{seat:R,engine:'#4a4a54',bar:G,pod:G,bump:G});
-    for(const s of [-1,1])for(const z of [0.1,-0.25,-0.6])add(B(0.205,0.29,0.05),G2,s*0.45,0.33,z);
-    add(rb(0.82,0.1,0.24,0.04),G,0,0.27,1.0);add(B(0.78,0.03,0.22),WR,0,0.335,1.0);Px([[-0.38,0],[0.38,0],[0,0.55]],0.2,R,0,0.35,1.0);
-    for(const [x,y] of [[-0.12,0.47],[0.1,0.49],[0,0.62],[-0.05,0.4],[0.16,0.4],[0.03,0.74],[-0.18,0.4]])add(Sp(0.018,0.028,0.01,6),K,x,y,1.105);
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),G,s*0.3,0.8,-1.1,-0.25);add(rb(1.34,0.06,0.36,0.02),G,0,1.02,-1.14,0.12);add(B(1.28,0.04,0.32),R,0,1.06,-1.14,0.12);for(let i=0;i<7;i++)add(Sp(0.018,0.01,0.026,6),K,-0.5+i*0.17,1.083,-1.14+(i%2?0.06:-0.05),0.12);
-    add(Cy(0.02,0.02,0.6,6),'#ff9ac8',0.4,0.85,-1.0,0.3);
-    for(const [x,y] of [[-0.12,0.58],[0.12,0.58],[0,0.7]])add(Sp(0.016,0.024,0.008,6),K,x,y,-0.495,0.2);
-    stdLamps(T,'#ffffff');stdRear(T);return {t:'#2a6a2a',r:'#ffe040',h:'#fff8c0'};},
-  // 13 海盜章魚：紫色章魚車頭＋觸手、木頭甲板、大砲排氣管、海盜旗、船錨
-  T=>{const {add,Sp,Cy,Tor,Px,B,rb,hl,tl,ex}=T,PU='#a070d8',PU2='#8a58c8',NV='#2a3450',WD='#8a5a30',GD='#d8a840';
-    base2(T,{seat:NV,engine:WD,bar:'#5a4a3a',pod:WD});add(rb(1.0,0.08,0.6,0.04),'#5ab0e0',0,0.2,0.95);
-    add(Sp(0.3,0.3,0.28,14),PU,0,0.62,0.95);for(const s of [-1,1]){add(Sp(0.07,null,null,10),'#ffffff',s*0.11,0.68,1.17);add(Sp(0.042,null,null,8),'#1a1a1a',s*0.11,0.68,1.225);add(Sp(0.014,null,null,6),'#ffffff',s*0.11+0.015,0.7,1.26);add(Sp(0.04,0.02,0.01,6),'#ffa0c8',s*0.19,0.58,1.18);}
-    add(Tor(0.035,0.014,0,10),'#6a3a98',0,0.53,1.22);
-    for(const a of [-1.2,-0.7,-0.25,0.25,0.7,1.2])for(let i=0;i<7;i++){const r=0.2+0.075*i,aa=a*(1+i*0.06);add(Sp(0.075-0.007*i,null,null,8),i%2?PU2:PU,Math.sin(aa)*r,0.27+(i>4?(i-4)*0.04:0),0.92+Math.cos(aa)*r);}
-    for(const s of [-1,1]){add(Cy(0.012,0.012,0.16,6),GD,s*0.56,0.34,-0.35);add(Tor(0.05,0.012,Math.PI,8).rotateZ(Math.PI).rotateY(Math.PI/2),GD,s*0.56,0.3,-0.35);add(B(0.012,0.012,0.09),GD,s*0.56,0.4,-0.35);add(Tor(0.018,0.008,0,8).rotateY(Math.PI/2),GD,s*0.56,0.44,-0.35);}
-    for(const s of [-1,1]){const e=ex(s*0.32,0.5,-0.9,0.42,0.08,'#2a2a2e',0.15);add(Tor(0.09,0.02,0,12),'#3a3a3e',e[0],e[1],e[2],0.15);tl(s*0.45,0.3,-0.86,0.045);hl(s*0.42,0.28,1.25,0.045,GD);}
-    add(Cy(0.015,0.015,0.85,6),'#5a3a20',-0.35,1.0,-1.05);Px([[0,0],[0.3,0],[0.3,0.2],[0,0.2]],0.02,'#1a1a1a',-0.35,1.2,-1.05,0,Math.PI/2);for(const s of [-1,1])add(Sp(0.035,null,null,8),'#f4f4f4',-0.35+s*0.012,1.3,-1.2);
-    return {t:'#1c1c22',r:'#d8a840',h:'#8a5a30'};},
-  // 14 爆米花電影：紅白條紋爆米花桶車頭、底片保險桿、投影機排氣管、電影票
-  T=>{const {add,Sp,B,rb,hl}=T,RD='#e8302a',W='#ffffff',K='#222228',PC='#fff4c8',GD='#e8c040';let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-    base2(T,{seat:RD,engine:'#5a5a64',bar:K,pod:RD});
-    for(let i=0;i<8;i++)add(new THREE.CylinderGeometry(0.3,0.24,0.45,3,1,false,i*Math.PI/4,Math.PI/4),i%2?W:RD,0,0.48,0.95);
-    add(Sp(0.12,0.07,0.02,10),GD,0,0.5,1.22);for(let i=0;i<16;i++){const a=rnd()*6.28,r=rnd()*0.22;add(Sp(0.065+rnd()*0.03,null,null,8),i%4?PC:'#ffe08a',Math.cos(a)*r,0.74+rnd()*0.1,0.95+Math.sin(a)*r);}
-    add(rb(1.1,0.1,0.14,0.03),K,0,0.24,1.12);for(let i=0;i<9;i++)add(B(0.05,0.04,0.01),W,-0.4+i*0.1,0.24,1.195);
-    for(const s of [-1,1]){for(const z of [0,-0.3,-0.6])add(B(0.205,0.29,0.05),W,s*0.45,0.33,z);add(rb(0.012,0.1,0.18,0.004),GD,s*0.56,0.34,-0.45);hl(s*0.46,0.3,1.2,0.045,GD);}
-    for(const s of [-1,1]){T.ex(s*0.3,0.48,-1.0,0.35,0.08,'#7a7a84',0.2);T.tl(s*0.45,0.3,-0.86,0.045);}
-    return {t:'#222228',r:'#c8c8d0',h:'#5a5a64'};},
-  // 15 柴犬萌萌：柴犬頭（笑眼、吐舌、綠領巾）、肉球、捲尾巴
-  T=>{const {add,Sp,Cn,Tor,Px,eyeC}=T,TN='#e8a050',CR='#fff2dc',GR='#3aa04a',PK='#ff8aa0',K='#2a1a1a';
-    base2(T,{seat:CR,engine:'#c88a4a',bar:'#b07a3a',pod:'#f2c890',hood:TN});
-    add(Sp(0.34,0.28,0.3,14),TN,0,0.56,0.95);add(Sp(0.26,0.15,0.2,12),CR,0,0.46,1.05);add(Sp(0.2,0.12,0.13,12),CR,0,0.48,1.15);add(Sp(0.035,0.025,0.025,8),K,0,0.55,1.29);add(Sp(0.05,0.03,0.03,8),PK,0,0.43,1.27);
-    for(const s of [-1,1]){eyeC(s*0.12,0.64,1.2,0.035);add(Sp(0.03,0.02,0.02,6),CR,s*0.1,0.73,1.18);add(Cn(0.1,0.18,4),TN,s*0.2,0.86,0.9,0,0,-s*0.3);add(Cn(0.055,0.1,4),CR,s*0.2,0.85,0.94,0,0,-s*0.3);add(Sp(0.12,0.07,0.12,10),CR,s*0.24,0.26,1.18);add(Sp(0.04,0.02,0.01,6),'#ffa0b0',s*0.2,0.55,1.18);
-      add(Sp(0.035,0.035,0.01,6),'#8a5a30',s*0.56,0.32,-0.4,0,Math.PI/2);for(const d of [-0.04,0,0.04])add(Sp(0.015,0.015,0.008,6),'#8a5a30',s*0.56,0.37,-0.4+d,0,Math.PI/2);}
-    Px([[-0.28,0],[0.28,0],[0,-0.2]],0.04,GR,0,0.38,1.13,-0.3);
-    add(Tor(0.13,0.06,Math.PI*1.6,12).rotateY(Math.PI/2),TN,0.3,0.82,-1.0);add(Sp(0.07,null,null,8),CR,0.3,0.95,-1.0);
-    for(const s of [-1,1])T.hl(s*0.45,0.3,1.2,0.045,CR);stdRear(T);return {t:'#3a2a20',r:'#f2c890',h:'#8a5a30'};},
-  // 16 奇幻獨角獸：白色獨角獸頭（金角、彩虹鬃毛）、彩虹線條、白翅膀尾翼、星星
-  T=>{const {add,Sp,Cn,Px,B,rb,star,eyeC}=T,WL='#f8f0ff',LV='#d8c0f8',RB=['#ff8a9a','#ffc070','#fff080','#90e890','#80c8ff','#b090ff'];
-    base2(T,{seat:'#e8d8ff',engine:'#c0b0e0',bar:'#d0b8f0',pod:WL,hood:WL,bump:LV});
-    for(const s of [-1,1]){for(let i=0;i<6;i++)add(B(0.205,0.025,1.0),RB[i],s*0.45,0.24+i*0.03,-0.3);star(0.06,0.02,'#ffd860',s*0.45,0.475,-0.6);}
-    add(Sp(0.26,0.24,0.3,14),WL,0,0.62,0.92);add(Sp(0.2,0.16,0.2,12),'#fff4fa',0,0.53,1.1);for(const s of [-1,1]){add(Sp(0.015,null,null,6),'#c0a0c0',s*0.06,0.52,1.29);eyeC(s*0.16,0.68,1.08,0.035);add(Sp(0.04,0.02,0.01,6),'#ffa0c8',s*0.17,0.6,1.1);add(Cn(0.06,0.14,6),WL,s*0.12,0.86,0.86);}
-    add(Cn(0.05,0.3,8),'#ffd860',0,0.94,1.0,0.35);for(let i=0;i<7;i++){const t=i/6;for(const s of [-1,1])add(Sp(0.075,null,null,8),RB[(i+(s>0?3:0))%6],s*0.09,0.86-0.3*t,0.88-0.25*t);}
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),LV,s*0.3,0.8,-1.1,-0.25);add(rb(1.2,0.06,0.34,0.03),LV,0,1.03,-1.16,0.12);for(let i=0;i<3;i++)add(B(1.2,0.012,0.06),RB[i*2],0,1.065,-1.24+i*0.08,0.12);
-    for(const s of [-1,1])Px([[0,0],[0.35,0.1],[0.5,0.3],[0.42,0.32],[0.3,0.2],[0.36,0.36],[0.22,0.3],[0.1,0.12]].map(([x,y])=>[s*x,y]),0.04,'#ffffff',s*0.6,0.98,-1.12);
-    stdLamps(T,'#ffd860');stdRear(T,'#e8d8ff');return {t:'#a090c8',r:'#f8f0ff',h:'#ffd860'};},
-  // 17 草莓蛋糕：一塊草莓蛋糕車頭、奶油、草莓、夾心餅乾側箱、威化餅尾翼、蠟燭
-  T=>{const {add,Lp,Sp,Cy,Cn,B,rb,halo}=T,SPG='#f8d890',CRM='#fffaf2',PK='#ffb0c8',RD='#e8303a',WF='#e8b870';
-    base2(T,{seat:'#fff0e0',engine:'#c89a6a',bar:'#ff9ab8'});
-    add(rb(0.7,0.1,0.6,0.03),SPG,0,0.27,0.9);add(rb(0.72,0.05,0.62,0.02),CRM,0,0.345,0.9);add(rb(0.7,0.1,0.6,0.03),SPG,0,0.42,0.9);add(rb(0.74,0.06,0.64,0.02),PK,0,0.5,0.9);
-    for(const x of [-0.18,0,0.18])add(Sp(0.04,0.035,0.02,8),RD,x,0.345,1.21);
-    for(const [x,z] of [[-0.25,0.68],[0.25,0.68],[-0.25,1.1],[0.25,1.1]])add(Sp(0.08,0.06,0.08,8),CRM,x,0.56,z);add(Sp(0.12,0.08,0.12,10),CRM,0,0.57,0.9);add(Sp(0.08,0.1,0.08,10),RD,0,0.7,0.9);for(const a of [0,2.1,4.2])add(Cn(0.03,0.07,4),'#3aa84a',Math.cos(a)*0.03,0.8,0.9+Math.sin(a)*0.03,Math.sin(a)*0.5,0,-Math.cos(a)*0.5);
-    for(const s of [-1,1]){add(Sp(0.1,0.07,0.1,8),CRM,s*0.38,0.22,1.2);add(rb(0.2,0.1,1.0,0.03),WF,s*0.45,0.25,-0.3);add(rb(0.21,0.05,1.0,0.02),CRM,s*0.45,0.325,-0.3);add(rb(0.2,0.1,1.0,0.03),WF,s*0.45,0.395,-0.3);T.hl(s*0.2,0.27,1.215,0.045,CRM);}
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),'#ff9ab8',s*0.3,0.8,-1.1,-0.25);add(rb(1.3,0.06,0.38,0.02),WF,0,1.03,-1.14,0.12);for(let i=-3;i<=3;i++)add(B(0.012,0.012,0.38),'#c8904a',i*0.17,1.065,-1.14,0.12);
-    add(Cy(0.035,0.035,0.25,8),'#ff8ab8',0.38,0.62,-1.0);Lp(Sp(0.03,0.05,0.03,8),'#ffb030',0.38,0.79,-1.0);halo.push([0.38,0.8,-1.0,0.3]);
-    stdRear(T,'#e8e0d8');return {t:'#7a4a2a',r:'#ffffff',h:'#e8303a'};},
-  // 18 叢林樹蛙：大嘴青蛙車頭（凸眼、橘腳趾）、荷葉、葉子尾翼、小花
-  T=>{const {add,Sp,Cy,Px,B,hl}=T,G='#4ab84a',G2='#2a8a3a',OR='#ff8a2a',PK='#ff6a7a';
-    base2(T,{seat:'#5aa84a',engine:'#4a6a3a',bar:G2,pod:G});add(Cy(0.55,0.55,0.03,16),'#3a9a3a',0,0.2,1.0);
-    add(Sp(0.4,0.24,0.3,14),G,0,0.48,1.0);add(Sp(0.28,0.08,0.1,12),'#a02a3a',0,0.42,1.25);add(Sp(0.15,0.04,0.06,8),PK,0,0.4,1.29);
-    for(const s of [-1,1]){add(Sp(0.12,null,null,12),G,s*0.2,0.7,1.05);add(Sp(0.09,0.09,0.05,10),OR,s*0.2,0.72,1.15);add(Sp(0.05,0.05,0.03,8),'#1a1a1a',s*0.2,0.72,1.19);add(Sp(0.016,null,null,6),'#ffffff',s*0.2+0.02,0.75,1.21);
-      add(Sp(0.08,0.06,0.15,8),G,s*0.38,0.26,1.12);for(const d of [-0.05,0,0.05])add(Sp(0.035,null,null,6),OR,s*0.38+d,0.22,1.27);add(Cy(0.12,0.12,0.01,12),'#3a9a3a',s*0.56,0.33,-0.35,0,0,Math.PI/2);hl(s*0.5,0.27,1.22,0.045,'#a8e070');}
-    for(const [x,z] of [[-0.15,0.85],[0.1,0.8],[0.22,0.95],[-0.05,0.95]])add(Sp(0.04,0.02,0.04,6),G2,x,0.71,z);
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),G2,s*0.3,0.8,-1.1,-0.25);Px([[-0.7,0],[-0.4,0.12],[0,0.17],[0.4,0.12],[0.7,0],[0.4,-0.06],[0,-0.08],[-0.4,-0.06]],0.03,G,0,1.02,-1.14,-Math.PI/2+0.12);add(B(1.2,0.012,0.02),G2,0,1.04,-1.13,0.12);
-    for(let i=0;i<5;i++){const a=i*1.256;add(Sp(0.05,null,null,8),'#ff9ac8',0.4+Math.cos(a)*0.05,0.85+Math.sin(a)*0.05,-1.0);}add(Sp(0.03,null,null,6),'#ffe040',0.4,0.85,-0.98);
-    stdRear(T);return {t:'#1c1c22',r:'#ff8a2a',h:'#2a8a3a'};},
-  // 19 萌萌泰迪熊：泰迪熊頭、紅格子領結、蜂蜜罐、肉球、縫線輪子
-  T=>{const {add,Sp,Cy,Tor,Px,eye}=T,BR='#a8784a',BR2='#c89a6a',DK='#6a4a2a',RD='#d02a2a';
-    base2(T,{seat:'#8a6a4a',engine:DK,bar:DK,pod:BR2,hood:BR});
-    add(Sp(0.34,0.3,0.3,14),BR,0,0.6,0.95);add(Sp(0.15,0.1,0.1,10),BR2,0,0.52,1.2);add(Sp(0.04,0.03,0.03,8),'#2a1a1a',0,0.56,1.3);add(Tor(0.03,0.008,Math.PI,8).rotateZ(Math.PI),'#2a1a1a',0,0.48,1.29);
-    for(const s of [-1,1]){add(Sp(0.1,0.1,0.06,10),BR,s*0.24,0.86,0.9);add(Sp(0.06,0.06,0.03,8),BR2,s*0.24,0.86,0.94);eye(s*0.12,0.67,1.2,0.035);add(Sp(0.1,0.08,0.14,10),BR,s*0.3,0.3,1.1);add(Sp(0.05,0.04,0.02,8),BR2,s*0.3,0.3,1.23);
-      Px([[0,0],[s*0.22,0.1],[s*0.22,-0.1]],0.06,RD,0,0.33,1.2);add(Sp(0.035,0.035,0.01,6),DK,s*0.56,0.32,-0.4,0,Math.PI/2);T.hl(s*0.46,0.28,1.15,0.045,BR2);}
-    add(Sp(0.05,null,null,8),'#a01818',0,0.33,1.22);
-    add(Cy(0.13,0.13,0.22,12),'#e8a020',-0.3,0.68,-1.0);add(Cy(0.14,0.14,0.05,12),'#c88010',-0.3,0.81,-1.0);add(Sp(0.04,0.06,0.03,8),'#f0b030',-0.3,0.74,-0.87);
-    for(const s of [-1,1]){const e=T.ex(s*0.3,0.42,-1.0,0.3,0.065,'#e8c040',0.3);add(new THREE.CylinderGeometry(0.065,0.1,0.08,12,1,true),'#e8c040',e[0],e[1]+0.02,e[2]-0.03,Math.PI/2+0.3);T.tl(s*0.45,0.3,-0.86,0.045);}
-    return {t:'#3a2a1a',r:'#c89a6a',h:'#6a4a2a'};},
-  // 20 外星小幽浮：飛碟車頭（一圈綠燈、玻璃圓罩）、觸角、綠光引擎
-  T=>{const {add,Lp,Sp,Tor,B,limb,hl,tl,ex}=T,GY='#b8c0c8',GY2='#8a929c',GN='#5aff5a',GL='#bff0ff';
-    base2(T,{seat:'#5a6270',engine:'#6a7280',bar:GY2,pod:GY});
-    add(Sp(0.55,0.13,0.5,18),GY,0,0.36,0.85);add(Tor(0.5,0.04,0,24).rotateX(Math.PI/2).scale(1.1,1,1),GY2,0,0.34,0.85);add(Sp(0.25,0.18,0.25,14),GL,0,0.48,0.85);add(Sp(0.06,0.04,0.02,8),'#ffffff',-0.08,0.58,1.03);
-    for(let i=0;i<8;i++){const a=i*Math.PI/4;Lp(Sp(0.04,null,null,8),GN,Math.cos(a)*0.5,0.4,0.85+Math.sin(a)*0.45);}
-    for(const s of [-1,1]){Lp(B(0.015,0.025,1.0),GN,s*0.56,0.33,-0.3);limb([s*0.25,0.6,-1.0],[s*0.33,1.05,-1.06],0.012,GY2,0.012,false);Lp(Sp(0.04,null,null,8),GN,s*0.33,1.07,-1.06);
-      const e=ex(s*0.3,0.45,-0.95,0.32,0.08,GY2,0.15);Lp(Tor(0.085,0.015,0,14),GN,e[0],e[1],e[2],0.15);tl(s*0.45,0.3,-0.86,0.045);hl(s*0.22,0.37,1.31,0.045,GY2);}
+  // 9 幽靈南瓜：前面一顆超大發亮南瓜燈（三角眼、鋸齒嘴）、紫色管子保險桿（前面兩層＋側邊）、深色車架、橘色高座椅、橘色側箱＋小幽靈＋藤蔓、紫色防滾架上的大蝙蝠、兩根蠟燭
+  T=>{const {add,Lp,Sp,Cy,Cn,Px,B,rb,halo,arc,limb,Tor}=T,O='#ff9a26',O2='#e87010',PU='#8a48d8',Y='#ffe060',DKO='#5a2400';
+    base2(T,{seat:'#ff9030',seat2:'#ffb868',engine:'#5a5a64',bar:PU,frame:'#2e2238'});
+    arc(0.7,0.035,PU,0.2,0.62);arc(0.64,0.032,PU,0.34,0.62);for(const a of [0.25,0.5,0.75])for(const s of [-1,1])limb([s*Math.cos(a*Math.PI/2)*0.7,0.2,0.62+Math.sin(a*Math.PI/2)*0.7],[s*Math.cos(a*Math.PI/2)*0.64,0.34,0.62+Math.sin(a*Math.PI/2)*0.64],0.025,PU,null,false);
+    for(const s of [-1,1]){limb([s*0.62,0.22,0.5],[s*0.66,0.22,0.0],0.032,PU,null,false);limb([s*0.66,0.22,0.0],[s*0.64,0.22,-0.5],0.032,PU,null,false);}
+    for(const [x,sx,c] of [[0,0.24,O],[-0.15,0.21,O2],[0.15,0.21,O2],[-0.27,0.16,O],[0.27,0.16,O]])add(Sp(sx,0.33,0.33,14),c,x,0.6,0.92);
+    add(Cy(0.04,0.06,0.17,6),'#4a7a2a',0.02,0.98,0.9,0,0,0.3);add(Tor(0.07,0.012,Math.PI*1.3,8).rotateY(Math.PI/2),'#3a8a2a',0.12,0.95,0.86);add(Sp(0.09,0.02,0.055,8),'#4a9a3a',-0.1,0.93,0.94,0,0,-0.4);
+    for(const s of [-1,1]){add(Cy(0.095,0.095,0.012,3),DKO,s*0.12,0.72,1.235,-Math.PI/2);Lp(Cy(0.075,0.075,0.012,3),Y,s*0.12,0.72,1.245,-Math.PI/2);}add(Cy(0.05,0.05,0.012,3),DKO,0,0.62,1.25,-Math.PI/2);Lp(Cy(0.035,0.035,0.012,3),Y,0,0.62,1.257,-Math.PI/2);
+    add(B(0.4,0.11,0.012),DKO,0,0.5,1.225);Lp(B(0.37,0.085,0.012),Y,0,0.5,1.235);for(const x of [-0.12,0,0.12])add(Cn(0.03,0.045,4),O,x,0.535,1.245,Math.PI);for(const x of [-0.06,0.06])add(Cn(0.03,0.045,4),O,x,0.465,1.245);halo.push([0,0.6,1.32,0.85]);
+    for(const s of [-1,1]){add(rb(0.24,0.28,0.9,0.08),O,s*0.46,0.34,-0.32);for(const z of [-0.12,-0.45]){add(Sp(0.065,0.08,0.02,8),'#ffffff',s*0.585,0.38,z);add(Cn(0.065,0.07,8),'#ffffff',s*0.585,0.31,z,Math.PI);for(const d of [-0.022,0.022])add(Sp(0.012,null,null,6),'#2a2a2a',s*0.6,0.39,z+d);}add(Tor(0.12,0.012,Math.PI,8).rotateY(Math.PI/2),'#3a8a2a',s*0.59,0.44,-0.7);}
+    for(const s of [-1,1])add(Cy(0.03,0.03,0.6,8),PU,s*0.24,0.75,-1.02);add(Cy(0.03,0.03,0.5,8),PU,0,1.05,-1.02,0,0,Math.PI/2);
+    add(Sp(0.12,0.11,0.1,10),'#2a1e34',0,1.15,-1.02);for(const s of [-1,1]){add(Cn(0.035,0.09,4),'#2a1e34',s*0.06,1.27,-1.02);Lp(Sp(0.02,null,null,6),Y,s*0.045,1.17,-0.93);
+      const WG=[[0.06,0.03],[0.78,0.3],[0.68,0.05],[0.56,0.12],[0.45,-0.07],[0.31,0.03],[0.15,-0.1]];Px(WG.map(([x,y])=>[s*x,y]),0.025,'#2a1e34',0,1.15,-1.02);Px(WG.map(([x,y])=>[s*(x*0.86+0.04),y*0.78+0.01]),0.03,'#ff8a20',0,1.15,-1.01);}
+    for(const s of [-1,1]){add(Cy(0.05,0.055,0.3,10),'#f8f2e0',s*0.4,0.62,-1.02);for(const d of [0.03,-0.03])add(Sp(0.022,0.04,0.022,6),'#f8f2e0',s*0.4+d,0.73,-0.98);Lp(Sp(0.04,0.065,0.04,8),'#ffb030',s*0.4,0.84,-1.02);halo.push([s*0.4,0.85,-1.02,0.32]);}
+    stdLamps(T,PU);stdRear(T,'#9a7ad8');return {t:'#1c1c22',r:'#8a4ad8',h:'#ff8a1a',k:'spoke',p:'#6a2ab0'};},
+  // 10 冰雪企鵝：大企鵝坐在車頭（大眼睛、腮紅、橘嘴、橘腳）、冰塊保險桿＋冰柱、冰塊側箱、冰尾翼、小魚
+  T=>{const {add,Sp,Cn,Px,B,rb,eye,Dc}=T,IC='#c4ecfa',IC2='#eaf9ff',NV='#3a5a8c',OR='#ffa020';
+    base2(T,{seat:'#d8f0ff',seat2:'#f2faff',engine:'#7a9ab8',bar:'#8ac0e0',pod:IC,hood:IC,frame:'#8ac0e0'});
+    add(rb(1.0,0.16,0.3,0.06),IC2,0,0.24,1.16);for(let i=-3;i<=3;i++)add(Cn(0.035,0.11,5),'#f4fcff',i*0.13,0.13,1.27,Math.PI);add(rb(0.5,0.12,0.24,0.05),IC,-0.25,0.37,1.18,0,0.3);
+    add(Sp(0.36,0.38,0.3,16),NV,0,0.64,0.92);add(Sp(0.28,0.31,0.18,14),'#ffffff',0,0.58,1.06);
+    for(const s of [-1,1]){add(Sp(0.08,0.095,0.04,12),'#ffffff',s*0.12,0.8,1.175);eye(s*0.12,0.79,1.16,0.065);if(Dc)Dc('blush',0.09,0.045,s*0.2,0.66,1.17,0,s*0.6);add(Sp(0.07,0.2,0.11,10),NV,s*0.36,0.58,0.96,0,0,s*0.4);add(Sp(0.09,0.035,0.12,8),OR,s*0.13,0.31,1.2);}
+    add(Cn(0.065,0.14,8),OR,0,0.7,1.3,Math.PI/2);
+    for(const s of [-1,1]){add(rb(0.23,0.13,0.32,0.03),IC2,s*0.45,0.52,-0.1);add(rb(0.23,0.13,0.32,0.03),IC2,s*0.45,0.52,-0.5);for(const z of [0.1,-0.15,-0.4,-0.65])add(Cn(0.03,0.11,5),'#f4fcff',s*0.565,0.16,z,Math.PI);}
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),IC,s*0.3,0.8,-1.1,-0.25);add(rb(1.4,0.08,0.38,0.03),IC2,0,1.03,-1.16,0.12);for(let i=-2;i<=2;i++)add(Cn(0.035,0.12,5),'#f4fcff',i*0.27,0.94,-1.05,Math.PI);for(const s of [-1,1])add(rb(0.06,0.3,0.45,0.03),IC,s*0.72,1.0,-1.15);
+    add(Sp(0.17,0.075,0.055,10),'#6a90c0',0.42,0.86,-0.95);Px([[0,0],[0.1,0.07],[0.1,-0.07]],0.03,'#6a90c0',0.57,0.86,-0.95);add(Sp(0.015,null,null,6),'#1a1a1a',0.31,0.88,-0.92);
+    stdLamps(T,'#ffffff');stdRear(T,'#d8e8f8');return {t:'#2a3a5c',r:'#cfeaff',h:'#8ac0e0',k:'flake',p:'#5a9ad8'};},
+  // 11 太空宇航兔：圓圓的白色太空車頭＋大藍色玻璃罩＋長兔耳、橘色線條、水箱格柵、星星側箱、白橘尾翼、紅蘿蔔火箭
+  T=>{const {add,Lp,Sp,Cn,B,rb,star,halo,Pf}=T,W='#f6f6fa',OR='#ff8a2a',GL='#24407a';
+    base2(T,{seat:OR,seat2:'#ffb070',engine:'#9aa0aa',bar:'#c8c8d0',pod:W,bump:W,frame:'#c8c8d0'});
+    Pf([[1.14,0.24],[1.15,0.34],[1.0,0.44],[0.6,0.5],[0.25,0.5],[0.25,0.24]],0.72,W,0,0.1);
+    for(const s of [-1,1])add(B(0.07,0.012,0.86),OR,s*0.12,0.605,0.7);
+    add(Sp(0.25,0.17,0.24,16),GL,0,0.6,0.62);add(Sp(0.07,0.035,0.02,8),'#8ab0ff',-0.1,0.7,0.79);
+    for(const s of [-1,1]){add(Sp(0.07,0.25,0.05,10),W,s*0.13,0.9,0.45,0.15,0,-s*0.15);add(Sp(0.04,0.19,0.02,8),'#ffb0c8',s*0.13,0.9,0.48,0.15,0,-s*0.15);add(B(0.225,0.04,1.0),OR,s*0.45,0.36,-0.3);star(0.07,0.02,'#ffd23f',s*0.46,0.475,-0.55);add(Sp(0.03,0.06,0.02,8),OR,s*0.37,0.5,1.0);}
+    add(rb(0.44,0.13,0.03,0.02),'#5a5a64',0,0.32,1.255);for(let i=-1;i<=1;i++)add(B(0.4,0.014,0.012),'#a8a8b4',0,0.32+i*0.035,1.272);
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),W,s*0.3,0.8,-1.1,-0.25);add(rb(1.4,0.08,0.38,0.03),W,0,1.03,-1.16,0.12);for(const s of [-1,1]){add(B(0.08,0.012,0.38),OR,s*0.3,1.075,-1.16,0.12);add(rb(0.05,0.3,0.46,0.02),W,s*0.72,1.0,-1.15);}
+    add(Cn(0.11,0.44,10),OR,0.42,0.64,-0.9,Math.PI/2);for(const a of [-0.4,0,0.4])add(Cn(0.03,0.15,4),'#3aa84a',0.42,0.64+a*0.1,-1.16,-Math.PI/2+a);Lp(Cn(0.075,0.2,8),'#ffb030',0.42,0.64,-1.3,-Math.PI/2);halo.push([0.42,0.64,-1.34,0.45]);
+    for(const s of [-1,1])T.hl(s*0.3,0.3,1.22,0.05,'#c8c8d0');stdRear(T);return {t:'#2a2a30',r:'#e8e8ee',h:'#ff8a2a',k:'spoke',p:'#c8c8d0'};},
+  // 12 夏日西瓜：西瓜皮條紋（著色程式畫）車身、躺著的半月西瓜＋站著的三角西瓜、西瓜塊側箱、西瓜座椅、西瓜尾翼、檸檬片輪子、粉白吸管
+  T=>{const {add,S,Sp,Cy,Px,B,rb,limb}=T,G='#2a8a3a',R='#f4505c',WR='#f6ffe8',K='#1a1a1a',HC=(r,h,c,x,y,z)=>add(new THREE.CylinderGeometry(r,r,h,22,1,false,-Math.PI/2,Math.PI),c,x,y,z);
+    const seeds=(pts,y,z,f)=>{for(const [x,q] of pts)add(f?Sp(0.022,0.008,0.032,6):Sp(0.018,0.028,0.009,6),K,x,f?y:q,f?q:z);};
+    chassis(T,{seat:R,seat2:R,engine:'#9a9aa6',bars:false,frame:G,wheel:'#3aa84a'});
+    S(1);add(rb(1.0,0.1,1.95,0.09),G,0,0.2,-0.12);add(rb(0.68,0.16,0.5,0.1),G,0,0.27,0.46,0.08);   // 西瓜皮底盤、車頭
+    add(rb(0.62,0.1,0.54,0.05),G,0,0.33,-0.3);add(rb(0.62,0.62,0.08,0.06),G,0,0.62,-0.63,0.2);   // 座椅外圈
+    for(const s of [-1,1]){add(rb(0.24,0.2,0.8,0.06),G,s*0.47,0.33,0);}   // 西瓜塊側箱（皮）
+    HC(0.58,0.1,G,0,0.22,0.72);   // 躺著的半月西瓜（皮）
+    add(rb(0.8,0.07,0.22,0.03),G,0,0.33,0.98);   // 三角西瓜的皮
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),G,s*0.3,0.8,-1.1,-0.25);add(rb(1.34,0.06,0.36,0.025),G,0,1.02,-1.14,0.12);for(const s of [-1,1])add(rb(0.05,0.22,0.42,0.02),G,s*0.68,1.03,-1.15,0.12);   // 尾翼
+    S(0);
+    for(const s of [-1,1]){add(B(0.235,0.022,0.78),WR,s*0.47,0.441,0);add(rb(0.23,0.045,0.76,0.02),R,s*0.47,0.47,0);seeds([[s*0.47-0.04,0.18],[s*0.47+0.04,-0.05],[s*0.47-0.03,-0.26]],0.494,0,true);}   // 側箱：白線＋紅頂＋籽
+    HC(0.535,0.014,WR,0,0.277,0.72);HC(0.5,0.018,R,0,0.284,0.72);seeds([[-0.3,0.95],[-0.1,1.1],[0.15,1.08],[0.33,0.93],[0.0,0.9]],0.296,0,true);   // 半月西瓜：白邊＋紅肉＋籽
+    add(B(0.76,0.03,0.21),WR,0,0.38,0.98);Px([[-0.37,0],[0.37,0],[0,0.52]],0.2,R,0,0.395,0.98);seeds([[-0.12,0.5],[0.1,0.52],[0,0.65],[-0.05,0.43],[0.16,0.44],[0.03,0.77],[-0.18,0.44]],0,1.085);   // 三角西瓜
+    add(B(1.3,0.022,0.34),WR,0,1.058,-1.14,0.12);add(rb(1.28,0.04,0.32,0.015),R,0,1.08,-1.14,0.12);for(let i=0;i<7;i++)add(Sp(0.018,0.01,0.026,6),K,-0.5+i*0.17,1.103,-1.14+(i%2?0.06:-0.05),0.12);   // 尾翼紅肉＋籽
+    seeds([[-0.12,0.58],[0.12,0.58],[0,0.7],[-0.1,0.76],[0.1,0.76]],0,-0.495);   // 椅背的籽
+    for(let i=0;i<3;i++)add(B(0.44,0.025,0.04),'#c4c4cc',0,0.525,-0.84-i*0.08);add(rb(0.3,0.1,0.2,0.03),'#e08a3a',-0.12,0.33,-1.0);   // 引擎散熱片、橘色箱
+    for(let i=0;i<6;i++)add(Cy(0.022,0.022,0.085,8),i%2?'#ffffff':'#ff8ac0',0.42,0.5+i*0.085,-0.98);limb([0.42,1.01,-0.98],[0.42,1.09,-1.1],0.022,'#ff8ac0',null,false);   // 粉白吸管
+    for(const s of [-1,1])T.hl(s*0.4,0.22,1.155,0.045,'#3e9a48');stdRear(T);return {t:'#2a6a2a',r:'#f2d22a',h:'#fffbe0',lemon:true};},
+  // 13 海盜章魚：大章魚頭（大眼睛、腮紅）＋觸手捲住車頭、藍色水波保險桿、木頭甲板側箱＋船錨、大砲排氣管、海盜旗
+  T=>{const {add,Sp,Cy,Tor,Px,B,rb,hl,tl,ex,eye,Dc}=T,PU='#a878e0',PU2='#9060d0',NV='#2a3450',WD='#9a6a3a',GD='#e0b048';
+    base2(T,{seat:NV,seat2:'#3a4868',engine:WD,bar:'#6a5a4a',pod:WD,frame:'#6a4a2a'});add(rb(1.06,0.08,0.62,0.04),'#5ab8e8',0,0.2,0.95);
+    add(Sp(0.34,0.34,0.31,16),PU,0,0.64,0.94);for(const s of [-1,1]){add(Sp(0.085,0.1,0.04,12),'#ffffff',s*0.12,0.7,1.205);eye(s*0.12,0.7,1.19,0.07);if(Dc)Dc('blush',0.09,0.045,s*0.22,0.57,1.2,0,s*0.6);}
+    add(Tor(0.035,0.014,0,10),'#6a3a98',0,0.53,1.24);for(const [x,y,z] of [[-0.18,0.88,0.9],[0.12,0.92,0.94],[0.0,0.96,0.82]])add(Sp(0.04,0.04,0.03,8),'#c098ec',x,y,z);
+    for(const a of [-1.25,-0.75,-0.25,0.25,0.75,1.25])for(let i=0;i<7;i++){const r=0.22+0.075*i,aa=a*(1+i*0.06);add(Sp(0.08-0.007*i,null,null,8),i%2?PU2:PU,Math.sin(aa)*r,0.28+(i>4?(i-4)*0.045:0),0.92+Math.cos(aa)*r);}
+    for(const s of [-1,1]){for(const z of [0.15,-0.15,-0.45,-0.75])add(B(0.215,0.012,0.02),'#6a4a2a',s*0.45,0.474,z);add(Cy(0.014,0.014,0.18,6),GD,s*0.565,0.34,-0.3);add(Tor(0.055,0.014,Math.PI,8).rotateZ(Math.PI).rotateY(Math.PI/2),GD,s*0.565,0.3,-0.3);add(B(0.014,0.014,0.1),GD,s*0.565,0.41,-0.3);add(Tor(0.02,0.008,0,8).rotateY(Math.PI/2),GD,s*0.565,0.45,-0.3);}
+    for(const s of [-1,1]){const e=ex(s*0.32,0.5,-0.9,0.44,0.085,'#2a2a2e',0.15);add(Tor(0.095,0.022,0,12),'#3a3a3e',e[0],e[1],e[2],0.15);tl(s*0.45,0.3,-0.86,0.045);hl(s*0.44,0.28,1.25,0.045,GD);}
+    add(Cy(0.015,0.015,0.9,6),'#5a3a20',-0.35,1.02,-1.05);Px([[0,0],[0.34,0],[0.34,0.22],[0,0.22]],0.02,'#1a1a1a',-0.35,1.24,-1.05,0,Math.PI/2);for(const s of [-1,1])add(Sp(0.04,null,null,8),'#f4f4f4',-0.35+s*0.012,1.35,-1.22);
+    return {t:'#1c1c22',r:'#d8a840',h:'#8a5a30',k:'spoke',p:'#b8862a'};},
+  // 14 爆米花電影：高高的紅白條紋爆米花桶（滿出來的爆米花）、底片弧形保險桿、紅白條紋側箱＋電影票、紅座椅、投影機排氣管
+  T=>{const {add,Sp,B,rb,hl,Cy,arc}=T,RD='#ee3a30',W='#ffffff',K='#26262c',PC='#fff6d0',GD='#f0c848';let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    base2(T,{seat:RD,seat2:'#ff6a5a',engine:'#5a5a64',bar:K,pod:RD,frame:'#a82020'});
+    for(let i=0;i<10;i++)add(new THREE.CylinderGeometry(0.34,0.26,0.56,3,1,false,i*Math.PI/5,Math.PI/5),i%2?W:RD,0,0.52,0.95);add(new THREE.CylinderGeometry(0.35,0.35,0.05,20,1,true),GD,0,0.79,0.95);
+    add(rb(0.22,0.14,0.02,0.04),GD,0,0.55,1.26,0.14);
+    for(let i=0;i<26;i++){const a=rnd()*6.28,r=rnd()*0.28;add(Sp(0.07+rnd()*0.035,null,null,8),i%4?PC:'#ffe08a',Math.cos(a)*r,0.84+rnd()*0.16+(0.28-r)*0.4,0.95+Math.sin(a)*r);}
+    arc(0.7,0.06,K,0.22,0.6);for(let i=0;i<14;i++){const a=(i+0.5)/14*Math.PI;add(B(0.05,0.035,0.012),W,Math.cos(a)*0.7,0.29,0.6+Math.sin(a)*0.7,0,Math.PI/2-a);}
+    for(const s of [-1,1]){for(const z of [0.05,-0.25,-0.55])add(B(0.235,0.29,0.08),W,s*0.45,0.33,z);add(rb(0.014,0.12,0.22,0.004),GD,s*0.57,0.34,-0.4);hl(s*0.3,0.3,1.24,0.045,GD);}
+    for(const x of [-0.12,0.12])add(B(0.07,0.46,0.012),W,x,0.65,-0.497,0.2);
+    add(Cy(0.13,0.13,0.4,14),'#7a7a84',0,0.62,-1.0,Math.PI/2);add(Cy(0.1,0.1,0.06,14),'#3a3a44',0,0.62,-1.22,Math.PI/2);for(const s of [-1,1])add(Cy(0.11,0.11,0.06,14),'#5a5a64',s*0.12,0.86,-0.95,0,0,Math.PI/2);
+    for(const s of [-1,1]){T.ex(s*0.3,0.42,-1.0,0.3,0.075,'#8a8a94',0.2);T.tl(s*0.45,0.3,-0.86,0.045);}
+    return {t:'#222228',r:'#d0d0d8',h:'#8a8a94',k:'spoke',p:'#a8a8b0'};},
+  // 15 柴犬萌萌：大柴犬頭趴在車頭（笑眼、吐舌、腮紅、綠領巾）＋前爪、奶油座椅、側箱肉球、捲尾巴
+  T=>{const {add,Sp,Cn,Tor,Px,eyeC,arc,Dc}=T,TN='#f2a850',CR='#fff4e0',GR='#3aa04a',PK='#ff8aa0',K='#2a1a1a';
+    base2(T,{seat:CR,seat2:'#fffaf0',engine:'#c88a4a',bar:'#c08a4a',pod:'#f8d4a0',hood:TN,frame:'#c08a4a'});
+    arc(0.66,0.07,'#f8d4a0',0.24,0.66);
+    add(Sp(0.38,0.31,0.32,16),TN,0,0.6,0.95);add(Sp(0.29,0.17,0.21,12),CR,0,0.49,1.07);add(Sp(0.22,0.13,0.14,12),CR,0,0.51,1.17);add(Sp(0.04,0.03,0.03,8),K,0,0.59,1.315);add(Sp(0.055,0.035,0.03,8),PK,0,0.45,1.3);
+    for(const s of [-1,1]){eyeC(s*0.13,0.69,1.215,0.04);add(Sp(0.032,0.02,0.02,6),CR,s*0.11,0.78,1.2);add(Cn(0.11,0.2,4),TN,s*0.22,0.92,0.9,0,0,-s*0.3);add(Cn(0.06,0.11,4),CR,s*0.22,0.91,0.94,0,0,-s*0.3);add(Sp(0.13,0.075,0.13,10),CR,s*0.25,0.27,1.22);if(Dc)Dc('blush',0.09,0.045,s*0.23,0.58,1.2,0,s*0.6);
+      add(Sp(0.04,0.04,0.01,6),'#8a5a30',s*0.565,0.32,-0.4,0,Math.PI/2);for(const d of [-0.045,0,0.045])add(Sp(0.017,0.017,0.008,6),'#8a5a30',s*0.565,0.38,-0.4+d,0,Math.PI/2);}
+    Px([[-0.3,0],[0.3,0],[0,-0.22]],0.04,GR,0,0.4,1.15,-0.3);
+    add(Tor(0.14,0.065,Math.PI*1.6,12).rotateY(Math.PI/2),TN,0.3,0.84,-1.0);add(Sp(0.075,null,null,8),CR,0.3,0.98,-1.0);
+    for(const s of [-1,1])T.hl(s*0.46,0.3,1.18,0.045,CR);stdRear(T);return {t:'#5a3a24',r:'#f2d8b0',h:'#ffffff',k:'paw',p:'#7a4a2a'};},
+  // 16 奇幻獨角獸：全車粉彩全像彩虹色、前面 U 形圓弧車斗圍著睡著的獨角獸頭（長鼻子、粉紅嘴、金色螺旋角、彩虹鬃毛、閉眼）、高側箱＋彩虹條＋星星、彩虹尾翼＋白翅膀
+  T=>{const {add,S,Sp,Cn,Px,B,rb,eyeC,Dc,Tor,Cy}=T,WL='#fdf8ff',HB='#e4d8ff',PKM='#ffc4dc',GD='#ffd45a',RB=['#ff8a9a','#ffc070','#fff080','#90e890','#80c8ff','#b090ff'];
+    const sp5=(r)=>{const p=[];for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,q=i%2?r*0.45:r;p.push([Math.cos(a)*q,Math.sin(a)*q]);}return p;};
+    S(3);base2(T,{seat:HB,seat2:'#f4eeff',engine:'#d8d8e8',bar:'#d8c8f8',frame:HB});
+    add(rb(1.1,0.22,0.3,0.11),HB,0,0.28,1.14);for(const s of [-1,1])add(rb(0.26,0.26,0.72,0.12),HB,s*0.41,0.31,0.8);add(rb(0.62,0.12,0.7,0.06),HB,0,0.22,0.8);
+    for(const s of [-1,1])add(rb(0.27,0.36,0.92,0.12),HB,s*0.47,0.37,-0.32);
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),'#e8e0ff',s*0.3,0.8,-1.1,-0.25);add(rb(1.26,0.08,0.38,0.035),HB,0,1.03,-1.16,0.12);
+    S(0);
+    for(const s of [-1,1]){for(let i=0;i<6;i++)add(B(0.012,0.028,0.62),RB[i],s*0.607,0.27+i*0.03,-0.36,0.18);Px(sp5(0.07),0.02,GD,s*0.61,0.42,0.0,0,Math.PI/2);Px(sp5(0.05),0.02,GD,s*0.61,0.5,-0.62,0,Math.PI/2);}
+    for(let i=0;i<6;i++)add(B(1.26,0.012,0.055),RB[i],0,1.076,-1.3+i*0.055,0.12);
+    for(const s of [-1,1]){Px([[0,0],[0.38,0.1],[0.56,0.33],[0.47,0.36],[0.34,0.23],[0.41,0.42],[0.25,0.35],[0.1,0.14]].map(([x,y])=>[s*x,y]),0.05,'#ffffff',s*0.63,0.98,-1.12);Px([[0.2,0.12],[0.42,0.28],[0.3,0.25]].map(([x,y])=>[s*x,y]),0.055,'#ffd4ec',s*0.63,0.98,-1.12);}
+    add(Sp(0.22,0.2,0.3,14),WL,0,0.5,0.66);add(Sp(0.27,0.25,0.27,16),WL,0,0.67,0.85);add(Sp(0.19,0.16,0.25,14),WL,0,0.58,1.05);add(Sp(0.17,0.13,0.13,12),PKM,0,0.54,1.2);
+    for(const s of [-1,1]){add(Sp(0.025,0.018,0.012,6),'#d07090',s*0.06,0.56,1.32);eyeC(s*0.15,0.7,1.02,0.045);if(Dc)Dc('blush',0.08,0.04,s*0.17,0.6,1.13,0,s*0.7);add(Cn(0.065,0.17,6),WL,s*0.13,0.93,0.78,-0.2,0,-s*0.2);add(Cn(0.035,0.1,6),PKM,s*0.13,0.92,0.81,-0.2,0,-s*0.2);}
+    add(Cn(0.06,0.38,10),GD,0,1.06,0.92,0.4);for(let i=0;i<4;i++)add(Tor(0.05-i*0.011,0.011,0,10),'#f0b830',0,0.93+i*0.075,0.87+i*0.03,Math.PI/2+0.4);
+    const MN=[[0.0,0.95,0.82],[0.1,0.93,0.72],[0.18,0.86,0.62],[0.24,0.76,0.56],[0.28,0.64,0.52],[0.3,0.52,0.5],[-0.08,0.93,0.74],[-0.15,0.86,0.64],[0.06,0.98,0.95],[-0.06,0.97,0.96]];MN.forEach(([x,y,z],i)=>add(Sp(0.1-(i%6)*0.008,null,null,8),RB[i%6],x,y,z));
+    for(const s of [-1,1])T.hl(s*0.42,0.29,1.295,0.05,GD);stdRear(T,'#e8d8ff');return {t:'#c8b8f0',r:'#fff4ff',h:'#ffffff',k:'star',p:'#ffd860',ts:3};},
+  // 17 草莓蛋糕：高高的三層草莓蛋糕車頭（海綿、奶油、草莓切片、粉紅糖霜、奶油球＋大草莓）、奶油花保險桿、夾心餅乾側箱、威化餅尾翼、蠟燭
+  T=>{const {add,Lp,Sp,Cy,Cn,B,rb,halo}=T,SPG='#fadc98',CRM='#fffaf2',PK='#ffb4cc',RD='#ee3040',WF='#eab872';
+    base2(T,{seat:'#fff4e4',seat2:'#ffffff',engine:'#c89a6a',bar:'#ff9ab8',frame:'#f0a0b8'});
+    add(rb(0.82,0.12,0.7,0.03),SPG,0,0.28,0.9);add(rb(0.84,0.05,0.72,0.02),CRM,0,0.365,0.9);add(rb(0.82,0.12,0.7,0.03),SPG,0,0.45,0.9);add(rb(0.84,0.05,0.72,0.02),CRM,0,0.535,0.9);add(rb(0.86,0.07,0.74,0.025),PK,0,0.59,0.9);
+    for(const x of [-0.27,-0.09,0.09,0.27]){add(Sp(0.045,0.035,0.02,8),RD,x,0.365,1.26);add(Sp(0.045,0.035,0.02,8),RD,x,0.535,1.26);}for(const x of [-0.3,0,0.3])add(Cy(0.02,0.02,0.07,6),PK,x,0.54,1.275);
+    for(const [x,z] of [[-0.3,0.64],[0.3,0.64],[-0.3,1.16],[0.3,1.16],[0,1.18],[0,0.62]])add(Sp(0.08,0.065,0.08,8),CRM,x,0.65,z);add(Sp(0.15,0.1,0.15,10),CRM,0,0.66,0.9);add(Sp(0.11,0.13,0.11,10),RD,0,0.82,0.9);for(const a of [0,2.1,4.2])add(Cn(0.035,0.08,4),'#3aa84a',Math.cos(a)*0.035,0.95,0.9+Math.sin(a)*0.035,Math.sin(a)*0.5,0,-Math.cos(a)*0.5);for(const [x,y,z] of [[0.04,0.84,1.0],[-0.06,0.78,1.0],[0.08,0.74,0.99]])add(Sp(0.012,0.018,0.008,6),'#fff4a0',x,y,z);
+    for(let i=0;i<7;i++)add(Sp(0.085,0.065,0.085,8),CRM,-0.42+i*0.14,0.21,1.3-Math.abs(i-3)*0.03);
+    for(const s of [-1,1]){add(rb(0.22,0.11,0.95,0.03),WF,s*0.46,0.25,-0.3);add(rb(0.23,0.05,0.95,0.02),CRM,s*0.46,0.33,-0.3);add(rb(0.22,0.11,0.95,0.03),WF,s*0.46,0.405,-0.3);for(let i=0;i<4;i++)add(Sp(0.012,null,null,6),'#b8803a',s*0.46,0.462,0.05-i*0.22);T.hl(s*0.24,0.28,1.27,0.045,CRM);}
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),'#ff9ab8',s*0.3,0.8,-1.1,-0.25);add(rb(1.34,0.07,0.4,0.02),WF,0,1.03,-1.14,0.12);for(let i=-3;i<=3;i++)add(B(0.014,0.012,0.4),'#c8904a',i*0.18,1.07,-1.14,0.12);for(let i=-1;i<=1;i++)add(B(1.34,0.012,0.014),'#c8904a',0,1.07,-1.14+i*0.11,0.12);
+    add(Cy(0.04,0.04,0.28,8),'#ff8ab8',0.38,0.63,-1.0);for(let i=0;i<3;i++)add(B(0.085,0.012,0.012),'#ffffff',0.38,0.54+i*0.08,-0.958,0,0.6);Lp(Sp(0.035,0.055,0.035,8),'#ffb030',0.38,0.82,-1.0);halo.push([0.38,0.83,-1.0,0.3]);
+    stdRear(T,'#e8e0d8');return {t:'#6a3a1e',r:'#fff0e8',h:'#e8303a',k:'star',p:'#e8303a'};},
+  // 18 叢林樹蛙：大青蛙頭（凸凸的大眼睛、橘色眼珠、大笑嘴）趴在大荷葉上、橘色腳趾、葉子座椅、大葉子尾翼、小粉紅花
+  T=>{const {add,Sp,Cy,Px,B,hl,Dc}=T,G='#56c456',G2='#2e9a3e',LG='#c8ec8a',OR='#ff8a2a',PK='#ff6a7a';
+    base2(T,{seat:'#6ac05a',seat2:'#9ad87a',engine:'#4a6a3a',bar:G2,pod:G,frame:G2});add(Cy(0.66,0.66,0.03,18),'#3aa83a',0,0.19,1.0);add(B(0.02,0.012,0.6),'#2a8a2a',0.2,0.21,1.1,0,0.4);
+    add(Sp(0.42,0.26,0.32,16),G,0,0.48,1.0);add(Sp(0.36,0.14,0.24,14),LG,0,0.38,1.08);add(Sp(0.3,0.09,0.11,12),'#a82a3a',0,0.42,1.26);add(Sp(0.16,0.045,0.06,8),PK,0,0.39,1.3);
+    for(const s of [-1,1]){add(Sp(0.14,null,null,14),G,s*0.21,0.72,1.0);add(Sp(0.11,0.11,0.06,12),'#ffa030',s*0.21,0.74,1.1);add(Sp(0.06,0.065,0.03,10),'#1a1a1a',s*0.21,0.74,1.15);add(Sp(0.02,null,null,6),'#ffffff',s*0.21+0.025,0.77,1.175);if(Dc)Dc('blush',0.1,0.05,s*0.3,0.5,1.25,0,s*0.6);
+      add(Sp(0.09,0.06,0.16,8),G,s*0.4,0.26,1.14);for(const d of [-0.07,0,0.07])add(Sp(0.04,null,null,6),OR,s*0.4+d,0.22,1.31);add(Cy(0.13,0.13,0.012,12),'#3aa83a',s*0.575,0.33,-0.35,0,0,Math.PI/2);hl(s*0.52,0.27,1.2,0.045,'#a8e070');}
+    for(const [x,z] of [[-0.16,0.85],[0.1,0.8],[0.24,0.95],[-0.05,0.95]])add(Sp(0.045,0.022,0.045,6),G2,x,0.73,z);
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),G2,s*0.3,0.8,-1.1,-0.25);for(const s of [-1,1]){Px([[0,0],[0.25,0.13],[0.6,0.12],[0.78,0.0],[0.6,-0.08],[0.25,-0.08]].map(([x,y])=>[s*x,y]),0.03,G,0,1.04,-1.14,-Math.PI/2+0.2,0,s*0.25);add(B(0.6,0.014,0.02),G2,s*0.36,1.07,-1.14,0.2,0,s*0.25);}
+    for(let i=0;i<5;i++){const a=i*1.256;add(Sp(0.055,null,null,8),'#ff9ac8',0.42+Math.cos(a)*0.055,0.88+Math.sin(a)*0.055,-1.0);}add(Sp(0.035,null,null,6),'#ffe040',0.42,0.88,-0.98);add(Cy(0.012,0.012,0.3,6),G2,0.42,0.72,-1.0);
+    stdRear(T);return {t:'#1c1c22',r:'#ff8a2a',h:'#2a8a3a',k:'spoke',p:'#e06a10'};},
+  // 19 萌萌泰迪熊：超大毛毛泰迪熊頭（圓耳、黑鈕扣眼、大鼻口、縫線）、紅格子抱枕保險桿＋紅格子大領結、前爪、咖啡色絨毛座椅、絨毛側箱＋肉球、大蜂蜜罐、蜂蜜棒排氣管、鈕扣輪子
+  T=>{const {add,S,Sp,Cy,Tor,Px,B,rb,Dc,limb}=T,BR='#e0b07a',BR2='#f6e0bc',DK='#6a4a2a',RD='#d83030';
+    base2(T,{seat:'#a8784a',seat2:'#c8986a',engine:DK,bar:DK,frame:DK});
+    S(5);add(Cy(0.12,0.12,1.06,16),RD,0,0.24,1.2,0,0,Math.PI/2);for(const s of [-1,1])add(Sp(0.12,null,null,12),RD,s*0.53,0.24,1.2);
+    for(const s of [-1,1])Px([[0,0.02],[0.2,0.15],[0.24,0],[0.2,-0.15],[0,-0.02]].map(([x,y])=>[s*x,y]),0.08,RD,0,0.36,1.31);S(0);add(Sp(0.06,0.055,0.05,10),'#a01818',0,0.36,1.35);
+    add(Sp(0.44,0.4,0.37,18),BR,0,0.76,0.92);add(Sp(0.21,0.15,0.15,12),BR2,0,0.64,1.21);add(Sp(0.058,0.042,0.036,8),'#1a1210',0,0.695,1.355);add(Tor(0.04,0.009,Math.PI,8).rotateZ(Math.PI),'#1a1210',0,0.58,1.35);add(B(0.006,0.05,0.006),'#1a1210',0,0.625,1.36);
+    add(B(0.006,0.28,0.01),DK,0,1.05,1.0,0.5);for(let i=0;i<5;i++)add(B(0.03,0.004,0.008),DK,0,0.98+i*0.035,1.05-i*0.022,0.5);
+    for(const s of [-1,1]){add(Sp(0.15,0.15,0.09,12),BR,s*0.31,1.08,0.86);add(Sp(0.09,0.09,0.045,10),BR2,s*0.31,1.08,0.91);add(Sp(0.068,0.078,0.03,10),'#1a1210',s*0.15,0.82,1.23);add(Sp(0.021,null,null,6),'#ffffff',s*0.15+0.02,0.845,1.255);if(Dc)Dc('blush',0.1,0.05,s*0.27,0.67,1.2,0,s*0.6);
+      add(Sp(0.13,0.1,0.17,10),BR,s*0.36,0.3,1.06);add(Sp(0.065,0.05,0.02,8),BR2,s*0.36,0.3,1.22);}
+    for(const s of [-1,1]){add(rb(0.26,0.3,0.9,0.12),BR,s*0.46,0.34,-0.32);add(rb(0.01,0.2,0.24,0.03),BR2,s*0.6,0.36,-0.25);add(Sp(0.045,0.04,0.01,6),DK,s*0.607,0.33,-0.25,0,Math.PI/2);for(const d of [-0.05,0,0.05])add(Sp(0.018,0.018,0.008,6),DK,s*0.607,0.4,-0.25+d,0,Math.PI/2);for(let i=0;i<6;i++)add(B(0.008,0.004,0.03),DK,s*0.598,0.47,0.05-i*0.12);}
+    add(Sp(0.24,0.25,0.24,14),'#ffb020',0.22,0.86,-0.98);add(Cy(0.19,0.19,0.07,14),'#e89010',0.22,1.1,-0.98);add(Sp(0.24,0.06,0.24,12),'#f4e0b0',0.22,1.15,-0.98);add(Tor(0.195,0.014,0,14).rotateX(Math.PI/2),'#c84040',0.22,1.11,-0.98);for(const [x,z,l] of [[0.16,-0.85,0.12],[0.36,-0.88,0.08],[0.26,-0.82,0.15]]){add(Cy(0.03,0.03,l,8),'#ffc030',x,0.98-l/2,z);add(Sp(0.035,null,null,8),'#ffc030',x,0.98-l,z);}
+    limb([-0.28,0.45,-0.95],[-0.28,0.62,-1.25],0.03,'#b07840',null,false);for(let i=0;i<3;i++)add(Tor(0.06-i*0.006,0.022,0,10),'#c88a50',-0.28,0.64+i*0.02,-1.28-i*0.035,-0.5);add(Sp(0.06,0.05,0.07,10),'#c88a50',-0.28,0.7,-1.36);T.exh.push([-0.28,0.7,-1.42]);
+    T.ex(0.3,0.4,-1.05,0.22,0.05,'#d8b050',0.3);for(const s of [-1,1]){T.tl(s*0.45,0.3,-0.86,0.045);T.hl(s*0.36,0.4,1.27,0.045,BR2);}
+    return {t:'#4a3220',r:'#a87a50',h:'#c89a68',k:'button',p:'#5a3a20'};},
+  // 20 外星小幽浮：大飛碟車頭（一圈綠燈、大玻璃罩）、灰色金屬車身＋綠色發光線、觸角綠球、綠光火箭排氣管
+  T=>{const {add,Lp,Sp,Tor,B,Cy,limb,hl,tl,ex}=T,GY='#c4ccd4',GY2='#8a949e',GN='#5aff5a',GL='#c8f4ff';
+    base2(T,{seat:'#5a6270',seat2:'#7a8290',engine:'#6a7280',bar:GY2,pod:GY,frame:GY2});
+    add(Sp(0.62,0.14,0.56,20),GY,0,0.36,0.85);add(Tor(0.56,0.045,0,26).rotateX(Math.PI/2).scale(1.1,1,1),GY2,0,0.34,0.85);Lp(Tor(0.6,0.012,0,26).rotateX(Math.PI/2).scale(1.1,1,1),GN,0,0.3,0.85);add(Sp(0.29,0.22,0.29,16),GL,0,0.5,0.85);add(Sp(0.07,0.05,0.02,8),'#ffffff',-0.1,0.63,1.07);add(Sp(0.08,0.07,0.08,10),'#7ae07a',0,0.5,0.85);
+    for(let i=0;i<10;i++){const a=i*Math.PI/5;Lp(Sp(0.045,null,null,8),GN,Math.cos(a)*0.56,0.4,0.85+Math.sin(a)*0.5);}
+    for(const s of [-1,1]){Lp(B(0.015,0.025,1.0),GN,s*0.565,0.36,-0.3);Lp(B(0.015,0.02,1.0),GN,s*0.565,0.26,-0.3);limb([s*0.22,0.62,-1.0],[s*0.3,1.12,-1.06],0.014,GY2,0.014,false);Lp(Sp(0.05,null,null,8),GN,s*0.3,1.14,-1.06);
+      add(Cy(0.09,0.12,0.36,12),GY,s*0.32,0.5,-1.02,Math.PI/2);const e=ex(s*0.32,0.5,-1.2,0.12,0.075,GY2,0);Lp(Tor(0.08,0.015,0,14),GN,e[0],e[1],e[2]);tl(s*0.45,0.3,-0.86,0.045);hl(s*0.24,0.38,1.36,0.045,GY2);}
     return {t:'#2a2a30',r:'#6aff6a',h:'#8a929c'};},
-  // 21 悠游小海龜：海龜殼＋海龜頭車頭、鰭、龜殼尾翼、螺旋槳、泡泡
-  T=>{const {add,Sp,Tor,Cy,B,rb,eye}=T,TL='#5ac8c0',TL2='#3aa8a8',SH='#3a9a4a',SH2='#2a7a3a',LG='#9ad870';
-    base2(T,{seat:'#e8d8b0',engine:'#7a8a8a',bar:TL2,pod:TL,bump:TL});
-    add(Sp(0.38,0.22,0.4,14),SH,0,0.44,0.78);add(Tor(1,0.03,0,24).rotateX(Math.PI/2).scale(0.38,1,0.4),LG,0,0.42,0.78);for(const [x,z] of [[0,0.78],[-0.17,0.68],[0.17,0.68],[-0.17,0.9],[0.17,0.9],[0,0.98],[0,0.58]])add(Sp(0.08,0.03,0.08,8),SH2,x,0.63-Math.abs(x)*0.25-Math.abs(z-0.78)*0.4,z);
-    add(Sp(0.17,0.15,0.18,12),LG,0,0.5,1.22);for(const s of [-1,1]){eye(s*0.085,0.56,1.35,0.033);add(Sp(0.035,0.018,0.01,6),'#ffa0b0',s*0.12,0.5,1.33);add(Sp(0.2,0.03,0.09,10),LG,s*0.42,0.28,1.0,0,s*0.6);}
-    add(Tor(0.03,0.008,Math.PI,8).rotateZ(Math.PI),'#2a4a2a',0,0.48,1.39);
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),TL2,s*0.3,0.8,-1.1,-0.25);add(rb(1.3,0.06,0.38,0.03),TL,0,1.03,-1.16,0.12);for(const x of [-0.4,0,0.4])add(Sp(0.1,0.015,0.1,6),TL2,x,1.065,-1.16,0.12);
-    add(Cy(0.03,0.03,0.12,8),'#d8b850',0,0.55,-1.22,Math.PI/2);for(let i=0;i<3;i++)add(B(0.05,0.2,0.012),'#d8b850',0,0.55,-1.29,0,0,i*2.094);
-    for(const [x,y,r] of [[-0.4,1.0,0.05],[-0.45,1.12,0.035],[-0.36,1.2,0.025]])add(Sp(r,null,null,8),'#d8f8ff',x,y,-0.9);
-    stdLamps(T,'#ffffff');stdRear(T);return {t:'#2a3a3a',r:'#6ad07a',h:'#3aa8a8'};},
-  // 22 帥氣小狐狸：狐狸頭（尖耳、白臉頰）、大毛尾巴、橘色小旗
-  T=>{const {add,Sp,Cy,Cn,Px,rb,eye}=T,OR='#ff7a2a',OR2='#e8601a',W='#fff8f0',K='#2a1a1a';
-    base2(T,{seat:'#d86a2a',engine:'#8a4a2a',bar:OR2,pod:OR,hood:OR});add(rb(1.0,0.08,0.2,0.04),W,0,0.2,1.12);
-    add(Sp(0.32,0.27,0.3,14),OR,0,0.58,0.95);add(Sp(0.12,0.09,0.14,10),W,0,0.5,1.2);add(Sp(0.03,null,null,6),K,0,0.53,1.33);
-    for(const s of [-1,1]){add(Sp(0.13,0.1,0.1,10),W,s*0.12,0.5,1.15);eye(s*0.12,0.65,1.19,0.04);add(Cn(0.1,0.24,4),OR,s*0.19,0.88,0.9,0,0,-s*0.3);add(Cn(0.05,0.13,4),W,s*0.19,0.86,0.94,0,0,-s*0.3);add(Sp(0.1,0.07,0.1,8),W,s*0.25,0.26,1.17);T.hl(s*0.45,0.27,1.2,0.045,W);}
-    for(let i=0;i<9;i++){const t=i/8;add(Sp(0.1+0.08*Math.sin(t*Math.PI),null,null,10),i>=7?W:OR,0.15+0.1*t,0.5+0.6*t,-1.1-0.28*Math.sin(t*Math.PI));}
-    add(Cy(0.015,0.015,0.8,6),K,-0.35,0.95,-1.05);Px([[0,0],[0.28,0.08],[0,0.16]],0.02,OR,-0.35,1.18,-1.05,0,Math.PI/2);
-    stdRear(T);return {t:'#2a2a30',r:'#fff8f0',h:'#e8601a'};},
-  // 23 熱帶鳳梨：鳳梨車頭（鱗片、葉子冠）、葉子尾翼、扶桑花、吸管
-  T=>{const {add,Sp,Cy,Cn,B,rb}=T,Y='#ffd040',Y2='#e8a820',G='#3aa84a',G2='#5ad06a',RD='#ff4a6a';
-    base2(T,{seat:'#ffc030',engine:'#a08040',bar:Y2,pod:Y,bump:Y2});
-    add(Sp(0.3,0.36,0.3,14),Y,0,0.6,0.95);for(const la of [-0.6,-0.2,0.2,0.6])for(let lo=-1.2;lo<=1.21;lo+=0.4)add(Sp(0.03,null,null,6),'#c88a10',0.3*Math.cos(la)*Math.sin(lo+la*0.5),0.6+0.36*Math.sin(la),0.95+0.3*Math.cos(la)*Math.cos(lo+la*0.5));
-    for(let i=0;i<7;i++){const a=i*0.9;add(Cn(0.05,0.34,4),i%2?G:G2,Math.cos(a)*0.04,1.08,0.95+Math.sin(a)*0.04,Math.sin(a)*0.45,0,-Math.cos(a)*0.45);}
-    for(const s of [-1,1]){for(let i=0;i<5;i++){const a=i*1.256;add(Sp(0.01,0.04,0.04,6),RD,s*0.56,0.34+Math.sin(a)*0.045,-0.4+Math.cos(a)*0.045);}add(Sp(0.012,0.02,0.02,6),'#ffe040',s*0.565,0.34,-0.4);}
-    for(const s of [-1,1])add(B(0.05,0.42,0.08),G,s*0.3,0.8,-1.1,-0.25);add(rb(1.3,0.06,0.38,0.03),G,0,1.03,-1.16,0.12);for(const a of [-0.4,0,0.4])add(Cn(0.05,0.3,4),G2,0.3*a*2,1.18,-1.14,0,0,a);
-    add(Cy(0.02,0.02,0.6,6),'#ff9ac8',0.4,0.85,-1.0,0.3);
-    stdLamps(T,'#ffffff');stdRear(T);return {t:'#2a2a20',r:'#ffd040',h:'#3aa84a'};},
-  // 24 音樂DJ派對：DJ 轉盤車頭、發亮等化器、喇叭、大耳機、麥克風
-  T=>{const {add,Lp,Sp,Cy,Tor,B,rb,limb,halo}=T,DP='#3a2a5a',DK='#1e1a2a',C='#22f0ff',M='#ff3ad8';
-    base2(T,{seat:'#2a2438',engine:'#3a3450',bar:DK,pod:DP});
-    add(rb(0.8,0.22,0.7,0.06),DK,0,0.34,0.9);for(const s of [-1,1]){add(Cy(0.14,0.14,0.03,16),'#101014',s*0.19,0.465,0.9);Lp(Tor(0.13,0.01,0,16).rotateX(Math.PI/2),s<0?C:M,s*0.19,0.485,0.9);Lp(Cy(0.03,0.03,0.01,10),s<0?M:C,s*0.19,0.485,0.9);Lp(B(0.012,0.012,0.7),C,s*0.405,0.45,0.9);}
-    const EQ=['#ff3ad8','#ff8a3a','#ffe040','#5aff5a','#22f0ff','#8a5aff'];for(let i=0;i<7;i++)Lp(B(0.035,0.04+((i*37)%5)*0.025,0.01),EQ[i%6],-0.27+i*0.09,0.32,1.258);
-    for(const s of [-1,1]){add(Cy(0.08,0.08,0.02,12),'#101014',s*0.56,0.34,-0.35,0,0,Math.PI/2);Lp(Tor(0.085,0.012,0,12).rotateY(Math.PI/2),M,s*0.565,0.34,-0.35);Lp(B(0.24,0.03,0.02),'#e8fcff',s*0.22,0.3,1.258);halo.push([s*0.22,0.3,1.3,0.35]);}
-    add(Tor(0.3,0.04,Math.PI,16),DK,0,0.95,-1.05);for(const s of [-1,1]){add(Cy(0.12,0.12,0.08,14),DK,s*0.3,0.95,-1.05,0,0,Math.PI/2);Lp(Tor(0.1,0.015,0,14).rotateY(Math.PI/2),C,s*0.35,0.95,-1.05);}
-    limb([0.42,0.5,-0.9],[0.5,0.85,-1.0],0.02,'#5a5a64',0.02,false);add(Sp(0.06,null,null,10),'#8a8a94',0.51,0.9,-1.01);
-    stdRear(T,'#4a4458');return {t:'#141418',r:'#c070ff',h:'#22f0ff'};}
+  // 21 悠游小海龜：一隻大海龜趴在車頭（高高的龜殼＋六角殼片、圓圓大頭＋大眼睛、前後鰭）、藍綠前翼＋兩個銀色 U 形管、側箱上各背一個藍綠小龜殼、龜殼花紋尾翼、螺旋槳、泡泡
+  T=>{const {add,Sp,Tor,Cy,B,rb,eye,arc,Dc,onE}=T,TL='#5ad0c8',TL2='#38b0b0',SH='#4aaa52',SH2='#2e8a40',LG='#a8e07a',TS='#3ec0b4',SV='#c8d0d8';
+    base2(T,{seat:'#eedcb4',seat2:'#f8ecd0',engine:'#8a9a9a',bar:SV,frame:TL2});
+    add(rb(1.24,0.06,0.3,0.03),TL,0,0.18,1.26);for(const s of [-1,1])add(rb(0.05,0.15,0.34,0.02),TL,s*0.62,0.22,1.24);arc(0.58,0.025,SV,0.27,0.74);arc(0.48,0.025,SV,0.27,0.74);
+    add(Sp(0.44,0.3,0.5,18),SH,0,0.46,0.72);add(Tor(1,0.04,0,26).rotateX(Math.PI/2).scale(0.44,1,0.5),LG,0,0.43,0.72);
+    for(const [la,lo] of [[1.3,0],[0.75,0],[0.75,1.05],[0.75,-1.05],[0.75,2.1],[0.75,-2.1],[0.3,0.55],[0.3,-0.55],[0.3,1.6],[0.3,-1.6]])onE(new THREE.CylinderGeometry(0.095,0.095,0.02,6).rotateX(Math.PI/2),SH2,0,0.46,0.72,0.44,0.3,0.5,la,lo,0.005);
+    add(Sp(0.21,0.19,0.22,14),LG,0,0.5,1.25);for(const s of [-1,1]){add(Sp(0.075,0.085,0.035,10),'#ffffff',s*0.095,0.58,1.42);eye(s*0.095,0.575,1.405,0.06);if(Dc)Dc('blush',0.07,0.035,s*0.16,0.48,1.4,0,s*0.6);
+      add(Sp(0.26,0.04,0.12,10),LG,s*0.46,0.3,1.0,0,s*0.6);add(Sp(0.15,0.035,0.08,8),LG,s*0.4,0.3,0.36,0,-s*0.5);}
+    add(Tor(0.04,0.01,Math.PI,8).rotateZ(Math.PI),'#2a4a2a',0,0.47,1.455);for(const [x,y,z] of [[0.1,0.66,1.2],[-0.12,0.62,1.18],[0.0,0.68,1.12]])add(Sp(0.025,0.012,0.025,6),'#7ac060',x,y,z);
+    for(const s of [-1,1]){add(rb(0.24,0.24,0.9,0.08),TL,s*0.46,0.31,-0.32);add(Sp(0.17,0.12,0.36,14),TS,s*0.46,0.43,-0.32);for(const [la,lo] of [[1.2,0],[0.5,0.0],[0.5,Math.PI],[0.5,s*1.57]])onE(new THREE.CylinderGeometry(0.07,0.07,0.015,6).rotateX(Math.PI/2),'#2a9a90',s*0.46,0.43,-0.32,0.17,0.12,0.36,la,lo,0.004);}
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),SV,s*0.3,0.8,-1.1,-0.25);add(rb(1.36,0.07,0.42,0.03),TS,0,1.03,-1.16,0.12);for(const [x,z] of [[-0.42,-1.16],[0,-1.16],[0.42,-1.16],[-0.21,-1.06],[0.21,-1.06],[-0.21,-1.26],[0.21,-1.26]])add(Cy(0.1,0.1,0.02,6),'#2a9a90',x,1.07,z,0.12);for(const s of [-1,1])add(Sp(0.05,0.17,0.24,10),SH,s*0.7,1.02,-1.15);
+    add(Cy(0.035,0.035,0.14,8),'#e0c058',0,0.55,-1.22,Math.PI/2);for(let i=0;i<3;i++)add(Sp(0.03,0.13,0.012,8).translate(0,0.12,0),'#e0c058',0,0.55,-1.3,0,0,i*2.094);
+    for(const [x,y,r] of [[-0.42,1.02,0.055],[-0.47,1.15,0.04],[-0.38,1.24,0.028]])add(Sp(r,null,null,8),'#d8f8ff',x,y,-0.9);
+    for(const s of [-1,1])T.hl(s*0.42,0.24,1.42,0.045,'#ffffff');stdRear(T);return {t:'#2a3434',r:'#7ad08a',h:'#3aa8a8',k:'spoke',p:'#4aa86a'};},
+  // 22 帥氣小狐狸：大狐狸頭趴在車頭（尖耳、大眼睛、白臉頰）＋白色前爪、白色保險桿、橘色座椅、大毛尾巴、橘色小旗
+  T=>{const {add,Sp,Cy,Cn,Px,rb,eye,arc,Dc}=T,OR='#ff8030',OR2='#e8601a',W='#fff8f0',K='#2a1a1a';
+    base2(T,{seat:'#e87a34',seat2:'#ff9a54',engine:'#8a4a2a',bar:OR2,pod:OR,hood:OR,frame:OR2});arc(0.66,0.07,W,0.24,0.66);
+    add(Sp(0.36,0.3,0.32,16),OR,0,0.6,0.95);add(Sp(0.14,0.1,0.15,10),W,0,0.51,1.22);add(Sp(0.035,null,null,6),K,0,0.55,1.37);
+    for(const s of [-1,1]){add(Sp(0.15,0.12,0.12,10),W,s*0.13,0.5,1.16);add(Sp(0.085,0.1,0.04,12),'#ffffff',s*0.13,0.68,1.215);eye(s*0.13,0.675,1.2,0.07);if(Dc)Dc('blush',0.09,0.045,s*0.23,0.58,1.2,0,s*0.6);add(Cn(0.11,0.27,4),OR,s*0.2,0.94,0.9,0,0,-s*0.3);add(Cn(0.055,0.15,4),W,s*0.2,0.92,0.94,0,0,-s*0.3);add(Sp(0.12,0.08,0.12,8),W,s*0.26,0.27,1.22);T.hl(s*0.46,0.27,1.18,0.045,W);}
+    for(let i=0;i<9;i++){const t=i/8;add(Sp(0.11+0.09*Math.sin(t*Math.PI),null,null,10),i>=7?W:OR,0.15+0.1*t,0.52+0.65*t,-1.1-0.3*Math.sin(t*Math.PI));}
+    add(Cy(0.015,0.015,0.85,6),K,-0.35,0.97,-1.05);Px([[0,0],[0.3,0.08],[0,0.17]],0.02,OR,-0.35,1.22,-1.05,0,Math.PI/2);
+    stdRear(T);return {t:'#2a2a30',r:'#fff8f0',h:'#ffffff',k:'paw',p:'#5a3a2a'};},
+  // 23 熱帶鳳梨：鳳梨皮格紋的低車頭平台＋綠葉邊、上面放一顆大鳳梨（菱形格紋、綠葉冠）、黃色座椅、扶桑花側箱、綠色葉子尾翼＋後面一叢鳳梨葉、粉白吸管
+  T=>{const {add,S,Sp,Cy,Cn,B,rb,Pf,Px}=T,Y='#ffcc38',Y2='#e8a820',G='#2e9a40',G2='#56c860',RD='#ff3a5a';
+    base2(T,{seat:'#ffbe20',seat2:'#ffd860',engine:'#8a8a70',bar:'#b8a040',frame:'#e0a818'});
+    S(4);Pf([[1.16,0.19],[1.16,0.23],[0.9,0.31],[0.32,0.35],[0.32,0.19]],0.92,'#f8c638',0,0.05);for(const s of [-1,1])add(rb(0.26,0.3,0.92,0.08),Y,s*0.47,0.34,-0.32);
+    add(Sp(0.3,0.38,0.3,16),'#ffc430',-0.04,0.74,0.86);S(0);
+    for(const s of [-1,1]){add(B(0.05,0.045,0.82),G,s*0.5,0.31,0.78,0,s*0.12);for(const [z,a] of [[1.22,0.5],[0.98,0.9],[0.7,1.2]])add(Cn(0.07,0.38,4).scale(1,1,0.3),G2,s*0.46,0.3,z,Math.PI/2-0.2,s*a,0);}
+    for(let i=0;i<10;i++){const a=i*0.63;add(Cn(0.055,0.42,4).scale(1,1,0.4),i%2?G:G2,-0.04+Math.cos(a)*0.05,1.28,0.86+Math.sin(a)*0.05,Math.sin(a)*0.5,a,-Math.cos(a)*0.5);}add(Sp(0.08,0.05,0.08,8),G,-0.04,1.1,0.86);
+    for(const s of [-1,1]){for(const [y,z,r] of [[0.38,-0.25,0.07],[0.3,-0.6,0.05]]){for(let i=0;i<5;i++){const a=i*1.256;add(Sp(0.012,r*0.75,r*0.75,6),RD,s*0.608,y+Math.sin(a)*r*0.8,z+Math.cos(a)*r*0.8);}add(Sp(0.014,r*0.35,r*0.35,6),'#ffe040',s*0.612,y,z);}for(const [y,z] of [[0.28,-0.05],[0.44,-0.45],[0.26,-0.78]])add(Sp(0.01,0.035,0.08,6),G,s*0.605,y,z,0.5);}
+    for(const s of [-1,1])add(B(0.05,0.42,0.08),G,s*0.3,0.8,-1.1,-0.25);add(rb(1.36,0.07,0.4,0.03),G,0,1.03,-1.16,0.12);for(const s of [-1,1])Px([[0,0],[0.12,0.25],[0.04,0.48],[-0.08,0.3]],0.05,G2,s*0.7,0.92,-1.15,0,Math.PI/2);
+    for(let i=0;i<8;i++){const a=i*0.8;add(Cn(0.05,0.36,4).scale(1,1,0.4),i%2?G:G2,0.12+Math.cos(a)*0.04,0.92,-0.98+Math.sin(a)*0.04,Math.sin(a)*0.55,a,-Math.cos(a)*0.55);}
+    add(Cy(0.022,0.022,0.62,6),'#ff9ac8',0.44,0.88,-1.0,0.3);for(let i=0;i<4;i++)add(Cy(0.024,0.024,0.04,6),'#ffffff',0.44,0.67+i*0.12,-1.0+i*0.036,0.3);add(Cy(0.022,0.022,0.16,6),'#ff9ac8',0.44,1.2,-0.86,-0.9);
+    for(const s of [-1,1])T.hl(s*0.42,0.24,1.215,0.045,'#ffffff');stdRear(T);return {t:'#2a2a20',r:'#ffd040',h:'#e8a020',k:'spoke',p:'#d8a820'};},
+  // 24 音樂DJ派對：黑色尖鼻子＋霓虹邊、鼻子上 DJ 轉盤、前面發亮等化器面板、霓虹前翼、紫色喇叭側箱（等化器燈＋旋鈕）、黑座椅＋發亮音符、後面紫色喇叭箱＋超大耳機、麥克風、黑膠唱片輪子
+  T=>{const {add,Lp,Sp,Cy,Tor,B,rb,Pf,limb,halo,lseg}=T,DP='#5a3a96',DK='#22202e',C='#22f0ff',M='#ff3ad8',EQ=['#ff3ad8','#ff8a3a','#ffe040','#5aff5a','#22f0ff','#8a5aff'];
+    base2(T,{seat:'#1e1c28',seat2:'#2a2838',engine:'#3a3450',bar:DK,frame:'#2e2448'});
+    Pf([[1.14,0.25],[1.15,0.3],[1.02,0.38],[0.68,0.46],[0.25,0.5],[0.04,0.46],[0.04,0.25]],0.6,'#2e2a44',0,0.08);
+    const NT=[[1.23,0.3],[1.1,0.45],[0.68,0.54],[0.25,0.58],[0.0,0.54]];for(const s of [-1,1])for(let i=0;i<NT.length-1;i++)lseg([s*0.27,NT[i][1],NT[i][0]],[s*0.27,NT[i+1][1],NT[i+1][0]],0.022,i%2?M:C);
+    add(Cy(0.15,0.15,0.03,20),'#101014',0,0.58,0.5,0.1);Lp(Tor(0.135,0.011,0,20).rotateX(Math.PI/2+0.1),C,0,0.6,0.5);Lp(Cy(0.04,0.04,0.01,12),M,0,0.6,0.5,0.1);add(B(0.02,0.02,0.16),'#c8c8d0',0.12,0.61,0.44,0.1,0.4);
+    for(let i=0;i<7;i++)Lp(B(0.035,0.04+((i*37)%5)*0.022,0.012),EQ[i%6],-0.18+i*0.06,0.47,0.95,-0.24);Lp(Cy(0.04,0.04,0.012,10),M,0.0,0.5,0.8,0.25);
+    add(rb(1.34,0.05,0.24,0.02),DK,0,0.17,1.3);Lp(B(1.34,0.02,0.02),M,0,0.2,1.425);for(const s of [-1,1]){add(rb(0.05,0.16,0.32,0.02),DK,s*0.67,0.22,1.28);lseg([s*0.698,0.3,1.13],[s*0.698,0.3,1.43],0.02,C);}
+    for(const s of [-1,1]){add(rb(0.26,0.34,0.9,0.06),DP,s*0.47,0.37,-0.32);for(let i=0;i<7;i++)Lp(B(0.012,0.04+((i*53)%6)*0.03,0.06),EQ[i%6],s*0.603,0.26+((i*53)%6)*0.015,0.0-i*0.085);Lp(B(0.27,0.015,0.9),C,s*0.47,0.545,-0.32);for(const z of [0.0,-0.25,-0.5])add(Cy(0.035,0.035,0.04,10),'#3a3a48',s*0.47,0.56,z);Lp(Cy(0.02,0.02,0.01,8),M,s*0.47,0.585,-0.25);}
+    for(const [x,y] of [[-0.08,0.73],[0.08,0.73],[-0.1,0.6],[-0.05,0.58],[0,0.575],[0.05,0.58],[0.1,0.6]])Lp(B(0.03,0.03,0.01),C,x,y,-0.5,0.2);
+    add(rb(0.62,0.36,0.3,0.06),DP,0,0.78,-1.02);for(const s of [-1,1]){add(Cy(0.1,0.1,0.02,14),'#101014',s*0.15,0.78,-1.175,Math.PI/2);Lp(Tor(0.1,0.01,0,14),M,s*0.15,0.78,-1.18);}
+    add(Tor(0.36,0.05,Math.PI,18),DK,0,1.0,-1.02);for(const s of [-1,1]){add(Cy(0.15,0.15,0.11,18),DK,s*0.36,1.0,-1.02,0,0,Math.PI/2);Lp(Tor(0.12,0.018,0,16).rotateY(Math.PI/2),C,s*0.42,1.0,-1.02);add(Cy(0.08,0.08,0.02,12),M,s*0.42,1.0,-1.02,0,0,Math.PI/2);}
+    limb([0.44,0.5,-0.85],[0.56,0.95,-0.95],0.02,'#6a6a74',0.02,false);add(Sp(0.07,0.085,0.07,10),'#a8a8b4',0.58,1.02,-0.96);add(Tor(0.06,0.012,0,10).rotateX(Math.PI/2),'#5a5a64',0.58,0.97,-0.96);
+    for(const s of [-1,1]){add(B(0.2,0.05,0.02),'#101018',s*0.15,0.3,1.232);Lp(B(0.17,0.03,0.02),'#e8fcff',s*0.15,0.3,1.245);halo.push([s*0.15,0.3,1.28,0.35]);}
+    stdRear(T,'#4a4458');return {t:'#141418',r:'#16161c',h:'#ff3ad8',k:'vinyl',p:'#22f0ff'};}
   );
   CHB.push(
   // 9 南瓜小子：南瓜帽（發亮笑臉）、紫色吸血鬼外套、蝙蝠翅膀披風
@@ -22948,6 +23045,8 @@ var KT=(()=>{const K={on:false,ph:'off'};
     HAIR(T,'#ffe060');for(const s of [-1,0,1])add(Cn(0.04,0.1,5),'#ffe060',s*0.08,1.2,0.02,1.2);kidFace(T,{visor:C});add(Sp(0.27,0.14,0.27,14),PU,0,1.26,-0.24);add(B(0.2,0.025,0.16),PU,0,1.24,-0.52);
     add(Tor(0.29,0.03,Math.PI,16),'#1e1a2a',0,1.07,-0.24);for(const s of [-1,1]){add(Cy(0.1,0.1,0.07,12),'#1e1a2a',s*0.28,1.05,-0.24,0,0,Math.PI/2);Lp(Tor(0.08,0.014,0,12).rotateY(Math.PI/2),C,s*0.32,1.05,-0.24);}}
   );
+  // 3D 模型外殼：目前關掉（西瓜車改回程式拼、模仿 3D 版）；Blender 做的西瓜車模型資料在 3d/kt11_models_wm.js，要用時把那個檔放回這裡
+  const KTM={},MDL={};
   // ================= 開車：物理、甩尾、小噴、連噴、加速器、撞牆（固定每秒 120 次） =================
   const DT=1/120;
   function newKart(o){return Object.assign({x:0,z:0,h:0,psi:0,sp:0,steer:0,beta:0,drift:0,dT:0,dMax:0,kickT:0,rec:0,relT:-1,relOk:false,relUsed:true,perfT:-1,noMini:false,chainDrift:false,lastMini:-9,
@@ -23058,6 +23157,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
 
   // ================= 畫面：車子姿勢（物理 120 次之間內插，畫面不會一頓一頓） =================
   function kartVis(W,c,al,dt){const V=c.v;if(!V)return;const x=lerp(c.px,c.x,al),z=lerp(c.pz,c.z,al),h=c.ph+wrapA(c.h-c.ph)*al,y=lerp(c.py,c.y,al);
+    if(V.ol&&V.ol.length){const cp=W.cam.position,on=(cp.x-x)**2+(cp.z-z)**2<900;if(V.olOn!==on){V.olOn=on;for(const o of V.ol)o.visible=on;}}   /* 外框線只畫 30 m 內的車（省手機） */
     V.g.rotation.order='YXZ';V.g.position.set(x,y,z);const gr=(W.TS.S[c.idx]||{gr:0}).gr||0;V.g.rotation.x=lerp(V.g.rotation.x,-Math.atan(gr),Math.min(1,dt*8));
     const b0=c.pb+(c.beta-c.pb)*al,hv=h+Math.sign(b0)*Math.min(Math.abs(b0)*(PH.visB-1),Math.max(0,PH.visMax-Math.abs(b0)));   /* 車身畫得比實際更橫（像原作甩尾那樣斜著滑） */V.g.rotation.y=hv+(c.spinT>0?(1-c.spinT/1.1)*Math.PI*2:0);const sc=c.shrinkT>0?0.62:1;V.g.scale.setScalar(lerp(V.g.scale.x,sc,Math.min(1,dt*8)));
     if(c.shieldT>0||V.bub){if(!V.bub){V.bub=new THREE.Mesh(W.bubG,W.bubM);V.bub.position.y=0.7;V.g.add(V.bub);}V.bub.visible=c.shieldT>0;if(V.bub.visible)V.bub.scale.setScalar(1+Math.sin(c.t*6)*0.04);}const b=c.pb+(c.beta-c.pb)*al;
@@ -23626,7 +23726,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     pan.hidden=true;$('ktRes').hidden=true;ov.classList.remove('nog');newRace('cup',{trk:CUPS[C.id].t[C.n],roster:C.ro,cup:C,grid:ord});lessonUI();touchUI();feed(`🏆 ${CUPS[C.id].n} 第 ${C.n+1}／3 場`,'y');}
   function kidHelp(){K.ph='menu';pan.innerHTML=`<h3>👶 小孩模式</h3><p>車子<b>自己開</b>：用 <b>◀ ▶</b>（鍵盤 ← →）轉彎，油門自動，車子會開慢一點、比較好轉。</p><p>右邊的按鈕是<b>甩尾招式</b>：每一招車身甩的<b>角度、時間都固定</b>，放開後自動<b>完美小噴</b>。車子往哪裡開<b>還是照你的 ◀ ▶</b>：甩的時候按著方向會轉得比平常急，不按就直直滑。按招式時按著 ◀ 或 ▶，車身就往那邊甩（沒按就往前面的彎那邊甩）。</p><p>🍃 <b>小甩</b>（1）：輕輕甩 0.4 秒＋小噴，轉得少，小彎、修方向用<br>💥 <b>重甩</b>（2）：大大甩 0.85 秒＋小噴，轉得多，大彎、髮夾彎用<br>💨 <b>多噴</b>（3）：左右點甩 4 下、噴 4 下，直線用<br>🌀 <b>雙甩</b>（4）：甩兩下＋小噴，長的彎用<br>✂️ <b>斷位甩</b>（5）：甩一下馬上拉直＋小噴，S 彎用<br>✨ <b>加速器最佳甩</b>（6）：開著加速器用最佳角度甩 0.9 秒，氣集得最快<br>🔥 <b>加速器</b>（7／空白鍵）：開加速器</p><p>招式還沒做完再按，會接著做下一招。撞到牆會順著牆滑；開反了或卡住，會自動放回賽道。🎓 校園（路窄、直角彎）和 ❄️ 雪道比較難。電腦對手照選單選的難度（覺得太難就選「簡單」）。小孩模式的最快紀錄另外記，不會跟一般玩法比。</p><button class="go" data-a="menu">知道了</button>`;pan.hidden=false;}
   function garage(){K.ph='menu';const B1=(k,v,lab,sub)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}${sub?`<small>${sub}</small>`:''}</button>`;
-    pan.innerHTML=`<h3>🎨 改裝</h3><div class="lb">外殼＋人物（只換樣子）</div><div class="gd g3">${SHELLS.map((k,i)=>B1('shell',i,k.e+' '+k.n,k.d)).join('')}</div><div class="lb">車型（差別很小，選喜歡的）</div><div class="gar">${KTYPE.map((k,i)=>B1('ktype',i,k.e+' '+k.n,k.d)).join('')}</div>
+    pan.innerHTML=`<h3>🎨 改裝</h3><div class="lb">外殼＋人物（只換樣子）</div><div class="gd g2"><button data-toon="1" class="${SAVE.toon!==false?'on':''}">🖍️ 卡通風格（外框線）<small>${SAVE.toon!==false?'開':'關'}・關掉＝原本的亮面</small></button></div><div class="gd g3">${SHELLS.map((k,i)=>B1('shell',i,k.e+' '+k.n,k.d)).join('')}</div><div class="lb">車型（差別很小，選喜歡的）</div><div class="gar">${KTYPE.map((k,i)=>B1('ktype',i,k.e+' '+k.n,k.d)).join('')}</div>
       <div class="lb">車身顏色（基本款、經典賽車紅）</div><div class="cols">${KCOL.map((c,i)=>`<button data-col="${i}" class="${SAVE.col===i?'on':''}" style="background:${c}"></button>`).join('')}</div>
       <div class="lb">條紋顏色</div><div class="cols">${KCOL.map((c,i)=>`<button data-col2="${i}" class="${SAVE.col2===i?'on':''}" style="background:${c}"></button>`).join('')}</div>
       <div class="lb">加速器噴火</div><div class="gd" style="grid-template-columns:repeat(5,1fr)">${FLAMES.map((f,i)=>B1('flame',i,f[0])).join('')}</div>
@@ -23636,6 +23736,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(typeof netPan==='function'&&netPan(d))return;
     for(const k of ['mode','trk','ctl']){if(d[k]!==undefined){SAVE[k]=d[k];save();if(k==='trk')previewRace();menu();return;}}
     for(const k of ['cls','dv','view','fps','cup']){if(d[k]!==undefined){SAVE[k]=+d[k];save();if(k==='cls')previewRace();menu();return;}}
+    if(d.toon!==undefined){SAVE.toon=SAVE.toon===false;save();previewRace();garage();return;}
     for(const k of ['col','col2','ktype','flame','skid','shell']){if(d[k]!==undefined){SAVE[k]=+d[k];save();previewRace();garage();return;}}
     if(d.tg){SAVE[d.tg]=!SAVE[d.tg];if(d.tg==='kid'&&SAVE.kid&&SAVE.dv>0){SAVE.dv=0;feed('👶 電腦改成「簡單」（下面可以再選）','b');}save();menu();return;}   /* 打開小孩模式：電腦先選簡單（對手照正常的簡單，不另外變弱） */
     const a=d.a;if(a==='garage'){garage();return;}if(a==='kidhelp'){kidHelp();return;}if(a==='next'&&K.cupS){cupRace();return;}
@@ -23779,7 +23880,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     return {maxRate:+CAM.maxRate.toFixed(3),jerkAvgCm:+(jit/n*100).toFixed(2),fov:fov0,fovChanges:fovCh};};
   K.mem=()=>({g:renderer.info.memory.geometries,t:renderer.info.memory.textures,calls:renderer.info.render.calls,tri:renderer.info.render.triangles});   /* 測試用：記憶體、畫一張的次數 */
   K.shot=(x,y,z,lx,ly,lz)=>{if(!W3)return;W3.cam.position.set(x,y,z);W3.cam.lookAt(lx,ly,lz);renderer.render(W3.S3,W3.cam);};   /* 測試用：從指定位置拍一張 */
-  K.dbg=()=>({get R(){return R;},get W3(){return W3;},PH,CLS,DV,TRACKS,SAVE,CAM,IN,newRace,startGame,menu,phys,aiCtl,sampleTrack,useNitro,resetKart,standings,finish});
+  K.dbg=()=>({get R(){return R;},get W3(){return W3;},makeKart,dropKart,PH,CLS,DV,TRACKS,SAVE,CAM,IN,newRace,startGame,menu,phys,aiCtl,sampleTrack,useNitro,resetKart,standings,finish});
   window.KT=K;
   return K;})();
 /* ==KT-END== */
