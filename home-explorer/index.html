@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-09.41"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-09.44"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -89,6 +89,7 @@
   #runBtn{position:fixed;right:calc(112px + var(--sar,0px));bottom:calc(160px + var(--sab,0px));width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(18,24,30,.45);color:#fff;font-size:22px;line-height:1;padding:0;z-index:11;display:none;touch-action:none}
   #runBtn small{display:block;font-size:10.5px;font-weight:800;margin-top:1px}#runBtn.on{background:rgba(232,120,30,.85);border-color:#ffd9a8;box-shadow:0 0 10px 2px rgba(255,170,90,.6)}
   body.touch #runBtn{display:block}
+  body.nojump #jumpBtn{visibility:hidden!important}   /* 2026-12-09.42 汽車、吉普車、纜車：跳沒用，藏起來 */
   /* 2026-10-28.15 空拍機 */
   #drHud{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:12;display:flex;gap:8px;align-items:center;padding:6px 8px 6px 12px;border-radius:12px;font-size:14px;font-weight:700;white-space:nowrap}
   #drHud[hidden]{display:none!important}#drHud button{font-size:13px;font-weight:800;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:inherit}#drHud #drEnd{background:#b8402f;color:#fff;border-color:#e88}
@@ -23604,6 +23605,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   function wkGo(){if(typeof started!=='undefined'&&!started)return;if(mode!=='walk'){toast('先走到外面再開卡丁車');return;}if(GAME.on){toast('小遊戲中不能開卡丁車');return;}
     if(typeof PAX!=='undefined'&&PAX.on){toast('先下車（你在朋友的車上）');return;}if(BALLOON.riding||LIE.on||(typeof SKI!=='undefined'&&(SKI.on||SKI.ride))){toast('先結束現在的活動，再開卡丁車');return;}
     if(player.y>1.5&&!SKATE.on){toast('到地面上（一樓、馬路）才能開卡丁車');return;}
+    {const r=roomAt(player.pos.x,player.pos.y,player.y);if(r&&!r.out){toast('先走到外面再開卡丁車（家裡、城堡裡面不能開）');return;}}   /* 2026-12-09.43 詳細測試：客廳 1 樓也開得出來 */
     if(typeof DRONE!=='undefined'&&DRONE.on&&typeof toggleAerial==='function')toggleAerial();
     if(SKATE.on)SKATE.stop(true);if(RIDE.on)RIDE.stop(true);
     const W=wkW(),o=wkModel();RIDE.start('kart',player.pos.x,player.pos.y,player.yaw,o);if(!RIDE.on||RIDE.k!=='kart'){wkDrop(o);return;}
@@ -23733,7 +23735,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(WK.feed){WK.feed.style.opacity=0;WK.feedT=0;}if(!on)wkPick(false);}
   function wkKidUI(){if(!WK.btns)return;const k=!!SAVE.kid;WK.btns.querySelector('.nm').hidden=k;WK.btns.querySelector('.kd').hidden=!k;
     const b=WK.top.querySelector('[data-a="kid"]');b.classList.toggle('on',k);b.innerHTML='👶 小孩<span class="x">模式</span>：'+(k?'開':'關');}
-  function wkSetKid(v){SAVE.kid=!!v;save();WK.kd=null;WK.kq=null;if(WK.c){WK.c.kidDir=0;WK.c.kidMode=SAVE.kid;WK.c.hum=!SAVE.kid;}wkKidUI();if(WK.pickOn)wkPickDraw();
+  function wkSetKid(v){SAVE.kid=!!v;save();WK.kd=null;WK.kq=null;if(WK.c){const c=WK.c;c.kidDir=0;c.kidB=0;c.kidW=1;c.kidNoMini=false;c.kidQuiet=false;c.kidCutF=false;c.kidMode=SAVE.kid;c.hum=!SAVE.kid;}   /* 招式做到一半切換：招式的車身角度清掉，不會帶到一般模式 */wkKidUI();if(WK.pickOn)wkPickDraw();
     if(WK.on)toast(SAVE.kid?(touchOn()?'👶 小孩模式：搖桿自己開，右邊按鈕是甩尾招式（甩哪邊照搖桿的方向）':'👶 小孩模式：自己開，數字鍵 1～6 是甩尾招式、7 或 Ctrl 加速器'):'小孩模式關掉了：💨 甩尾、⚡ 小噴自己來');}
   // ---- 換卡丁車面板（選單「人物 → 🎨 換卡丁車」，開車中按右上「🎨 換車」）：外殼、坐誰、顏色、噴火、小孩模式；開車中換＝馬上換 ----
   function wkPick(on){let P=document.getElementById('wkPick');if(!on){if(P)P.hidden=true;WK.pickOn=false;return;}wkCss();
@@ -28583,7 +28585,13 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(!started){if(e.code==='Enter
 {const rb=document.getElementById('runBtn');rb.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();RUNT.set(!RUNT.on,true);},{passive:false});rb.addEventListener('click',()=>RUNT.set(!RUNT.on,true));
  document.getElementById('runChk').addEventListener('change',e=>RUNT.set(e.target.checked,false));RUNT.sync();
  /* 跟著「跳」按鈕：小遊戲、空拍、坐車…把跳藏起來的時候跑步也藏起來（每 0.25 秒看一次） */
- const jb=document.getElementById('jumpBtn');setInterval(()=>{if(!document.body.classList.contains('touch'))return;const v=getComputedStyle(jb).visibility==='hidden'||getComputedStyle(jb).display==='none'||mode!=='walk'?'hidden':'';if(rb.style.visibility!==v)rb.style.visibility=v;},250);}
+ /* 2026-12-09.42 使用者：「檢查別的地方會不會也出現『跳』和『走路／跑步』鈕」→ 坐交通工具、直排輪、滑雪、熱氣球、纜車、躺床、坐椅子、坐朋友的車：「走路／跑步」藏起來（這些時候也不吃跑步切換，見 step）；
+    汽車、吉普車（「跳」＝手煞車，旁邊已經有「甩尾」鈕）、纜車、卡片書飛過去：「跳」也藏；「跳」的字照用途：火箭跑車＝噴射、熱氣球＝噴火、躺著／坐著＝起來（兩人小遊戲 DUO 自己改字，不動它） */
+ const jb=document.getElementById('jumpBtn');setInterval(()=>{if(!document.body.classList.contains('touch'))return;
+   const noJ=!!(RIDE.on&&(RIDE.k==='car'||RIDE.k==='jeep')||SKI.ride||GCARD.on);if(document.body.classList.contains('nojump')!==noJ)document.body.classList.toggle('nojump',noJ);
+   if(!DUO.on){const L=RIDE.on&&RIDE.k==='rocket'?'噴射':BALLOON.riding?'噴火':LIE.on||DECO.sit?'起來':'跳';if(jb.textContent!==L)jb.textContent=L;}
+   const noR=!!(RIDE.on||SKATE.on||SKI.on||SKI.ride||BALLOON.riding||LIE.on||DECO.sit||PAX.on||GCARD.on);
+   const v=noR||getComputedStyle(jb).visibility==='hidden'||getComputedStyle(jb).display==='none'||mode!=='walk'?'hidden':'';if(rb.style.visibility!==v)rb.style.visibility=v;},250);}
 document.getElementById('jumpBtn').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();jumpHeld=true;doJump();},{passive:false});
 for(const ev of ['touchend','touchcancel'])document.getElementById('jumpBtn').addEventListener(ev,()=>{jumpHeld=false;});
 document.getElementById('jumpBtn').addEventListener('click',doJump);
@@ -32580,8 +32588,8 @@ function step(dt){
     if(KT.on){KT.step(dt);NET.tick(dt);return;}   /* 2026-12-06 甩尾卡丁車：大世界暫停，只跑遊戲自己 */
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
     const turn=DRONE.on?0:((keys.ArrowLeft||keys.KeyQ)?1:0)-((keys.ArrowRight||keys.KeyE)?1:0);player.yaw+=turn*1.8*comfort.sens*dt;
-    let running=RUNT.on?!(keys.ShiftLeft||keys.ShiftRight):(keys.ShiftLeft||keys.ShiftRight);
-    if(joy.id!==null){f+=-joy.y;s+=joy.x;}   /* 2026-12-03.15 使用者：「跑步走路感覺速度一樣」→ 走路模式搖桿推到底原本也會自動跑；改成照切換：走路就走、跑步就跑 */
+    let running=RUNT.on&&!(RIDE.on||SKATE.on||SKI.on||BALLOON.riding)?!(keys.ShiftLeft||keys.ShiftRight):(keys.ShiftLeft||keys.ShiftRight);   /* 2026-12-09.42 坐車、直排輪、滑雪、熱氣球不吃「跑步」切換（不然切成跑步＝直排輪一直加速、滑雪一直蹲）：要快按住 Shift／用自己的加速鈕 */
+    if(joy.id!==null){f+=-joy.y;s+=joy.x;}if(BALLOON.riding&&joy.id!==null&&Math.hypot(joy.x,joy.y)>0.92)running=true;   /* 2026-12-09.42 熱氣球：手機搖桿推到底＝飛快（以前要切「跑步」） */   /* 2026-12-03.15 使用者：「跑步走路感覺速度一樣」→ 走路模式搖桿推到底原本也會自動跑；改成照切換：走路就走、跑步就跑 */
     if(DRONE.on){f=0;s=0;running=false;}   /* 空拍機：搖桿、WASD 給空拍機（人不動、車子不開） */
     if(BB.lock()){f=0;s=0;running=false;}   // 投籃、灌籃中不能走
     if(EMOTE.on&&EMOTE.step(dt,f,s)){f=0;s=0;}
