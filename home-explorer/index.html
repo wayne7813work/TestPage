@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-09.30"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-09.38"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -964,7 +964,7 @@
   <div class="grid" id="charO"></div>
   <label><span>髮色</span></label>
   <div class="grid" id="charH"></div>
-  <div class="grid"><button id="skMenu">穿上直排輪</button><button id="skModBtn">直排輪改裝</button><button id="dkMenu">變身：死亡騎士</button></div>
+  <div class="grid"><button id="skMenu">穿上直排輪</button><button id="skModBtn">直排輪改裝</button><button id="wkMenu">🏁 開卡丁車</button><button id="dkMenu">變身：死亡騎士</button></div>
   <h3 style="margin-top:14px">小遊戲</h3>
   <button id="gStart">🧟 殭屍來襲！開始</button>
   <button id="gFree">💥 自由破壞模式（沒有殭屍）</button>
@@ -2855,6 +2855,7 @@ const RIDE=(()=>{
     twist:{n:'扭扭車',e:'🛷',fee:10,vmax:3.4,acc:1.4,brake:4,rev:0.8,turn:2.3,r:0.36,L:0.8,seat:0.3,sx:-0.12,sz:0,cam:3.3,camH:1.5,arm:-0.9,col:'#ff5d8f'},
     rocket:{n:'火箭跑車',e:'🚀',fee:80,vmax:50,acc:9,brake:16,rev:5,turn:1.35,r:0.92,L:4.4,seat:0.36,sx:-0.35,sz:-0.38,cam:8.4,camH:2.9,arm:-0.95,col:'#d8262c',evol:0.45,epitch:1.25},
     jeep:{n:'沙漠吉普車',e:'🚙',fee:40,vmax:22,acc:6.5,brake:12,rev:4,turn:1.4,r:0.95,L:3.9,seat:1.3,sx:-0.35,sz:-0.42,cam:7.6,camH:3.2,arm:-0.95,col:'#d9a441',epitch:0.8},   /* 2026-10-28.1 沙漠公路：開到沙漠（敞篷、大輪胎） */
+    kart:{n:'卡丁車',e:'🏁',fee:0,vmax:30,acc:11,brake:12,rev:4,turn:1.4,r:0.75,L:2.4,seat:0.49,sx:-0.3,sz:0,cam:5.5,camH:2.4,arm:-1.05,col:'#e83a3a'},   /* 2026-12-09.32 大世界開卡丁車（手感在 KT.wStep） */
     camel:{n:'駱駝',e:'🐪',fee:20,vmax:8.5,acc:3,brake:6,rev:1.2,turn:1.7,r:0.6,L:2.2,seat:2.3,sx:-0.1,sz:0,cam:6.2,camH:3.7,arm:-0.55,col:'#c99a5b'}};   /* 2026-10-28.1 騎駱駝（腳會走、身體一晃一晃） */   /* 2026-10-24.5 原創「火箭跑車」（使用者看到新聞的飛天跑車）：彈射起步、噴射跳躍、懸停、飛行 */
   const ST=[{k:'bike',x:64,z:5.6,ry:0,n:'巷口單車站'},{k:'bike',x:60,z:104.2,ry:0,n:'圓環大道單車站'},{k:'bike',x:286,z:104.2,ry:0,n:'城堡大道單車站'},
     {k:'scooter',x:108,z:14,ry:Math.PI/2,n:'機車出租'},{k:'car',x:130,z:117.6,ry:0,n:'租車行'},{k:'twist',x:16,z:26,ry:0,n:'扭扭車出租'},
@@ -2898,7 +2899,7 @@ const RIDE=(()=>{
     g.add(mesh(cyl(0.04,0.02,0.6,5),dk,-0.98,1.6,0,0,0,0.3));
     for(const [x,z] of [[0.6,-0.3],[0.6,0.3],[-0.62,-0.3],[-0.62,0.3]]){const l=new THREE.Group();l.position.set(x,1.5,z);g.add(l);l.add(mesh(cyl(0.11,0.08,1.48,8),cm,0,-0.74,0));l.add(mesh(cyl(0.13,0.13,0.05,8),dk,0,-1.475,0));legs.push(l);}
     g.userData.wh=[];g.userData.legs=legs;return g;}
-  function modelOf(k,col){const c=col||T[k].col;return k==='bike'?bikeModel(c):k==='twist'?twistModel(c):k==='scooter'?scooter(c):k==='rocket'?rocketCar(c):k==='jeep'?jeepModel(c):k==='camel'?camelModel(c):sportsCar(c);}
+  function modelOf(k,col,lk){if(k==='kart')return KT.wModel(lk);const c=col||T[k].col;return k==='bike'?bikeModel(c):k==='twist'?twistModel(c):k==='scooter'?scooter(c):k==='rocket'?rocketCar(c):k==='jeep'?jeepModel(c):k==='camel'?camelModel(c):sportsCar(c);}
   R.modelOf=modelOf;
   // ---------- 站牌：柱子＋牌子（貼圖）＋停著的車（合併進靜態網格） ----------
   const signTex=(s,T0)=>{const [c,g]=cvs(512,256);g.fillStyle=s.k==='jeep'?'#d9822b':s.k==='camel'?'#a5743f':s.k==='bike'?'#f2a51a':s.k==='scooter'?'#2f8fd6':s.k==='rocket'?'#d8262c':CK(s.k)?'#2f9a5a':'#ff5d8f';g.fillRect(0,0,512,256);g.fillStyle='#fff';g.fillRect(14,14,484,228);
@@ -2959,7 +2960,7 @@ const RIDE=(()=>{
   function startPark(r){const k=r.ride||PK[r.name];let o,x=r.cx,z=r.cz,h=r.ry-Math.PI/2;if(r.mv){const m=r.mv;unpark(m);saveMV();o=m.o;x=m.x;z=m.z;h=m.h;}else{o=parkModel(r);hidePark(r,true);}R.start(k,x,z,h,o);R.park=r;R.tn=r.tune?{...T[k],...r.tune}:null;   /* 鄰居的車：每款開起來不一樣 */
     R.ghost=[];R.gx=x;R.gz=z;const gr=T[k].r+(CK(k)?2.4:1.3);for(const c of colliders)if(c.veh&&!c.off&&c.x0<x+gr&&c.x1>x-gr&&c.z0<z+gr&&c.z1>z-gr){c.off=true;R.ghost.push(c);}   /* 擠在一排的機車、被前面的車擋住：緊鄰的車先穿過去，開離開了碰撞再恢復（不然卡住出不來） */
     toast(`🔑 開這台${r.name}（免費）：W／搖桿往前加速、S 煞車倒退、A／D 轉彎；按 F 下車，車子就停在那裡（走到原本的車位按 F 可以叫它開回去）`);}
-  R.label=()=>{{const px=PAX&&PAX.label();if(px)return px;}if(R.on)return R.park?`🔑 下車（車子停在這裡）`:`${T[R.k].e} 下車（還車）`;const s=near();if(s)return `${T[s.k].e} 租${T[s.k].n}（${T[s.k].fee} 元）`;
+  R.label=()=>{{const px=PAX&&PAX.label();if(px)return px;}if(R.on)return R.k==='kart'?'🏁 下車':R.park?`🔑 下車（車子停在這裡）`:`${T[R.k].e} 下車（還車）`;const s=near();if(s)return `${T[s.k].e} 租${T[s.k].n}（${T[s.k].fee} 元）`;
     const pk=nearPark();if(pk)return `🔑 開這台${pk.name}（免費）`;{const sp=nearSpot();if(sp)return `🔑 叫${sp.r.name}開回車位`;}if(MOUNT&&MOUNT.shopNear())return '🛒 買山頂點心（10 元）';return null;};
   R.act=()=>{if(PAX&&PAX.act())return;if(R.on){R.stop();return;}const s=near();if(!s){const pk=nearPark();if(pk)startPark(pk);else{const sp=nearSpot();if(sp)sendHome(sp);else if(MOUNT&&MOUNT.shopNear())MOUNT.shopBuy();}return;}const t0=T[s.k],m=PUSH.W.money|0;if(m<t0.fee){toast(`零用錢不夠：租${t0.n}要 ${t0.fee} 元（還差 ${t0.fee-m} 元，玩小遊戲可以賺）`);AUDIO.sfx('beep');return;}
     PUSH.W.money=m-t0.fee;PUSH.save();R.start(s.k,player.pos.x,player.pos.y,player.yaw);toast(`${t0.e} 租了${t0.n}（-${t0.fee} 元）：${s.k==='twist'?'左右左右一直扭就會前進（W 慢慢滑）':'W／搖桿往前加速、S 煞車倒退、A／D 轉彎'}；再按 F 下車還車`);};
@@ -2978,10 +2979,10 @@ const RIDE=(()=>{
     R.gas=1;R.lch=null;R.fly=false;R.glide=false;R.fdn=R.fbk=0;R.dnBtn=false;R.lp=null;R.lpCam=0;R.camSlow=0;R.jr=null;R.fr=null;R.rgI=-1;
     if(k==='rocket'&&!R.toldR){R.toldR=true;setTimeout(()=>{if(R.on&&R.k==='rocket')toast('🚀 停住按「彈射」1 秒破百；「跳」噴射、按住懸停；「飛行」飛上天');},4200);}   /* 2026-10-24.6 實測：原本手機上 7 行、蓋住彈射倒數 → 改短、晚一點出來 */
     R.hud.hidden=false;syncActBtn();};
-  R.stop=quiet=>{if(!R.on)return;const ln=R.lent;if(PAX)PAX.onStop();const t0=R.tn||T[R.k],sd=-Math.cos(R.h),sz=Math.sin(R.h);   // 下車：站到車子左邊
+  R.stop=quiet=>{if(!R.on)return;if(R.k==='kart')KT.wEnd();const ln=R.lent;if(PAX)PAX.onStop();const t0=R.tn||T[R.k],sd=-Math.cos(R.h),sz=Math.sin(R.h);   // 下車：站到車子左邊
     R.on=false;R.tn=null;if(MOUNT)MOUNT.cancel();if(R.k==='rocket'&&RKP){RKP.rings(false,-1);R.fr=null;R.fly=false;R.glide=false;R.lp=null;}   /* 2026-10-24.5 下車：天空的圈圈藏起來 */if(R.eng){R.eng.stop();R.eng=null;}const pk=R.park;if(R.obj){if(pk)parkAt(pk,R.obj,R.x,R.z,R.y,R.h,R.ground?R.pitch:0);else scene.remove(R.obj);R.obj=null;}if(R.ghost){for(const c of R.ghost)c.off=false;R.ghost=null;}R.park=null;   /* 路邊車、鄰居的車：停在下車的地方 */if(R.hud)R.hud.hidden=true;if(R.btns)R.btns.hidden=true;R.hbBtn=false;if(tipEl)tipEl.style.opacity=0;avatar.root.rotation.set(0,avatar.root.rotation.y,0);avatar.root.rotation.order='XYZ';avatar.body.rotation.z=0;
     const off=t0.r+0.6;player.pos.set(R.x+sd*off,R.z+sz*off);resolve(player.pos,0.3,R.y);player.y=heightAt(player.pos.x,player.pos.y,R.y+0.4);player.vy=0;player.vel.set(0,0);player.yaw=R.h;avatar.yaw=R.h;
-    if(!quiet){toast(ln?`🔑 下車了，車子停在這裡（是${NET.pn(String(ln.from))||'朋友'}的車，已經告訴他了）`:pk?`🔑 下車了，${pk.name}停在這裡${R.score?`（這趟特技 ${R.score} 分）`:''}；要叫它回去：走到原本的車位按 F`:`${t0.e} 還車了，謝謝光臨${R.score?`（這趟特技 ${R.score} 分，最高 ${R.best} 分）`:''}`);AUDIO.sfx('click');}syncActBtn();};
+    if(!quiet){toast(R.k==='kart'?KT.wStopMsg():ln?`🔑 下車了，車子停在這裡（是${NET.pn(String(ln.from))||'朋友'}的車，已經告訴他了）`:pk?`🔑 下車了，${pk.name}停在這裡${R.score?`（這趟特技 ${R.score} 分）`:''}；要叫它回去：走到原本的車位按 F`:`${t0.e} 還車了，謝謝光臨${R.score?`（這趟特技 ${R.score} 分，最高 ${R.best} 分）`:''}`);AUDIO.sfx('click');}syncActBtn();};
   // ---------- 特技（2026-10-21.8 第三階段）----------
   // 地上（T／特技鈕）：腳踏車、機車翹孤輪；汽車快的時候兩輪側開、慢的時候原地甩圈；扭扭車原地轉兩圈。汽車按住「空白鍵／甩尾鈕」轉彎＝甩尾（越久分數越高）。
   // 空中（騎過跳台、跳起來）：腳踏車 360／後空翻輪流、機車後空翻／超人飛、汽車空中翻滾／後空翻。先算還有多久落地、照時間轉完；落地時還沒轉完＝摔車（停下來，不會壞）。
@@ -3001,7 +3002,7 @@ const RIDE=(()=>{
   function endTrick(ok){const q=R.tr;R.tr=null;R.fx.flip=R.fx.spin=R.fx.roll=R.fx.wh=R.fx.sup=0;if(!q)return;if(ok){award(q.k);if(q.k==='lpflip'){EARN(30,'倒吊彎道');R.lpN=(R.lpN|0)+1;}}else{R.v*=0.25;R.wob=0.6;tip('摔車了！再試一次');AUDIO.sfx('thud');}}
   // ---------- 每一格：開車 ----------
   const tp=new V2();
-  R.step=(dt,f,s,run)=>{const t0=R.tn||T[R.k];dt=Math.min(dt,0.05);
+  R.step=(dt,f,s,run)=>{if(R.k==='kart'){KT.wStep(R,dt,f,s,run);return;}const t0=R.tn||T[R.k];dt=Math.min(dt,0.05);
     {const tk=!!keys.KeyT;if(tk&&!R.tk)R.doTrick();R.tk=tk;}if(tipT>0){tipT-=dt;if(tipT<=0&&tipEl)tipEl.style.opacity=0;}if(R.comboT>0)R.comboT-=dt;if(R.wob)R.wob=Math.max(0,R.wob-dt);
     const RK=R.k==='rocket',hb=CK(R.k)&&!DRONE.on&&(RK?(R.hbBtn||!!keys.KeyX):(keys.Space||jumpHeld||R.hbBtn));   /* 火箭跑車：空白鍵／跳＝噴射，甩尾改 X 或甩尾鈕 */
     if(RK&&R.lp){loopStep(dt,t0);return;}if(R.lpCam>0)R.lpCam-=dt;
@@ -3107,7 +3108,7 @@ const RIDE=(()=>{
       tip(`🚗 飛越 ${cars} 台車${truck?'＋🚚 大卡車':''}！+${sc}${sc>best?'（新紀錄）':''}`,true);AUDIO.sfx(truck?'bigcheer':'combo');EARN(cars*5+(truck?30:0),'飛越挑戰');if(sc>best)try{localStorage.setItem('home-rkjump',String(sc));}catch(_){}}}
   R.loopStart=loopStart;
   function rocketHud(){const n=Math.round(R.gas*10);return `${R.fr?`　🏁 ${R.fr.i}／${RKP.RG.length} ${R.fr.t.toFixed(1)} 秒`:''}　🧯 ${'■'.repeat(n)}${'□'.repeat(10-n)}${R.fly?'　🛫 飛行中 '+Math.max(0,Math.round(R.y-heightAt(R.x,R.z,R.y+0.1)))+' m':R.glide?'　🪂 滑翔降落':''}${R.lch&&R.lch.st==='cd'?'　🚀 準備彈射':''}`;}
-  R.net=()=>{const lift=R.obj?R.obj.position.y-R.y-0.03:0,r3=v=>Math.round(v*1000)/1000;return [R.k,r3(R.x),r3(R.y+lift),r3(R.z),r3(R.h+R.fx.spin),r3(R.lean+R.fx.roll),r3(R.pitch+R.fx.flip+R.fx.wh),r3(R.v),R.park&&R.park.carIdx!=null?R.park.carIdx:(R.lentMi??-1),R.k==='rocket'?Math.round((R.fdn||0)*9)*10+Math.round((R.fbk||0)*9):0];};   /* [9]：火箭跑車的火焰（十位＝往下、個位＝往後） */
+  R.net=()=>{const lift=R.obj?R.obj.position.y-R.y-0.03:0,r3=v=>Math.round(v*1000)/1000;return [R.k,r3(R.x),r3(R.y+lift),r3(R.z),r3(R.h+R.fx.spin),r3(R.lean+R.fx.roll),r3(R.pitch+R.fx.flip+R.fx.wh),r3(R.v),R.park&&R.park.carIdx!=null?R.park.carIdx:(R.lentMi??-1),R.k==='rocket'?Math.round((R.fdn||0)*9)*10+Math.round((R.fbk||0)*9):0,R.k==='kart'?KT.wLook():0];};   /* [9]：火箭跑車的火焰（十位＝往下、個位＝往後） */
   // ---------- 人物坐在車上（跟著車子整個轉：翻滾、後空翻時人也一起） ----------
   const sv=new V3(),qy=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.PI/2);   /* 車頭 +x → 人物前面 +z */
   R.seatPos=()=>{const t0=R.tn||T[R.k],c=Math.cos(R.h+Math.PI/2),sn=Math.sin(R.h+Math.PI/2);return [R.x+t0.sx*c+t0.sz*sn,R.z-t0.sx*sn+t0.sz*c];};
@@ -3123,13 +3124,13 @@ const RIDE=(()=>{
     if(sup>0.02){a.body.rotation.x=1.25*sup;a.legL.rotation.x=a.legR.rotation.x=0.4*sup;a.shinL.rotation.x=a.shinR.rotation.x=0.1;a.armL.rotation.x=a.armR.rotation.x=-1.2-1.4*sup;a.armL.rotation.z=-0.3;a.armR.rotation.z=0.3;}};   // 超人飛：人飛出去、手往前伸
   // ---------- 鏡頭：在車子後面追（第一人稱＝駕駛座） ----------
   const cv=new V3(),lk=new V3();
-  R.camera=dt=>{const t0=R.tn||T[R.k],fx=-Math.sin(R.h),fz=-Math.cos(R.h);
+  R.camera=dt=>{if(R.k==='kart'){KT.wCam(R,dt);return;}const t0=R.tn||T[R.k],fx=-Math.sin(R.h),fz=-Math.cos(R.h);
     if(R.k==='rocket'&&(R.lp||R.lpCam>0)&&RKP){const LP=RKP.LP;cv.set(LP.cx-6,8.5,LP.zc+24);if(!R.camP)R.camP=camera.position.clone();R.camP.lerp(cv,Math.min(1,dt*2.2));camera.position.copy(R.camP);lk.set(R.x,R.y+0.8,R.z);camera.lookAt(lk);return;}   /* 2026-10-24.5 倒吊彎道：鏡頭慢慢移到側面看（使用者容易頭暈：不跟著車子翻、地平線不歪；第一人稱也一樣） */
     if(R.camSlow>0)R.camSlow-=dt;
     if(view==='first'){const [px,pz]=R.seatPos(),sc=bodyH().scale;camera.position.set(px+fx*0.15,R.y+t0.seat+0.62*sc,pz+fz*0.15);camera.rotation.set(player.pitch*0.5-0.05+R.pitch,R.h,-R.lean*0.6,'YXZ');return;}
     const d=t0.cam+Math.abs(R.v)*0.08;cv.set(R.x-fx*d,R.y+t0.camH+Math.abs(R.v)*0.02,R.z-fz*d);if(!R.camP||R.camP.distanceTo(cv)>(R.camSlow>0?60:30))R.camP=cv.clone();R.camP.lerp(cv,Math.min(1,dt*(R.camSlow>0?1.5:R.k==='rocket'?5+Math.abs(R.v)*0.16:5)));   /* 火箭跑車 160 km/h 時鏡頭會落後 20 m（車子變很小）→ 越快跟得越緊 */
     R.camP.y=Math.max(R.camP.y,heightAt(R.camP.x,R.camP.z,R.y+3)+0.6);camera.position.copy(R.camP);lk.set(R.x+fx*2,R.y+1.0,R.z+fz*2);camera.lookAt(lk);};
-  R.jump=()=>{if(!R.ground||CK(R.k))return;R.vy=R.k==='bike'?5.2:R.k==='scooter'?4.6:2.6;R.ground=false;AUDIO.sfx('whoosh');};   // 跳（汽車：空白鍵是手煞車、甩尾）
+  R.jump=()=>{if(!R.ground||CK(R.k)||R.k==='kart')return;R.vy=R.k==='bike'?5.2:R.k==='scooter'?4.6:2.6;R.ground=false;AUDIO.sfx('whoosh');};   // 跳（汽車：空白鍵是手煞車、甩尾）
   R.guard=()=>{if(!mvInit){mvInit=true;loadMV();}if(GAME.on&&MV.length)R.homeAll(true);if(GAME.on&&R.lentR)R.unlend();   /* 打怪：停在外面的車先全部回車位 */
     if(R.on&&(GAME.on||DD.on||KF.on||PUSH.on||FISH.on||RS.on||MU.on||CU.on||SB.on||RB.on||NM.on||RACE.on||BALLOON.riding||LIE.on||DECO.sit||SKATE.on||TN.on||BB.on))R.stop(true);};
   return R;})();
@@ -22282,7 +22283,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     gEff0:1.2, gEffT:0.6, gEffK:0.45, gEffMin:0.4, gKeep:0.5,                      // 原作集氣：甩尾前 0.6 秒集氣 ×1.2，之後越拖越少（每秒 -0.45，最少 ×0.4）→ 連續短甩比一直拖集得多；甩尾中撞牆，這一甩集的氣只留一半（原作 DriftGaguePreservePercent 0.5；小孩模式不扣）
     optA:28, optB:42,                                                     // 最佳甩尾角度（集氣多、掉速少）
     cutT:0.12, cutH:12, dblWin:0.9, pw0:0.3, pwT:0.4, pwLo:0.5, pwK:0.6, pwDec:0.8, pwEnd:0.12,   // 甩尾力道：一按從小甩（0.3）開始，按住 0.4 秒變重甩（1）；力道小＝轉得少、角度小；放開甩尾鍵但方向鍵還按著＝拖飄（力道每秒 -0.8）
-    kidTurn:1.6, kidSnap:12, kidGrip:1.2, kidTop:1, kidOff:0.92, kidEdge:1.6, kidEdgeIn:1.5,   // 小孩模式：甩尾招式轉向（再乘招式的 w：小甩 1.0、重甩 1.4）、車身回正、一般轉向 ×1.2、極速不打折、開出路面極速 ×0.92、離路邊 1.5 m 內往外開會被輕輕帶回（每秒最多 1.6 rad）
+    kidTurn:1.6, kidSnap:12, kidGrip:1.2, kidTop:1, kidOff:1, kidEdge:1.6, kidEdgeIn:1.5,   // 小孩模式：甩尾招式轉向（再乘招式的 w：小甩 1.0、重甩 1.4）、車身回正、一般轉向 ×1.2、極速不打折、開出路面不減速、離路邊 1.5 m 內往外開會被輕輕帶回（每秒最多 1.6 rad）
     escA:9, escT:0.35, sprK:0.45, sprT:0.25, dragA:4, dragTop:3, dragLoss:0.3,   // 原作手感：放開甩尾＝往前推出彎（0.35 秒每秒 +9 m/s，最多到極速）、放開後還留一點轉的「彈力」（甩尾轉速的 45%，0.25 秒消失）、拖飄時往前推（極速 +2、掉速只剩 3 成）
     boostKick:2.0, kvMini:0.55, kvPerf:0.8, kvNitro:1, kvDec:1.7, camKB:2.4,   // 噴的後座力：加速器一開往前一衝 +2 m/s；「推背」0～1（鏡頭往後拉、車頭抬、火變大、速度線），每秒 -1.7；鏡頭最多往後拉 2.4 m（只往後拉，不轉、不晃、視野不變）
                                           // 斷位甩：放開時往反方向打＝0.12 秒就回正；雙甩：放開後 0.9 秒內同方向再甩
@@ -22292,7 +22293,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     startT:1.5, startAcc:1.7, startTop:6, startWin:0.5, startLv:[[0.12,1.35,1.35,'🚀 完美起步！'],[0.3,1,1,'🚀 起步加速！'],[0.5,0.55,0.5,'💨 小起步']],   // 起步加速分 3 段（原作也分 3 段）：GO 前 0.12 秒內＝完美（時間、極速 ×1.35）、0.3 秒內＝普通、0.5 秒內＝小                   // 起步加速：GO 前 0.3 秒內按油門
     draftD:12, draftW:2.2, draftT:2, draftAcc:1.1, draftTop:1.5,          // 尾流：正後方 12 m、左右 2.2 m 內 2 秒
     dualA:0.3, dualB:0.55, dualAcc:1.04, dualTop:1.5,                     // 加速器二段：開了之後 0.3～0.55 秒再按一下
-    shoulder:2.5, offTop:0.7, kHalf:0.75, wallA:[[15,0.92],[45,0.75],[99,0.45]], bounce:2,     // 路肩、開出路面極速 ×0.7、撞牆（角度→速度倍率）
+    shoulder:2.5, offTop:1, kHalf:0.75, wallA:[[15,0.92],[45,0.75],[99,0.45]], bounce:2,     // 路肩、開出路面不減速（12-09.31 使用者：想貼著彎道跑）、撞牆（角度→速度倍率）
   };
   const CLS=[{n:'慢速',e:'🐢',m:0.85},{n:'普通',e:'🚗',m:1},{n:'快速',e:'🚀',m:1.15},{n:'高速',e:'⚡',m:1.3}];
   const DV=[{n:'簡單',top:0.88,mini:0.15,perf:0,chain:0,nitro:0.25,start:0.1,rb:1,err:0.5},{n:'普通',top:0.95,mini:0.6,perf:0.2,chain:0.15,nitro:0.6,start:0.4,rb:1,err:0.3},
@@ -22342,7 +22343,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   // ================= 存檔 =================
   const SAVE=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('home-kt')||'{}')||{};}catch(_){}if(!o||typeof o!=='object'||Array.isArray(o))o={};
     const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-    return {kid:!!o.kid,mode:['race','item','team','cup','drift','ta','learn','free'].includes(o.mode)?o.mode:'race',ktype:[0,1,2].includes(o.ktype)?o.ktype:1,col2:Number.isInteger(o.col2)?o.col2%10:8,flame:[0,1,2,3,4].includes(o.flame)?o.flame:0,skid:[0,1,2,3].includes(o.skid)?o.skid:0,toon:o.toon!==false,shell:Number.isInteger(o.shell)&&o.shell>=0&&o.shell<=24?o.shell:0,cup:[0,1,2].includes(o.cup)?o.cup:0,bestDrift:ob(o.bestDrift),bestCup:ob(o.bestCup),trk:TRACKS[o.trk]?o.trk:'park',cls:[0,1,2,3].includes(o.cls)?o.cls:1,dv:[0,1,2,3].includes(o.dv)?o.dv:1,
+    return {kid:!!o.kid,mode:['race','item','team','cup','drift','ta','learn','free'].includes(o.mode)?o.mode:'race',ktype:[0,1,2].includes(o.ktype)?o.ktype:1,col2:Number.isInteger(o.col2)?o.col2%10:8,flame:[0,1,2,3,4].includes(o.flame)?o.flame:0,skid:[0,1,2,3].includes(o.skid)?o.skid:0,toon:o.toon!==false,wkChar:o.wkChar!==false,shell:Number.isInteger(o.shell)&&o.shell>=0&&o.shell<=24?o.shell:0,cup:[0,1,2].includes(o.cup)?o.cup:0,bestDrift:ob(o.bestDrift),bestCup:ob(o.bestCup),trk:TRACKS[o.trk]?o.trk:'park',cls:[0,1,2,3].includes(o.cls)?o.cls:1,dv:[0,1,2,3].includes(o.dv)?o.dv:1,
       view:[0,1,2].includes(o.view)?o.view:0,ctl:o.ctl==='joy'?'joy':'btn',assist:!!o.assist,ring:o.ring!==false,autoG:!!o.autoG,autoT:!!o.autoT,col:(o.col|0)%KCOL.length,
       fps:[60,45,30].includes(o.fps)?o.fps:60,best:ob(o.best),bestRace:ob(o.bestRace),ghost:ob(o.ghost),les:ob(o.les),plays:o.plays|0};})();
   const save=()=>{try{localStorage.setItem('home-kt',JSON.stringify(SAVE));}catch(_){/* 幽靈車太大存不下：先丟掉幽靈車 */try{SAVE.ghost={};localStorage.setItem('home-kt',JSON.stringify(SAVE));}catch(__){}}};
@@ -22477,6 +22478,10 @@ var KT=(()=>{const K={on:false,ph:'off'};
     // 卡丁車、輪子、影子、噴火
     const W={tid,T,TS,S3,tex,geo,mat,karts:[],M,G,X};
     const cam=new THREE.PerspectiveCamera(62,1,0.2,900);cam.layers.enable(1);W.cam=cam;   /* 人物（大世界的造型）在第 1 層 */
+    kitW(W);
+    W3=W;return W;}
+  /* 卡丁車要用的材質、輪子、噴火、煞車痕、白煙（賽道和大世界都用；S3＝放煞車痕／白煙的地方） */
+  function kitW(W){const {M,G,X,S3}=W;
     {const sh=X(ctex(64,64,(x,Wd,H)=>{const g2=x.createRadialGradient(32,32,4,32,32,31);g2.addColorStop(0,'rgba(0,0,0,.55)');g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,Wd,H);}));
       W.shM=M(new THREE.MeshBasicMaterial({map:sh,transparent:true,depthWrite:false}));W.shG=G(new THREE.PlaneGeometry(1.9,2.7).rotateX(-Math.PI/2));
       const fire=(c0,c1)=>X(ctex(64,64,(x,Wd,H)=>{const g2=x.createRadialGradient(32,32,2,32,32,30);g2.addColorStop(0,'rgba(255,255,255,1)');g2.addColorStop(0.3,c0);g2.addColorStop(1,c1);x.fillStyle=g2;x.fillRect(0,0,Wd,H);}));
@@ -22522,7 +22527,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     // 煞車痕（一個網格，環狀緩衝）
     {const NQ=2400,pos=new Float32Array(NQ*4*3),idx=[];for(let i=0;i<NQ;i++){const a=i*4;idx.push(a,a+1,a+2,a+2,a+1,a+3);}const g=G(new THREE.BufferGeometry());g.setAttribute('position',new THREE.BufferAttribute(pos,3));const col=new Float32Array(NQ*4*3);g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);
       const m=new THREE.Mesh(g,M(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));m.frustumCulled=false;m.renderOrder=1;S3.add(m);W.skid={g,pos,col,NQ,n:0};}
-    W3=W;return W;}
+  }
 
   // 卡丁車模型（不會動的部分合成一個網格、用頂點顏色；輪子另外）
   function kartGeo(col,driver,helm,st,sh){st=st||'#f4f4f4';const parts=[],lamps=[],halo=[];let T=parts,STP=0,hasS=false;const C=new THREE.Color();
@@ -23056,7 +23061,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   function placeKart(c,TS,back,lat){const S=TS.S,N=TS.N;let i=Math.round(((-back%TS.len)+TS.len)%TS.len/TS.ds)%N;const p=S[i];c.x=p.x+p.rx*lat;c.z=p.z+p.rz*lat;c.h=c.psi=p.th;c.sp=0;c.idx=i;c.prog=-back;c.px=c.x;c.pz=c.z;c.ph=c.h;c.pb=0;c.y=c.py=p.y;}
   // 找最近的賽道點（從上一次的位置附近找）
   function nearIdx(TS,x,z,i0,r){const S=TS.S,N=TS.N;let b=i0,bd=1e18;for(let d=-r;d<=r;d++){const i=(i0+d+N)%N,p=S[i],dd=(x-p.x)**2+(z-p.z)**2;if(dd<bd){bd=dd;b=i;}}return b;}
-  function ev(c,k,a){try{if(K.onEv)K.onEv(c,k,a);}catch(e){console.warn(e);}}
+  function ev(c,k,a){try{if(c.wk){wkEv(c,k,a);return;}if(K.onEv)K.onEv(c,k,a);}catch(e){console.warn(e);}}
   function endDrift(c,why){if(!c.drift)return;const dd=c.drift;c.drift=0;c.rec=PH.recT;c.relT=0;c.relUsed=false;c.perfT=-1;c.dCount++;c.lastDir=dd;c.lastRel=c.t;
     c.cut=why==='rel'&&(c.steer*dd<-0.5||(c.steerIn||0)*dd<-0.5||!!c.kidCutF);c.recKid=!!c.kidB;if(why==='rel'||why==='slow'){c.escT=PH.escT;if(!c.kidB&&!c.cut){c.sprT=PH.sprT;c.sprW=(c.dw||0)*PH.sprK;c.sprD=dd;}}c.drag=false;   /* 出彎往前推；放開後留一點彈力（斷位、小孩招式不留） */c.kidB=0;c.kidCutF=false;if(c.cut){c.rec=PH.cutT;if(!c.kidQuiet)ev(c,'cut',{});}c.kidQuiet=false;   /* 斷位甩：放開甩尾時往反方向打 → 車頭一下子拉直，馬上可以接下一甩 */
     const ok=!c.noMini&&(c.dT>=PH.okT&&c.dMax>=PH.okB||c.chainDrift&&c.dT>=PH.tapT&&c.dMax>=PH.tapB||c.kidMode&&c.dT>=0.05);   /* 小孩模式的短甩也算 */c.relOk=(why==='rel'||c.kidMode&&(why==='brk'||why==='slow'))&&ok;   /* 小孩模式：撞到減速、太慢放開也照樣小噴 */if(c.kidMode&&c.relOk&&!c.kidNoMini){c.aiPress=PH.winA+0.01;c.aiPerf=true;}if(c.kidNoMini)c.relOk=false;c.kidNoMini=false;   /* 小孩招式：放開就完美小噴（雙甩第一下不噴） */
@@ -23085,14 +23090,14 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(c.magT>0){c.magT-=dt;am*=1.3;top+=6*m;}   /* 吸吸磁鐵 */
     if(c.slowT>0){c.slowT-=dt;top*=0.55;}if(c.shrinkT>0){c.shrinkT-=dt;top*=0.65;}if(c.shieldT>0)c.shieldT-=dt;
     if(c.drift&&c.drag){top+=P.dragTop*m;am=Math.max(am,1);}   /* 拖飄：快斷沒斷的時候被往前推 */
-    if(c.off)top*=c.kidMode?P.kidOff:P.offTop;   /* 小孩模式：開出路面只慢一點點 */
+    if(c.off)top*=c.kidMode?P.kidOff:P.offTop;   /* 開出路面（路肩）：現在都 ×1＝不減速 */
     const acc=P.acc*m*kt.acc;
     if(I.thr&&!I.brk){let a=c.sp<0?acc*1.5:c.sp<0.6*top?acc:acc*Math.max(0,(top-c.sp)/(0.4*top));a*=am;if(c.drift)a*=P.dAcc;c.sp+=a*dt;}
     else if(!I.brk)c.sp-=Math.sign(c.sp)*Math.min(Math.abs(c.sp),P.coast*dt);
     if(c.escT>0){c.escT-=dt;if(c.sp>0&&c.sp<top&&!I.brk)c.sp=Math.min(top,c.sp+P.escA*m*dt);}   /* 出彎往前推：把甩尾掉的速度很快補回來 */
     if(c.drift&&c.drag&&c.sp<top)c.sp=Math.min(top,c.sp+P.dragA*m*dt);
     if(I.brk&&!c.drift){if(c.sp>0.3)c.sp=Math.max(0,c.sp-P.brake*dt);else c.sp=Math.max(-P.rev*m,c.sp-P.revAcc*dt);}
-    if(c.sp>top)c.sp=Math.max(top,c.sp-(c.off?10:P.over)*dt);
+    if(c.sp>top)c.sp=Math.max(top,c.sp-P.over*dt);
     // ---- 轉向 ----
     const vr=cl(Math.abs(c.sp)/(P.top*m),0,1.4),sm=Math.sqrt(m);
     if(!c.drift){let w=(P.steerLo+(P.steerHi-P.steerLo)*Math.min(1,vr))*Math.min(1,Math.abs(c.sp)/4)*sm*kt.steer*(0.85+0.15*TG)*(c.kidMode?P.kidGrip:1);const dh=c.steer*w*(c.sp>=0?1:-1)*dt;c.h-=dh;
@@ -23125,24 +23130,28 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(c.wbT>0){c.wbT-=dt;if(c.wbT<=0&&!c.fin){c.miniT=0.6;c.miniK=0.8;c.miniP=false;ev(c,'wallboost',{});}}
     // ---- 移動＋撞牆 ----
     c.x+=c.sp*Math.sin(c.psi)*dt;c.z+=c.sp*Math.cos(c.psi)*dt;
+    if(!TS){if(c.env)c.env(c,dt,kt);return;}   /* 大世界：沒有賽道，撞牆、高度由 c.env 處理 */
     const pi=c.idx;c.idx=nearIdx(TS,c.x,c.z,c.idx,8);const p=TS.S[c.idx];
     let ds=p.s-TS.S[pi].s;if(ds>TS.len/2)ds-=TS.len;if(ds<-TS.len/2)ds+=TS.len;c.prog+=ds;
     const d=(c.x-p.x)*p.rx+(c.z-p.z)*p.rz,lim=p.w+P.shoulder-P.kHalf;c.off=Math.abs(d)>p.w-0.2;
     if(c.kidMode&&Math.abs(d)>p.w-P.kidEdgeIn&&c.sp>3){const out=Math.sign(d),vn=(Math.sin(c.psi)*p.rx+Math.cos(c.psi)*p.rz)*out;if(vn>0){const tg=Math.atan2(p.tx,p.tz),k=P.kidEdge*cl((Math.abs(d)-(p.w-P.kidEdgeIn))/P.kidEdgeIn,0,1)*dt,e=wrapA(tg-c.psi),st=Math.sign(e)*Math.min(Math.abs(e),k);c.psi+=st;c.h+=st;}}   /* 小孩模式：快開出路邊時輕輕把車帶回路的方向（像保齡球的護欄） */
     c.y=p.y+((c.x-p.x)*p.tx+(c.z-p.z)*p.tz)*p.gr;if(p.gr)c.sp-=9.8*p.gr*0.55*dt;   /* 上坡慢一點、下坡快一點 */
     if(Math.abs(d)>lim){const sg=Math.sign(d),nx=p.rx*sg,nz=p.rz*sg,pen=Math.abs(d)-lim;c.x-=nx*pen;c.z-=nz*pen;
+      wallResp(c,nx,nz,p.tx,p.tz,kt);}
+    // ---- 尾流（在 race 裡算：要看別台車） ----
+    // ---- 卡住、逆向 ----
+    if(Math.abs(c.sp)<1.5&&I.thr&&race&&race.go)c.stuckT+=dt;else c.stuckT=Math.max(0,c.stuckT-dt*2);
+    const fd=Math.sin(c.psi)*p.tx+Math.cos(c.psi)*p.tz;if(fd<-0.3&&c.sp>5)c.wrongT+=dt;else c.wrongT=0;}
+  // 撞牆的反應（賽道、大世界共用）：n＝撞進去的方向（單位向量）；ptx／ptz＝路的方向（小孩模式順著走；大世界 null）
+  function wallResp(c,nx,nz,ptx,ptz,kt){const P=PH;
       const vx=c.sp*Math.sin(c.psi),vz=c.sp*Math.cos(c.psi),vn=vx*nx+vz*nz;
       const v0=Math.hypot(vx,vz),ang0=Math.asin(cl(vn/Math.max(0.1,v0),0,1))/D2R;
       if(vn>0&&ang0<8){const tx=vx-vn*nx,tz=vz-vn*nz;c.psi=Math.atan2(tx,tz);c.sp=Math.hypot(tx,tz)*0.995;}   /* 貼著牆擦過：只拿掉撞進去的方向，不一直扣速度 */
       else if(vn>0.3){const v=v0,ang=ang0;let f=0.45;for(const q of P.wallA)if(ang<q[0]){f=q[1];break;}
         let tx=vx-vn*nx,tz=vz-vn*nz;const tl=Math.hypot(tx,tz)||1;let nvx=tx/tl*v*f,nvz=tz/tl*v*f;if(ang>=45){nvx=tx/tl*Math.min(tl,v*f)-nx*P.bounce;nvz=tz/tl*Math.min(tl,v*f)-nz*P.bounce;}
-        if(c.kidMode){if(tx*p.tx+tz*p.tz<0){tx=p.tx;tz=p.tz;}const tl2=Math.hypot(tx,tz)||1;nvx=tx/tl2*v*Math.max(f,0.72);nvz=tz/tl2*v*Math.max(f,0.72);}   /* 小孩模式：撞牆順著牆往前滑（不反彈、不轉成反方向） */
+        if(c.kidMode){if(ptx!=null&&tx*ptx+tz*ptz<0){tx=ptx;tz=ptz;}const tl2=Math.hypot(tx,tz)||1;nvx=tx/tl2*v*Math.max(f,0.72);nvz=tz/tl2*v*Math.max(f,0.72);}   /* 小孩模式：撞牆順著牆往前滑（不反彈、不轉成反方向） */
         const nv=Math.hypot(nvx,nvz);c.psi=Math.atan2(nvx,nvz);c.sp=nv;if(c.kidMode)c.h+=wrapA(c.psi-c.h)*0.6;if(ang<45)c.h+=wrapA(c.psi-c.h)*0.35;else{c.h=wrapA(c.h);}
         if(c.drift){c.noMini=true;endDrift(c,'wall');}c.chain=0;c.wallT=0.5;if(c.boostT>0)c.boostT*=0.5;if(kt.wallBoost&&ang>=15&&c.wbCd<=0){c.wbT=0.35;c.wbCd=3;}ev(c,'wall',{ang,v});}}
-    // ---- 尾流（在 race 裡算：要看別台車） ----
-    // ---- 卡住、逆向 ----
-    if(Math.abs(c.sp)<1.5&&I.thr&&race&&race.go)c.stuckT+=dt;else c.stuckT=Math.max(0,c.stuckT-dt*2);
-    const fd=Math.sin(c.psi)*p.tx+Math.cos(c.psi)*p.tz;if(fd<-0.3&&c.sp>5)c.wrongT+=dt;else c.wrongT=0;}
   // 回到賽道（R 鍵、卡住）
   function resetKart(c,TS){const p=TS.S[c.idx];c.sprT=0;c.escT=0;c.x=p.x;c.z=p.z;c.h=c.psi=p.th;c.sp=0;c.drift=0;c.rec=0;c.relT=-1;c.chain=0;c.stuckT=0;c.wrongT=0;c.px=c.x;c.pz=c.z;c.ph=c.h;ev(c,'reset',{});}
   // 車子互撞（輕輕推開）
@@ -23158,7 +23167,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
   // ================= 畫面：車子姿勢（物理 120 次之間內插，畫面不會一頓一頓） =================
   function kartVis(W,c,al,dt){const V=c.v;if(!V)return;const x=lerp(c.px,c.x,al),z=lerp(c.pz,c.z,al),h=c.ph+wrapA(c.h-c.ph)*al,y=lerp(c.py,c.y,al);
     if(V.ol&&V.ol.length){const cp=W.cam.position,on=(cp.x-x)**2+(cp.z-z)**2<900;if(V.olOn!==on){V.olOn=on;for(const o of V.ol)o.visible=on;}}   /* 外框線只畫 30 m 內的車（省手機） */
-    V.g.rotation.order='YXZ';V.g.position.set(x,y,z);const gr=(W.TS.S[c.idx]||{gr:0}).gr||0;V.g.rotation.x=lerp(V.g.rotation.x,-Math.atan(gr),Math.min(1,dt*8));
+    V.g.rotation.order='YXZ';V.g.position.set(x,y,z);const gr=W.TS?(W.TS.S[c.idx]||{gr:0}).gr||0:0;V.g.rotation.x=lerp(V.g.rotation.x,-Math.atan(gr),Math.min(1,dt*8));
     const b0=c.pb+(c.beta-c.pb)*al,hv=h+Math.sign(b0)*Math.min(Math.abs(b0)*(PH.visB-1),Math.max(0,PH.visMax-Math.abs(b0)));   /* 車身畫得比實際更橫（像原作甩尾那樣斜著滑） */V.g.rotation.y=hv+(c.spinT>0?(1-c.spinT/1.1)*Math.PI*2:0);const sc=c.shrinkT>0?0.62:1;V.g.scale.setScalar(lerp(V.g.scale.x,sc,Math.min(1,dt*8)));
     if(c.shieldT>0||V.bub){if(!V.bub){V.bub=new THREE.Mesh(W.bubG,W.bubM);V.bub.position.y=0.7;V.g.add(V.bub);}V.bub.visible=c.shieldT>0;if(V.bub.visible)V.bub.scale.setScalar(1+Math.sin(c.t*6)*0.04);}const b=c.pb+(c.beta-c.pb)*al;
     const leanT=cl(-b*0.12,-0.07,0.07)+(c.slipT>0?Math.sin(c.t*40)*0.04*c.slipT:0);V.lean.rotation.z=lerp(V.lean.rotation.z,leanT,Math.min(1,dt*10));   // 甩尾時車身斜一點（3～4°），打滑時抖一下
@@ -23561,6 +23570,129 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(t==='ktU'){if(R.net.role!=='guest'||f!==R.net.host)return;for(const s of d.k||[])netApply(s);if(typeof d.tt==='number'&&R.go)R.t+=(d.tt-R.t)*0.15;if(d.tg)R.teamG=d.tg;return;}
     if(t==='ktX'){if(d.m)netX(d.m,f);return;}
     if(t==='ktE'){if(R.net.role==='guest'&&Array.isArray(d.rows)&&R.ph!=='done')finish(d.rows.map(q=>Object.assign({},q)));return;}};
+  // ================= 🏁 大世界開卡丁車（2026-12-09.32 使用者：「想在一般道路甩尾、連噴，像直排輪一樣在選單選」） =================
+  //   選單「人物 → 🏁 開卡丁車」。上下車、撞房子／車子、地面高度、跳台、連線（朋友看得到）都用大世界的車（RIDE，種類 'kart'）；
+  //   手感用賽道的物理（phys 不給賽道＝c.env 處理撞牆、高度）：甩尾、小噴、連噴、拖飄、加速器、二段加速都一樣。
+  //   外殼、顏色、車型、噴火顏色、速度等級、小噴輔助、小孩模式都照卡丁車的設定；坐在車上的是大世界的自己（朋友看得到）。
+  //   操作：W／↑ 油門（放開再按一次＝小噴）、S／↓ 煞車倒退、A D 轉彎、Shift 甩尾、Ctrl／空白鍵 加速器；手機：搖桿＋右邊三顆鈕（甩尾、小噴、加速器）。
+  const WK={on:false,c:null,v:null,wr:null,W:null,acc:0,score:0,best:0,last:0,prevUp:false,prevN:false,qTap:false,qN:false,bD:false,fov0:null,eng:null,btns:null,feed:null,feedT:0,hudT:0};
+  try{WK.best=+localStorage.getItem('home-wk-best')||0;}catch(_){}
+  /* 大世界用的卡丁車材質（第一次用才做，之後一直留著：自己、朋友的卡丁車共用）；煞車痕、白煙放在 fx 群組，開的時候才放進場景 */
+  function wkW(){if(WK.W)return WK.W;const fx=new THREE.Group();fx.name='wkFx';const W={S3:fx,tex:[],geo:[],mat:[],karts:[],TS:null,cam:camera};
+    W.M=m=>{W.mat.push(m);return m;};W.G=g=>{W.geo.push(g);return g;};W.X=t=>{W.tex.push(t);return t;};kitW(W);WK.W=W;return W;}
+  const wkLook=()=>[SAVE.shell,SAVE.col,SAVE.col2,SAVE.wkChar!==false&&SAVE.shell>0?1:0].join('|');   /* 最後一格＝坐外殼的可愛人物（朋友那邊也照這個畫） */
+  const wkDrv=lk=>{const q=String(lk||'').replace(/^kart@/,'').split('|');return (q[0]|0)>0&&q[3]==='1';};
+  /* 卡丁車模型：外面包一層（車頭朝 +x，跟大世界的車一樣），裡面是賽道那台（車頭 +z）；拿出場景就自動放掉網格 */
+  function wkModel(lk){const W=wkW(),q=String(lk||wkLook()).split('|'),sh=Math.max(0,Math.min(24,q[0]|0)),col=KCOL[(q[1]|0)%KCOL.length]||KCOL[0],st=KCOL[(q[2]|0)%KCOL.length]||KCOL[8];
+    const v=makeKart(W,sh===1?'#e8302a':col,{driver:sh>0&&q[3]==='1',st,sh});const wr=new THREE.Group();wr.add(v.g);v.g.rotation.y=Math.PI/2;wr.userData.wh=[];wr.userData.wk=v;
+    wr.addEventListener('removed',()=>wkDrop(wr));return wr;}
+  function wkDrop(wr){const v=wr.userData.wk;if(!v||v.dropped)return;v.dropped=true;v.g.traverse(o=>{if(o.geometry&&o.geometry.userData.own)o.geometry.dispose();if(o.material&&o.material.userData&&o.material.userData.own)o.material.dispose();});
+    if(v.ring){if(v.ring.parent)v.ring.parent.remove(v.ring);v.ring.material.dispose();v.ring=null;}}
+  // ---- 撞牆、高度（物理每 1/120 秒呼叫一次）：前、中、後三個圓推出房子／車子／牆（跟大世界的汽車一樣），地圖邊界也算牆 ----
+  const wtp=new V2();
+  function wkEnv(c,dt,kt){c.off=false;const fx=Math.sin(c.h),fz=Math.cos(c.h);let ax=0,az=0;
+    for(const o of [0.78,0,-0.78]){wtp.set(c.x+fx*o,c.z+fz*o);const bx=wtp.x,bz=wtp.y;resolve(wtp,0.62,Math.max(c.y,heightAt(bx,bz,c.y+0.6)));ax+=wtp.x-bx;az+=wtp.y-bz;}
+    ax/=3;az/=3;wtp.set(c.x+ax,c.z+az);FJ.keep(wtp);ax=wtp.x-c.x;az=wtp.y-c.z;
+    const L=Math.hypot(ax,az);if(L>1e-4){c.x+=ax*1.2;c.z+=az*1.2;wallResp(c,-ax/L,-az/L,null,null,kt);}
+    const hy=heightAt(c.x,c.z,c.y+0.1);
+    if(!c.air){if(hy<c.y-0.12-((c.gvy||0)>0.5?0:Math.abs(c.sp)*dt*0.35)){c.air=true;c.vy=Math.max(0,c.gvy||0);}   /* 跳台往上衝＝飛起來；下坡照樣貼著路 */
+      else{const gv=(hy-c.y)/dt;c.gvy=c.gvy===undefined?gv:c.gvy+(gv-c.gvy)*Math.min(1,dt*20);c.y=hy;c.vy=0;}}
+    if(c.air){c.vy-=20*dt;c.y+=c.vy*dt;if(c.y<=hy){const hard=c.vy<-7;c.y=hy;c.vy=0;c.air=false;c.gvy=0;if(hard){c.sp*=0.9;snd('RC-S05',{vol:0.35},'thud');}}}
+    c.pT=(c.pT||0)-dt;if(c.pT<=0){c.pT=0.05;const hf=heightAt(c.x+fx*1.0,c.z+fz*1.0,c.y+0.5),hb=heightAt(c.x-fx*1.0,c.z-fz*1.0,c.y+0.5);c.wp=cl(Math.atan2(hf-hb,2.0),-0.5,0.5);}
+    if(!c.air&&c.wp)c.sp-=9.8*Math.sin(c.wp)*0.5*dt;}   /* 上坡慢一點、下坡快一點 */
+  // ---- 開車 ----
+  function wkGo(){if(typeof started!=='undefined'&&!started)return;if(mode!=='walk'){toast('先走到外面再開卡丁車');return;}if(GAME.on){toast('小遊戲中不能開卡丁車');return;}
+    if(typeof PAX!=='undefined'&&PAX.on){toast('先下車（你在朋友的車上）');return;}if(BALLOON.riding||LIE.on||(typeof SKI!=='undefined'&&(SKI.on||SKI.ride))){toast('先結束現在的活動，再開卡丁車');return;}
+    if(player.y>1.5&&!SKATE.on){toast('到地面上（一樓、馬路）才能開卡丁車');return;}
+    if(typeof DRONE!=='undefined'&&DRONE.on&&typeof toggleAerial==='function')toggleAerial();
+    if(SKATE.on)SKATE.stop(true);if(RIDE.on)RIDE.stop(true);
+    const W=wkW(),o=wkModel();RIDE.start('kart',player.pos.x,player.pos.y,player.yaw,o);if(!RIDE.on||RIDE.k!=='kart'){wkDrop(o);return;}
+    const c=newKart({wk:true,me:true,hum:!SAVE.kid,kidMode:!!SAVE.kid,cm:CLS[SAVE.cls].m,kt:KTYPE[SAVE.ktype]||KTYPE[1],flame:SAVE.flame,skidc:SAVE.skid,auto:!!SAVE.assist,near:true,env:wkEnv,air:false,vy:0,wp:0});
+    c.x=c.px=RIDE.x;c.z=c.pz=RIDE.z;c.y=c.py=RIDE.y;c.h=c.psi=c.ph=wrapA(RIDE.h-Math.PI);c.v=o.userData.wk;
+    Object.assign(WK,{drv:wkDrv(wkLook()),on:true,c,v:c.v,wr:o,acc:0,score:0,prevUp:false,prevN:true,qTap:false,qN:false,bD:false,hudT:0,race:{autoG:SAVE.autoG,grip:1}});
+    scene.add(W.S3);{const S=W.skid;S.pos.fill(0);S.g.attributes.position.needsUpdate=true;S.n=0;}for(const s of W.smoke)s.sp.visible=false;
+    if(view!=='third'){view='third';try{syncViewUI();}catch(_){}}   /* 跟直排輪一樣：上車先換成第三人稱（追車鏡頭）；之後可以自己切 */
+    CAM.init=false;CAM.yInit=false;CAM.kb=0;WK.fov0=camera.fov;
+    if(RIDE.btns)RIDE.btns.hidden=true;wkUI(true);wkEngStart();
+    const b=document.getElementById('wkMenu');if(b)b.textContent='🏁 下車（卡丁車）';
+    toast(touchOn()?'🏁 開卡丁車：搖桿往前加速、往後煞車；右邊「甩尾」按住轉彎，放開按「小噴」；集滿用「加速器」。按「下車」離開':'🏁 開卡丁車：W／↑ 油門（放開再按＝小噴）、S 煞車、A D 轉彎、Shift 甩尾、Ctrl／空白鍵 加速器；F 下車');}
+  function wkEnd(){if(!WK.on)return;WK.on=false;const W=WK.W;if(W&&W.S3.parent)W.S3.parent.remove(W.S3);wkUI(false);wkEngStop();
+    if(WK.fov0){camera.fov=WK.fov0;camera.updateProjectionMatrix();}WK.last=WK.score;if(WK.score>WK.best){WK.best=WK.score;try{localStorage.setItem('home-wk-best',String(WK.best));}catch(_){}}
+    WK.c=null;WK.v=null;WK.wr=null;const b=document.getElementById('wkMenu');if(b)b.textContent='🏁 開卡丁車';}
+  const wkStopMsg=()=>`🏁 下車了${WK.last?`（這趟 ⭐ ${WK.last} 分，最高 ${WK.best} 分）`:''}`;
+  // ---- 每一格（RIDE.step 呼叫）：讀操作 → 物理（固定每秒 120 次）→ 畫面 ----
+  function wkStep(R,dt,f,s,run){const c=WK.c;if(!c||!WK.v)return;dt=Math.min(dt,0.1);const I=c.inp,dr=typeof DRONE!=='undefined'&&DRONE.on;
+    let st=0,thr=false,brk=false,drift=false;
+    if(!dr){st=Math.abs(s)<0.08?0:cl(s,-1,1);thr=f>0.15;brk=f<-0.3;drift=!!(keys.ShiftLeft||keys.ShiftRight||WK.bD);
+      const up=f>0.5;if(up&&!WK.prevUp)WK.qTap=true;WK.prevUp=up;   /* 放開油門再按一次＝小噴（跟賽道一樣） */
+      const nk=!!(keys.ControlLeft||keys.ControlRight||keys.Space||(typeof jumpHeld!=='undefined'&&jumpHeld));if(nk&&!WK.prevN)WK.qN=true;WK.prevN=nk;}
+    c.steerIn=st;c.analog=Math.abs(st)>0&&Math.abs(st)<0.98;I.thr=thr&&!brk;I.brk=brk;I.drift=drift;if(WK.qTap){WK.qTap=false;I.tap=true;}if(WK.qN){WK.qN=false;I.nitro=true;}
+    WK.acc+=dt;let n=0;while(WK.acc>=DT&&n<14){c.px=c.x;c.pz=c.z;c.ph=c.h;c.pb=c.beta;c.py=c.y;
+      {const tg=c.steerIn;c.steer+=cl(tg-c.steer,-7*DT,7*DT);if(c.analog)c.steer=tg;}
+      phys(c,DT,null,WK.race);WK.acc-=DT;n++;}if(n>=14)WK.acc=0;
+    const W=WK.W,V=WK.v,al=cl(WK.acc/DT,0,1);
+    kartVis(W,c,al,dt);   /* 輪子、車身斜、噴火、空氣罩、煞車痕、白煙（V.g 會被擺到世界座標 → 下面放回外層裡面） */
+    const x=V.g.position.x,y=V.g.position.y,z=V.g.position.z,hv=V.g.rotation.y;V.g.position.set(0,0,0);V.g.rotation.set(0,Math.PI/2,0);
+    R.x=x;R.z=z;R.y=y;R.h=hv+Math.PI;R.v=c.sp;R.ground=!c.air;R.steer=c.steer;R.drifting=!!c.drift;R.lean=V.lean.rotation.z;
+    R.pitch+=((c.air?R.pitch*0.97:c.wp||0)-R.pitch)*Math.min(1,dt*8);
+    const o=R.obj;if(o){o.rotation.order='YXZ';o.position.set(x,y+0.02,z);o.rotation.set(0,R.h+Math.PI/2,R.pitch);}
+    smokeStep(W,dt);
+    player.pos.set(x,z);player.y=y;player.vy=0;player.ground=!c.air;player.vel.set(Math.sin(c.psi)*c.sp,Math.cos(c.psi)*c.sp);player.yaw=R.h;
+    R.score=WK.score;wkEngStep(c);
+    WK.hudT-=dt;if(WK.hudT<=0&&R.hud){WK.hudT=0.1;const g=Math.floor(c.g);const ph=touchOn()&&innerWidth<600;R.hud.textContent=`🏁 ${Math.round(Math.abs(c.sp)*3.6)} km/h　🔥${'●'.repeat(c.n)}${'○'.repeat(Math.max(0,PH.slots-c.n))}　集氣 ${g}%　⭐ ${WK.score}${ph?'':c.drift?'　💨 甩尾中':c.boostT>0?'　🔥 加速中':''}`;   /* 手機直拿：一行放得下 */
+      if(WK.btns){const nb=WK.btns.querySelector('[data-k="n"] b');if(nb)nb.textContent=String(c.n);WK.btns.querySelector('[data-k="n"]').classList.toggle('ok',c.n>0||c.boostT>0);}}
+    if(WK.feedT>0){WK.feedT-=dt;if(WK.feedT<=0&&WK.feed)WK.feed.style.opacity=0;}}
+  // ---- 鏡頭：跟賽道一樣（跟行進方向、不跟車頭甩；近追車／遠追車／防暈模式照卡丁車設定）；第一人稱＝駕駛座 ----
+  function wkCam(R,dt){const c=WK.c;if(!c)return;if(WK.drv)avatar.root.visible=false;   /* 坐可愛人物：自己的大世界人物藏起來（鏡頭在人物更新之後才跑） */
+    if(view==='first'&&WK.drv){const fx=-Math.sin(R.h),fz=-Math.cos(R.h);camera.position.set(R.x+fx*0.32,R.y+1.45,R.z+fz*0.32);camera.rotation.set(player.pitch*0.5-0.16+R.pitch,R.h,0,'YXZ');return;}   /* 坐可愛人物：鏡頭放在頭的前上方（不然在頭裡面，畫面一片黑；車頭有大動物頭的也看得到前面） */
+    if(view==='first'){const t0=RIDE.T.kart,[px,pz]=R.seatPos(),sc=bodyH().scale,fx=-Math.sin(R.h),fz=-Math.cos(R.h);camera.position.set(px+fx*0.15,R.y+t0.seat+0.62*sc,pz+fz*0.15);camera.rotation.set(player.pitch*0.5-0.05+R.pitch,R.h,0,'YXZ');return;}
+    const V=CAMV[SAVE.view]||CAMV[0],al=cl(WK.acc/DT,0,1),x=lerp(c.px,c.x,al),z=lerp(c.pz,c.z,al),tg=camTarget(c,al);
+    if(!CAM.init){CAM.yaw=tg;CAM.vel=0;CAM.init=true;}else if(dt>0){const om=V.om,e=wrapA(tg-CAM.yaw);CAM.vel+=(e*om*om-2*om*CAM.vel)*dt;CAM.vel=cl(CAM.vel,-V.max,V.max);CAM.yaw=wrapA(CAM.yaw+CAM.vel*dt);}
+    const y=lerp(c.py,c.y,al);if(!CAM.yInit){CAM.cy=y;CAM.yInit=true;}else CAM.cy+=(y-CAM.cy)*Math.min(1,dt*6);
+    const fx=Math.sin(CAM.yaw),fz=Math.cos(CAM.yaw);CAM.kb=(CAM.kb||0)+((c.kv||0)*PH.camKB*(SAVE.view===2?0.5:1)-(CAM.kb||0))*(1-Math.exp(-12*dt));const dd=V.d+CAM.kb;
+    const cx=x-fx*dd,cz=z-fz*dd,cy=Math.max(CAM.cy+V.y+CAM.kb*0.12,heightAt(cx,cz,CAM.cy+3)+0.8);
+    camera.position.set(cx,cy,cz);camera.lookAt(x+fx*V.look,CAM.cy+V.ly,z+fz*V.look);
+    const fov=camera.aspect<1?70:62;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}}
+  // ---- 分數、提示、音效（物理的事件） ----
+  function wkFeed(t){if(!WK.feed)return;WK.feed.textContent=t;WK.feed.style.opacity=1;WK.feedT=1.4;}
+  function wkScore(p){p=Math.round(p);if(p<=0)return;WK.score+=p;}
+  function wkEv(c,k,a){
+    if(k==='mini'){const m=a.chain>=2?1+0.5*(a.chain-1):1;wkScore((a.perfect?60:30)*m);wkFeed(a.chain>=2?`💨 連噴 ×${a.chain}${a.perfect?'（完美）':''}`:a.assist?'⚡ 小噴（輔助）':a.perfect?'⚡ 完美小噴！':'⚡ 小噴');snd('RC-S03',{vol:a.perfect?0.5:0.35,rate:1.5},'whoosh');}
+    else if(k==='drift'){if(a.t>=0.35&&a.why!=='wall')wkScore(a.t*Math.min(a.b,50)*1.2);}
+    else if(k==='full'){wkFeed('🔥 加速器 +1');snd('RC-S06',{vol:0.5},'ding');}
+    else if(k==='nitro'){wkFeed('🔥 加速器！');snd('RC-S03',{vol:0.9},'takeoff');}
+    else if(k==='dual'){wkFeed('🔥🔥 二段加速！');wkScore(40);snd('RC-S03',{vol:0.7,rate:1.2},'takeoff');}
+    else if(k==='early')wkFeed('早了一點（等車頭轉回來再噴）');
+    else if(k==='slip'){wkFeed('💨 打滑！車頭還沒回正');snd('RC-S05',{vol:0.25,rate:1.6},'thud');}
+    else if(k==='cut')wkFeed('✂️ 斷位！');
+    else if(k==='double')wkFeed('🌀 雙甩');
+    else if(k==='wall'){snd('RC-S05',{vol:cl(a.v/30,0.15,0.8)},'thud');}
+    else if(k==='gLost')wkFeed(`💥 甩尾中撞到，這一甩的氣少一半`);
+    else if(k==='wallboost')wkFeed('⚡ 撞牆小噴');}
+  // ---- 手機按鈕（右下，跟大世界開車的按鈕同一個位置）＋提示字（上面，不擋畫面中間） ----
+  function wkUI(on){
+    if(on&&!WK.btns){const css=document.createElement('style');css.textContent='#wkBtns{position:fixed;right:24px;bottom:236px;display:flex;flex-direction:column;gap:10px;z-index:11}#wkBtns[hidden]{display:none!important}#wkBtns button{width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,26,34,.72);color:#fff;font:800 15px/1.1 '+FONT+';display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}#wkBtns button small{font-size:10px;opacity:.75;font-weight:700}#wkBtns button.on{background:rgba(255,140,30,.9)}#wkBtns button[data-k="n"]{opacity:.55}#wkBtns button[data-k="n"].ok{opacity:1;background:rgba(220,60,30,.85)}#wkFeed{position:fixed;left:50%;top:calc(48px + var(--sat,0px));transform:translateX(-50%);z-index:12;color:#fff;font:900 18px/1.2 '+FONT+';text-shadow:0 2px 4px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}';document.head.appendChild(css);
+      const d=document.createElement('div');d.id='wkBtns';d.innerHTML='<button data-k="d">💨<span>甩尾</span><small>Shift</small></button><button data-k="t">⚡<span>小噴</span><small>再按↑</small></button><button data-k="n">🔥<b>0</b><small>Ctrl</small></button>';document.body.appendChild(d);
+      for(const ev of ['touchstart','pointerdown','mousedown'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+      const bd=d.querySelector('[data-k="d"]');bd.addEventListener('pointerdown',e=>{e.preventDefault();WK.bD=true;bd.classList.add('on');});for(const ev of ['pointerup','pointercancel','pointerleave'])bd.addEventListener(ev,()=>{WK.bD=false;bd.classList.remove('on');});
+      d.querySelector('[data-k="t"]').addEventListener('pointerdown',e=>{e.preventDefault();WK.qTap=true;});d.querySelector('[data-k="n"]').addEventListener('pointerdown',e=>{e.preventDefault();WK.qN=true;});
+      WK.btns=d;const f=document.createElement('div');f.id='wkFeed';document.body.appendChild(f);WK.feed=f;}
+    if(WK.btns){WK.btns.hidden=!on;WK.bD=false;WK.btns.querySelector('[data-k="d"]').classList.remove('on');}if(WK.feed){WK.feed.style.opacity=0;WK.feedT=0;}}
+  // ---- 引擎聲（跟賽道一樣自己合成；接在音效音量上） ----
+  function wkEngStart(){if(WK.eng)return;try{const A=AUDIO.A,c=A&&A.ctx;if(!c)return;const out=A.sfx||A.master||c.destination;
+      const g=c.createGain();g.gain.value=0;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const o1=c.createOscillator(),o2=c.createOscillator();o1.type='sawtooth';o2.type='square';o1.frequency.value=60;o2.frequency.value=30;
+      const g2=c.createGain();g2.gain.value=0.35;o1.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.connect(out);o1.start();o2.start();WK.eng={c,g,f,o1,o2,g2};}catch(_){WK.eng=null;}}
+  function wkEngStep(k){const E=WK.eng;if(E){const v=Math.abs(k.sp)/(PH.top*k.cm),b=k.boostT>0?1:k.miniT>0?0.5:0,t=E.c.currentTime,fq=55+v*95+b*25+(k.drift?8:0);
+      E.o1.frequency.setTargetAtTime(fq,t,0.08);E.o2.frequency.setTargetAtTime(fq*0.5,t,0.08);E.f.frequency.setTargetAtTime(500+v*900+b*600,t,0.1);E.g.gain.setTargetAtTime(0.04+v*0.03+b*0.02,t,0.12);}
+    try{if(typeof GMUS!=='undefined'&&GMUS.fxLoop)GMUS.fxLoop('wkSk','RC-S04',(k.drift||k.slipT>0)&&k.sp>8&&!k.air?0.18:0);}catch(_){}}
+  function wkEngStop(){const E=WK.eng;if(E){try{E.g.gain.setTargetAtTime(0,E.c.currentTime,0.05);E.o1.stop(E.c.currentTime+0.2);E.o2.stop(E.c.currentTime+0.2);setTimeout(()=>{try{E.g.disconnect();}catch(_){}},400);}catch(_){}}WK.eng=null;try{GMUS.fxLoop('wkSk',null,0);}catch(_){}}
+  // ---- 朋友開卡丁車坐可愛人物：他的大世界人物藏起來，名字牌、在玩什麼的牌子移到卡丁車上（每一格，在 remApply 之後） ----
+  function wkRem(P){for(const q of P.values()){const R=q.rem;if(!R)continue;const on=!!(R.rd&&R.rd.o&&typeof R.rd.k==='string'&&R.rd.k.indexOf('kart@')===0&&wkDrv(R.rd.k));
+      if(on&&R.A.root.visible){R.A.root.visible=false;R.rd.o.visible=true;}
+      for(const t of [R.tag,R.gt]){if(!t)continue;if(on){if(t.parent!==R.rd.o){R.rd.o.add(t);t.position.set(0,t===R.tag?1.75:2.07,0);}}else if(t.parent!==R.A.root){R.A.root.add(t);t.position.set(0,t===R.tag?2.15:2.47,0);}}}}
+  // ---- 選單按鈕 ----
+  {const b=document.getElementById('wkMenu');if(b)b.onclick=()=>{try{menu.hidden=true;bMenu.classList.remove('on');}catch(_){}if(RIDE.on&&RIDE.k==='kart')RIDE.stop();else wkGo();};}
+  Object.assign(K,{wRem:wkRem,wDrv:wkDrv,wDbg:()=>({RIDE,player,keys,camera,scene,renderer,view,SKATE}),wModel:wkModel,wStep:wkStep,wCam:wkCam,wEnd:wkEnd,wStopMsg:wkStopMsg,wLook:wkLook,wGo:wkGo,wk:WK});
   // ================= 畫面上的東西（名次、圈數、集氣條、加速器、提示、小地圖、手機按鈕、選單） =================
   let ov=null,pan=null,dirty=true,fdT=0,bigT=0,comboT=0;
   const IN={L:false,R:false,up:false,dn:false,sh:false,tL:false,tR:false,tD:false,tB:false,jx:0,jOn:false,tapQ:false,nitroQ:false,itemQ:false,kidQ:null};
@@ -23726,7 +23858,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     pan.hidden=true;$('ktRes').hidden=true;ov.classList.remove('nog');newRace('cup',{trk:CUPS[C.id].t[C.n],roster:C.ro,cup:C,grid:ord});lessonUI();touchUI();feed(`🏆 ${CUPS[C.id].n} 第 ${C.n+1}／3 場`,'y');}
   function kidHelp(){K.ph='menu';pan.innerHTML=`<h3>👶 小孩模式</h3><p>車子<b>自己開</b>：用 <b>◀ ▶</b>（鍵盤 ← →）轉彎，油門自動，車子會開慢一點、比較好轉。</p><p>右邊的按鈕是<b>甩尾招式</b>：每一招車身甩的<b>角度、時間都固定</b>，放開後自動<b>完美小噴</b>。車子往哪裡開<b>還是照你的 ◀ ▶</b>：甩的時候按著方向會轉得比平常急，不按就直直滑。按招式時按著 ◀ 或 ▶，車身就往那邊甩（沒按就往前面的彎那邊甩）。</p><p>🍃 <b>小甩</b>（1）：輕輕甩 0.4 秒＋小噴，轉得少，小彎、修方向用<br>💥 <b>重甩</b>（2）：大大甩 0.85 秒＋小噴，轉得多，大彎、髮夾彎用<br>💨 <b>多噴</b>（3）：左右點甩 4 下、噴 4 下，直線用<br>🌀 <b>雙甩</b>（4）：甩兩下＋小噴，長的彎用<br>✂️ <b>斷位甩</b>（5）：甩一下馬上拉直＋小噴，S 彎用<br>✨ <b>加速器最佳甩</b>（6）：開著加速器用最佳角度甩 0.9 秒，氣集得最快<br>🔥 <b>加速器</b>（7／空白鍵）：開加速器</p><p>招式還沒做完再按，會接著做下一招。撞到牆會順著牆滑；開反了或卡住，會自動放回賽道。🎓 校園（路窄、直角彎）和 ❄️ 雪道比較難。電腦對手照選單選的難度（覺得太難就選「簡單」）。小孩模式的最快紀錄另外記，不會跟一般玩法比。</p><button class="go" data-a="menu">知道了</button>`;pan.hidden=false;}
   function garage(){K.ph='menu';const B1=(k,v,lab,sub)=>`<button data-${k}="${v}" class="${SAVE[k]===v?'on':''}">${lab}${sub?`<small>${sub}</small>`:''}</button>`;
-    pan.innerHTML=`<h3>🎨 改裝</h3><div class="lb">外殼＋人物（只換樣子）</div><div class="gd g2"><button data-toon="1" class="${SAVE.toon!==false?'on':''}">🖍️ 卡通風格（外框線）<small>${SAVE.toon!==false?'開':'關'}・關掉＝原本的亮面</small></button></div><div class="gd g3">${SHELLS.map((k,i)=>B1('shell',i,k.e+' '+k.n,k.d)).join('')}</div><div class="lb">車型（差別很小，選喜歡的）</div><div class="gar">${KTYPE.map((k,i)=>B1('ktype',i,k.e+' '+k.n,k.d)).join('')}</div>
+    pan.innerHTML=`<h3>🎨 改裝</h3><div class="lb">外殼＋人物（只換樣子）</div><div class="gd g2"><button data-wkc="1" class="${SAVE.wkChar!==false?'on':''}">🧸 大世界開卡丁車<small>${SAVE.wkChar!==false?'坐可愛人物':'坐我自己'}・基本款都坐自己</small></button><button data-toon="1" class="${SAVE.toon!==false?'on':''}">🖍️ 卡通風格（外框線）<small>${SAVE.toon!==false?'開':'關'}・關掉＝原本的亮面</small></button></div><div class="gd g3">${SHELLS.map((k,i)=>B1('shell',i,k.e+' '+k.n,k.d)).join('')}</div><div class="lb">車型（差別很小，選喜歡的）</div><div class="gar">${KTYPE.map((k,i)=>B1('ktype',i,k.e+' '+k.n,k.d)).join('')}</div>
       <div class="lb">車身顏色（基本款、經典賽車紅）</div><div class="cols">${KCOL.map((c,i)=>`<button data-col="${i}" class="${SAVE.col===i?'on':''}" style="background:${c}"></button>`).join('')}</div>
       <div class="lb">條紋顏色</div><div class="cols">${KCOL.map((c,i)=>`<button data-col2="${i}" class="${SAVE.col2===i?'on':''}" style="background:${c}"></button>`).join('')}</div>
       <div class="lb">加速器噴火</div><div class="gd" style="grid-template-columns:repeat(5,1fr)">${FLAMES.map((f,i)=>B1('flame',i,f[0])).join('')}</div>
@@ -23737,6 +23869,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     for(const k of ['mode','trk','ctl']){if(d[k]!==undefined){SAVE[k]=d[k];save();if(k==='trk')previewRace();menu();return;}}
     for(const k of ['cls','dv','view','fps','cup']){if(d[k]!==undefined){SAVE[k]=+d[k];save();if(k==='cls')previewRace();menu();return;}}
     if(d.toon!==undefined){SAVE.toon=SAVE.toon===false;save();previewRace();garage();return;}
+    if(d.wkc!==undefined){SAVE.wkChar=SAVE.wkChar===false;save();garage();return;}   /* 大世界開卡丁車：坐可愛人物／坐自己 */
     for(const k of ['col','col2','ktype','flame','skid','shell']){if(d[k]!==undefined){SAVE[k]=+d[k];save();previewRace();garage();return;}}
     if(d.tg){SAVE[d.tg]=!SAVE[d.tg];if(d.tg==='kid'&&SAVE.kid&&SAVE.dv>0){SAVE.dv=0;feed('👶 電腦改成「簡單」（下面可以再選）','b');}save();menu();return;}   /* 打開小孩模式：電腦先選簡單（對手照正常的簡單，不另外變弱） */
     const a=d.a;if(a==='garage'){garage();return;}if(a==='kidhelp'){kidHelp();return;}if(a==='next'&&K.cupS){cupRace();return;}
@@ -30889,7 +31022,7 @@ const NET=(()=>{const N={on:false,peer:null,conn:null,conns:new Map(),code:'',ho
     {const H=BB.port&&BB.port();if(H)s.hp=[r3(H.x),r3(H.z),H.dir];}   /* 隨身籃框（變出來之後一直留在原地） */
     {const M=BB.mate&&BB.mate();if(M&&M.root.visible){const o=M.root;s.mt=[r3(o.position.x),r3(o.position.y),r3(o.position.z),r3(o.rotation.y),r3(M.body.position.y),...[M.armL,M.armR,M.legL,M.legR].flatMap(g=>[r3(g.rotation.x),r3(g.rotation.y),r3(g.rotation.z)])];}}   /* 隊友 23 號 */
     if(EMOTE.on)s.em=EMOTE.on.k;
-    {const g=PK.tag()?PK.tag():PAINT.tag()?PAINT.tag():SKI.tag()?SKI.tag():DUO.on?DUO.tag():PAX.on?PAX.tag():RS.tag()?RS.tag():TN.on?(TN.net?'🎾 網球對打':'🎾 打網球'):RACE.on?(RACE.net?'🏎️ 一起賽車':RACE.sk8?'🛼 直排輪比賽':'🏎️ 賽車'):RIDE.on?`${RIDE.T[RIDE.k].e} ${RIDE.k==='car'||RIDE.k==='rocket'||RIDE.k==='jeep'?'開':'騎'}${RIDE.T[RIDE.k].n}`:SB.on?(SB.net?'⛹️ 一起鬥牛':'⛹️ 街頭鬥牛'):CU.on?(CU.coop?'🎓 合作打怪':'🎓 校園大逃亡'):DD.on?(N.vs&&N.vs.go?'💃 一起跳舞':'💃 跳舞機'):KF.on?(KF.net?'🥋 一起快打':'🥋 武道快打'):FISH.on?'🐟 撈魚機':PUSH.on?'🪙 推幣機':MU.on?'🎵 音樂教室':GAME.on?'🧟 打殭屍':NM.on?'🎯 夜市套圈':RB.on?'🤖 機器人擂台':BB.ft?'🏀 罰球大賽':'';if(g)s.g=g;}   /* 在玩什麼遊戲（別人頭上看得到、也不會被惡作劇打擾） */   /* 動作（月球漫步的帽子、Bye Bye Bye 的忍者裝） */
+    {const g=PK.tag()?PK.tag():PAINT.tag()?PAINT.tag():SKI.tag()?SKI.tag():DUO.on?DUO.tag():PAX.on?PAX.tag():RS.tag()?RS.tag():TN.on?(TN.net?'🎾 網球對打':'🎾 打網球'):RACE.on?(RACE.net?'🏎️ 一起賽車':RACE.sk8?'🛼 直排輪比賽':'🏎️ 賽車'):RIDE.on?`${RIDE.T[RIDE.k].e} ${RIDE.k==='car'||RIDE.k==='rocket'||RIDE.k==='jeep'||RIDE.k==='kart'?'開':'騎'}${RIDE.T[RIDE.k].n}`:SB.on?(SB.net?'⛹️ 一起鬥牛':'⛹️ 街頭鬥牛'):CU.on?(CU.coop?'🎓 合作打怪':'🎓 校園大逃亡'):DD.on?(N.vs&&N.vs.go?'💃 一起跳舞':'💃 跳舞機'):KF.on?(KF.net?'🥋 一起快打':'🥋 武道快打'):FISH.on?'🐟 撈魚機':PUSH.on?'🪙 推幣機':MU.on?'🎵 音樂教室':GAME.on?'🧟 打殭屍':NM.on?'🎯 夜市套圈':RB.on?'🤖 機器人擂台':BB.ft?'🏀 罰球大賽':'';if(g)s.g=g;}   /* 在玩什麼遊戲（別人頭上看得到、也不會被惡作劇打擾） */   /* 動作（月球漫步的帽子、Bye Bye Bye 的忍者裝） */
     return s;}   /* 第一人稱時自己的人物是藏起來的，對方照樣要看得到 */
   const tv=new V3(),lastP={x:0,z:0,t:0},lastB={x:0,y:0,z:0,t:0,ok:false};
   const HN=['relax','relax'];{const h0=avatar.hand;avatar.hand=(side,name)=>{HN[side>0?1:0]=name;h0(side,name);};}   /* 記住手勢（比讚、比 YA…）傳給對方 */
@@ -30903,7 +31036,7 @@ const NET=(()=>{const N={on:false,peer:null,conn:null,conns:new Map(),code:'',ho
     let i=13;for(const kk of JN){const g=A[kk];if(g)g.rotation.set(LA(g.rotation.x,a[i]),LA(g.rotation.y,a[i+1]),LA(g.rotation.z,a[i+2]));i+=3;}
     for(const H of [A.handL,A.handR]){const g=H&&H.g;if(g)g.rotation.set(LA(g.rotation.x,a[i]),LA(g.rotation.y,a[i+1]),LA(g.rotation.z,a[i+2]));i+=3;}
     const h=s.h||[];if(h[0]!==R.h0){R.h0=h[0];A.hand(-1,h[0]||'relax');}if(h[1]!==R.h1){R.h1=h[1];A.hand(1,h[1]||'relax');}
-    if(s.rd){const [k,x,y,z,h,ln,pt,v,mi]=s.rd,key=k+(mi>=0?'#'+mi:'');if(!R.rd||R.rd.k!==key){if(R.rd)scene.remove(R.rd.o);const m=mi>=0&&NB_CARS[mi]?mkCar(NB_CARS[mi]):RIDE.modelOf(RIDE.T[k]?k:'car');   /* 2026-10-29.1 朋友的版本比較新、開了這版沒有的車：先畫成汽車（以前會一直出錯） */m.rotation.order='YXZ';m.traverse(c=>{c.userData.noCull=true;});scene.add(m);R.rd={k:key,o:m,wh:m.userData.wh||[]};}   /* 別人騎的車（開鄰居的車：mi＝第幾款，畫一樣的車） */
+    if(s.rd){const [k,x,y,z,h,ln,pt,v,mi]=s.rd,key=k+(mi>=0?'#'+mi:'')+(k==='kart'?'@'+s.rd[10]:'');if(!R.rd||R.rd.k!==key){if(R.rd)scene.remove(R.rd.o);const m=mi>=0&&NB_CARS[mi]?mkCar(NB_CARS[mi]):RIDE.modelOf(RIDE.T[k]?k:'car',null,s.rd[10]);   /* 2026-10-29.1 朋友的版本比較新、開了這版沒有的車：先畫成汽車（以前會一直出錯） */m.rotation.order='YXZ';m.traverse(c=>{c.userData.noCull=true;});scene.add(m);R.rd={k:key,o:m,wh:m.userData.wh||[]};}   /* 別人騎的車（開鄰居的車：mi＝第幾款，畫一樣的車） */
       const m=R.rd.o;m.position.set(L(m.position.x,x+vx*age),L(m.position.y,y+0.03),L(m.position.z,z+vz*age));m.rotation.set(LA(m.rotation.x,ln),LA(m.rotation.y,h+Math.PI/2),LA(m.rotation.z,pt));for(const w of R.rd.wh)w.rotation.z-=v*dt/(k==='bike'?0.33:k==='twist'?0.06:k==='jeep'?0.42:0.3);m.visible=o.visible;
       if(k==='camel'&&m.userData.legs){const sp=Math.abs(v),a=Math.min(1,sp/2.5)*0.5;R.rd.ped=(R.rd.ped||0)+sp*dt*2.2;const ph=R.rd.ped*0.55;m.userData.legs.forEach((l,i)=>{l.rotation.z=Math.sin(ph+(i%2?Math.PI:0))*a*(i<2?1:0.85);});}   /* 2026-10-29.1 朋友的駱駝：腳照速度擺（以前不動、整隻往前滑）；吉普車輪子照大輪胎轉 */if(k==='rocket'){const fl=s.rd[9]|0;rocketFlame(m,Math.floor(fl/10)/9,(fl%10)/9);}}   /* 朋友的火箭跑車也看得到噴火 */
     else if(R.rd){scene.remove(R.rd.o);R.rd=null;}
@@ -31382,6 +31515,7 @@ const NET=(()=>{const N={on:false,peer:null,conn:null,conns:new Map(),code:'',ho
       if(N.host){for(const [id,c] of [...N.conns]){if(dead(c,N.P.get(id))){try{c.close();}catch(_){}gone(id);}}}
       else if(N.conn&&dead(N.conn,N.P.get('0'))){lostAll();return;}}
     for(const q of N.P.values())remApply(q,dt);
+    KT.wRem(N.P);   /* 2026-12-09.36 朋友開卡丁車坐可愛人物：人物藏起來、名字牌移到車上 */
     const pq=N.P.get(N.pid),pr=pq&&pq.rem;if((SB.net||KF.net)&&pr)pr.A.root.visible=false;   /* 一起鬥牛／快打：對方的人物藏起來（看球員就好） */
     if(RACE.net)for(const id of RACE.RMS.keys()){const q=N.P.get(id);if(q&&q.rem)q.rem.A.root.visible=false;}   /* 一起賽車：看車子就好 */
     if(COP.on)for(const q of N.P.values())if(q.rem)q.rem.A.root.visible=false;   /* 2026-12-04.13 小鎮特警隊：別人的人物藏起來 */
@@ -31415,7 +31549,7 @@ var PAX=(()=>{
   const send=(to,m)=>{if(NET.on&&to!=null)NET.out(String(to),{t:'px',...m});},bcast=m=>{if(NET.on)NET.out('*',{t:'px',...m});};
   // ---- 座位（車子本地座標：車頭 +x、右邊 +z；y＝坐的高度，跟 RIDE 的 seat 一樣；st＝站著、str＝跨坐） ----
   const F4=s=>[{x:-0.25,z:0.4,y:s,front:1,n:'副駕'},{x:-1.0,z:-0.42,y:s+0.04,n:'後座左'},{x:-1.0,z:0.42,y:s+0.04,n:'後座右'}];
-  function seatsOf(k,mi){if(k==='bike')return [{x:-0.62,z:0,y:0.72,str:1,n:'後座'}];if(k==='scooter')return [{x:-0.62,z:0,y:0.9,str:1,n:'後座'}];
+  function seatsOf(k,mi){if(k==='kart')return [];if(k==='bike')return [{x:-0.62,z:0,y:0.72,str:1,n:'後座'}];if(k==='scooter')return [{x:-0.62,z:0,y:0.9,str:1,n:'後座'}];
     if(k==='twist')return [{x:-0.4,z:0,y:0.42,str:1,n:'後面'}];if(k==='rocket')return [{x:-0.35,z:0.38,y:0.36,front:1,n:'副駕'},{x:-0.95,z:-0.36,y:0.28,n:'後座左'},{x:-0.95,z:0.36,y:0.28,n:'後座右'}];   /* 2026-10-27.39 使用者：飛天車怎麼只能坐兩個人，改 4 個人 → 座艙後半加兩個後座 */if(k==='jeep')return [{x:-0.35,z:0.42,y:1.3,front:1,n:'副駕'},{x:-1.25,z:-0.42,y:1.34,n:'後座左'},{x:-1.25,z:0.42,y:1.34,n:'後座右'}];   /* 2026-10-28.2 使用者：吉普車也要可以載人 → 4 人座（照 jeepModel 的四張椅子） */if(k!=='car')return [];   /* 2026-10-24.5 火箭跑車：雙座 */   /* 2026-10-24.1 使用者選「連線座位變多」：扭扭車也能載 1 人、租的車和路邊的車坐 4 人 */
     const S=mi>=0&&NB_CARS[mi];if(!S)return F4(0.5);const s=(S.tune&&S.tune.seat)||0.4;
     if(mi===4||mi===5)return [{x:-0.25,z:0.4,y:s,front:1,n:'副駕'}];   /* 跑車：只有副駕 */
