@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-09.45"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-10.9"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -965,7 +965,7 @@
   <div class="grid" id="charO"></div>
   <label><span>髮色</span></label>
   <div class="grid" id="charH"></div>
-  <div class="grid"><button id="skMenu">穿上直排輪</button><button id="skModBtn">直排輪改裝</button><button id="wkMenu">🏁 開卡丁車</button><button id="wkPickBtn">🎨 換卡丁車</button><button id="wkMenu">🏁 開卡丁車</button><button id="dkMenu">變身：死亡騎士</button></div>
+  <div class="grid"><button id="skMenu">穿上直排輪</button><button id="skModBtn">直排輪改裝</button><button id="wkMenu">🏁 開卡丁車</button><button id="wkPickBtn">🎨 換卡丁車</button><button id="dkMenu">變身：死亡騎士</button></div>
   <h3 style="margin-top:14px">小遊戲</h3>
   <button id="gStart">🧟 殭屍來襲！開始</button>
   <button id="gFree">💥 自由破壞模式（沒有殭屍）</button>
@@ -22527,7 +22527,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
       W.decM=M(new THREE.MeshBasicMaterial({map:W.decT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));W.halM=M(new THREE.SpriteMaterial({map:W.smM,color:'#fff0b0',transparent:true,opacity:0.75,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));   /* 外殼：亮面烤漆 */W.ghostM=M(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:0.38,depthWrite:false}));}
     // 煞車痕（一個網格，環狀緩衝）
     {const NQ=2400,pos=new Float32Array(NQ*4*3),idx=[];for(let i=0;i<NQ;i++){const a=i*4;idx.push(a,a+1,a+2,a+2,a+1,a+3);}const g=G(new THREE.BufferGeometry());g.setAttribute('position',new THREE.BufferAttribute(pos,3));const col=new Float32Array(NQ*4*3);g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);
-      const m=new THREE.Mesh(g,M(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));m.frustumCulled=false;m.renderOrder=1;S3.add(m);W.skid={g,pos,col,NQ,n:0};}
+      const m=new THREE.Mesh(g,M(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})));m.frustumCulled=false;m.userData.noCull=true;m.renderOrder=1;S3.add(m);W.skid={g,pos,col,NQ,n:0};   /* noCull：大世界的「遠的東西不畫」用網格大小判斷，煞車痕一開始是空的會被當成很遠的小東西（12-10 修：大世界離家 70 m 外看不到煞車痕） */}
   }
 
   // 卡丁車模型（不會動的部分合成一個網格、用頂點顏色；輪子另外）
@@ -23330,7 +23330,8 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(c.relT<0&&c.aiPress!=null&&!c.drift)c.aiPress=null;
     // 直線連噴（困難以上）：點甩 → 噴
     const straight=km<(c.kidMode&&c.kidTech==='chain'?1/60:1/140);A.chainCd-=dt;   /* 小孩按了多噴：緩彎也接得下去 */
-    if(straight&&!c.drift&&(!c.kidMode||c.kidTech==='chain')&&c.sp>top*(c.kidMode?0.6:0.82)&&A.chainCd<=0&&c.rec<=0&&Math.abs(c.beta)<0.05){if(Math.random()<dv.chain){A.state='tap';A.tapT=c.t-c.lastMini<1.2?rnd(0.2,0.3):rnd(0.4,0.48);I.drift=true;const side=(q.line+A.lane*0.5)>0?1:-1;c.steerIn=side;c.steer=side*0.6;}A.chainCd=c.t-c.lastMini<1?0.15:rnd(0.6,2);}
+    const p0t=S[c.idx],latT=(c.x-p0t.x)*p0t.rx+(c.z-p0t.z)*p0t.rz;   /* 12-10：直線很長的新賽道，點甩完滑到牆邊 → 離中線 4 成路寬以上不點甩、往中間那邊甩（實測新賽道每圈撞牆 3.8～5.5 → 2.1～3.4，舊賽道不變） */
+    if(straight&&!c.drift&&(!c.kidMode||c.kidTech==='chain')&&c.sp>top*(c.kidMode?0.6:0.82)&&A.chainCd<=0&&c.rec<=0&&Math.abs(c.beta)<0.05&&(c.kidMode||Math.abs(latT)<p0t.w*0.4)){if(Math.random()<dv.chain){A.state='tap';A.tapT=c.t-c.lastMini<1.2?rnd(0.2,0.3):rnd(0.4,0.48);I.drift=true;const side=c.kidMode?((q.line+A.lane*0.5)>0?1:-1):(latT>0?1:-1);c.steerIn=side;c.steer=side*0.6;}A.chainCd=c.t-c.lastMini<1?0.15:rnd(0.6,2);}
     // 加速器：前面一段沒有急彎就開
     A.nitroCd-=dt;if(!c.kidMode&&c.n>0&&c.boostT<=0&&A.nitroCd<=0){let kk=0;for(let s=0;s<Math.max(30,c.sp*1.6);s+=4)kk=Math.max(kk,Math.abs(S[(c.idx+Math.round(s/TS.ds))%N].k));if((kk<1/18||c.n>=2&&kk<1/13)&&Math.random()<dv.nitro)I.nitro=true;A.nitroCd=rnd(0.3,1.0)/(0.5+dv.nitro);}   /* 有加速器就開（前面不是急髮夾彎）：彎多的賽道邊噴邊甩 */
     c.analog=true;}
@@ -23472,6 +23473,44 @@ var KT=(()=>{const K={on:false,ph:'off'};
       const lh=new THREE.Group();lh.add(new THREE.Mesh(G(new THREE.CylinderGeometry(3,4,26,12).translate(0,13,0)),M(new THREE.MeshLambertMaterial({color:'#f4f4f4'}))));lh.add(new THREE.Mesh(G(new THREE.CylinderGeometry(3.2,3.2,4,12).translate(0,28,0)),M(new THREE.MeshLambertMaterial({color:'#d8302a'}))));lh.position.set(cx+Math.max(gw,gh)*0.32,0,cz-60);S3.add(lh);
       const bt=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=Math.max(gw,gh)*rnd(0.28,0.4);bt.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r]);}inst(new THREE.BoxGeometry(4,1.4,10).translate(0,0.4,0),L('#ffffff'),bt,(o,q,n)=>{o.rotation.y=n;});inst(new THREE.BoxGeometry(2.4,1.6,3).translate(0,1.8,-1),L('#2a6ad8'),bt,(o,q,n)=>{o.rotation.y=n;});},
   });
+  // ================= 12-10 十條新賽道（使用者：「增加 10 個賽道，要各種類型的，有地方集氣、能開加速就好，連續彎道太多不好玩」） =================
+  //   參考跑跑卡丁車小地圖的節奏（直線接明顯的彎、彎跟彎中間一定有直線、S 彎最多一小段），形狀全部原創。
+  //   控制點用 trackgen.py 排的（直線＋彎，自動算兩段直線長度讓它接回起點、檢查不重疊、起點放在第一段直線中間）；改形狀：改 trackgen.py → python -E trackgen.py > np_out.js → python -E mk_kt13.py
+  Object.assign(TRACKS,{
+    coast:{n:'海岸公路',e:'🌊',lv:'入門',d:'沿著海邊的長直線，兩個大迴轉、幾個緩彎：最好開的一條',sc:1,hw:9,
+      pts:[[88.3,0],[110.4,0],[132.4,0],[154.5,0],[176.6,0],[198.7,0],[206.8,0.5],[214.8,1.9],[222.6,4.2],[230.1,7.4],[237.1,11.5],[243.7,16.4],[249.6,22],[254.8,28.2],[259.3,35],[269.3,52.3],[279.3,69.6],[289.3,87],[299.3,104.3],[304,111.2],[309.6,117.4],[316,122.8],[323.1,127.3],[330.7,130.7],[349.5,137.5],[368.3,144.3],[387.1,151.2],[395,155.4],[401.4,161.6],[405.8,169.3],[408,177.9],[407.7,186.8],[404.9,195.3],[399.9,202.7],[393.1,208.4],[385,212],[376.2,213.3],[356.2,213.3],[336.2,213.3],[316.2,213.3],[296.2,213.3],[276.2,213.3],[268.8,212.9],[261.6,211.7],[254.5,209.8],[247.7,207.2],[241.2,203.9],[221.5,192.5],[201.8,181.1],[182,169.7],[162.3,158.4],[142.6,147],[122.9,135.6],[103.2,124.2],[83.5,112.9],[63.8,101.5],[44.1,90.1],[24.4,78.7],[4.7,67.4],[-15,56],[-21.8,50.6],[-26.8,43.5],[-29.5,35.2],[-29.8,26.5],[-27.5,18.1],[-23,10.7],[-16.5,4.9],[-8.6,1.3],[0,0],[22.1,0],[44.1,0],[66.2,0]],
+      th:{sky:'#9ad0f0',fog:[110,460],hemi:['#f0faff','#5a7a8a',1.05],sun:1.0,ground:'water',shoulder:'dock',road:'#5c5e66',wall:'stone',deco:'harbor',sign:'#1a8ab0'}},
+    neonring:{n:'霓虹環形場',e:'🌃',lv:'入門',d:'長直線接 4 個大彎，中間一段小 S 彎：每個彎甩一下集氣，直線開加速器',sc:1.15,hw:9,
+      pts:[[85,0],[106.3,0],[127.6,0],[148.8,0],[170.1,0],[191.4,0],[212.6,0],[221.5,1],[230,4],[237.6,8.7],[243.9,15.1],[248.7,22.6],[251.6,31.1],[252.6,40],[252.6,61],[252.6,82],[252.6,103],[252.6,124],[252.6,145],[251.8,153.8],[249.2,162.2],[245,170],[239.4,176.8],[232.6,182.4],[224.8,186.6],[216.4,189.1],[207.6,190],[184.3,190],[161,190],[137.6,190],[129,190.9],[120.7,193.7],[112.5,196.5],[103.8,197.5],[95.2,196.5],[86.9,193.7],[78.7,190.9],[70,190],[46.7,190],[23.3,190],[0,190],[-8.9,189],[-17.4,186],[-24.9,181.3],[-31.3,174.9],[-36,167.4],[-39,158.9],[-40,150],[-40,128],[-40,106],[-40,84],[-40,62],[-40,40],[-39,31.1],[-36,22.6],[-31.3,15.1],[-24.9,8.7],[-17.4,4],[-8.9,1],[0,0],[21.3,0],[42.5,0],[63.8,0]],
+      th:{sky:'#2a2352',fog:[100,400],hemi:['#ffd0f0','#4a3a6a',1.45],sun:0.8,ground:'plaza',shoulder:'plaza2',road:'#4e5060',wall:'neon',deco:'spiral',sign:'#3ad8e8',pillar:'#8a8aa8'}},
+    delta:{n:'夕陽三角洲',e:'🔺',lv:'入門',d:'三條長直線、三個大轉角：轉角長長一甩集滿，出彎直接開加速器',sc:1.15,hw:9,
+      pts:[[92,0],[115,0],[138,0],[161,0],[184,0],[207,0],[230,0],[238.8,1.3],[246.9,5.2],[253.5,11.3],[257.9,19],[259.9,27.8],[259.2,36.7],[256,45],[244.5,64.9],[233,84.8],[221.5,104.8],[210,124.7],[198.5,144.6],[187,164.5],[175.5,184.4],[164,204.3],[152.5,224.3],[141,244.2],[135.4,251.2],[128,256.2],[119.5,258.9],[110.5,258.9],[102,256.2],[94.6,251.2],[89,244.2],[77.5,224.3],[66,204.3],[54.5,184.4],[43,164.5],[31.5,144.6],[20,124.7],[8.5,104.8],[-3,84.8],[-14.5,64.9],[-26,45],[-29.2,36.7],[-29.9,27.8],[-27.9,19],[-23.5,11.3],[-16.9,5.2],[-8.8,1.3],[0,0],[23,0],[46,0],[69,0]],
+      th:{sky:'#ffb47a',fog:[110,440],hemi:['#ffe2c4','#a07850',1.0],sun:1.05,ground:'sand',shoulder:'sand2',road:'#6a5e56',wall:'stone',deco:'desert',sign:'#d0602a',berm:'#d8aa68'}},
+    bone:{n:'雙環衝刺道',e:'🦴',lv:'入門',d:'兩條超長直線，兩頭各一個繞圈大彎：彎裡甩到底，直線比誰加速器多',sc:1.3,hw:8.5,
+      pts:[[108.3,0],[130,0],[151.7,0],[173.3,0],[195,0],[216.7,0],[238.3,0],[260,0],[266.5,-0.7],[272.7,-2.8],[281.2,-4.9],[289.9,-3.4],[297.3,1.3],[302.2,8.5],[304,17.1],[302.2,25.7],[297.3,33],[289.9,37.7],[281.2,39.1],[272.7,37.1],[266.5,35],[260,34.3],[238.3,34.3],[216.7,34.3],[195,34.3],[173.3,34.3],[151.7,34.3],[130,34.3],[108.3,34.3],[86.7,34.3],[65,34.3],[43.3,34.3],[21.7,34.3],[-0,34.3],[-6.5,35],[-12.7,37.1],[-21.2,39.1],[-29.9,37.7],[-37.3,33],[-42.2,25.7],[-44,17.1],[-42.2,8.5],[-37.3,1.3],[-29.9,-3.4],[-21.2,-4.9],[-12.7,-2.8],[-6.5,-0.7],[0,0],[21.7,0],[43.3,0],[65,0],[86.7,0]],
+      th:{sky:'#a8dcff',fog:[100,420],hemi:['#eaf6ff','#5a7a3a',1.0],sun:1.0,ground:'grass',shoulder:'grass2',road:'#5d6068',wall:'hedge',deco:'park',sign:'#2a8a4a',berm:'#5a9a3a'}},
+    zigzag:{n:'閃電街區',e:'⚡',lv:'中級',d:'兩個 135° 急轉（像閃電）＋四個直角彎，每個彎中間都有直線',sc:1,hw:8.5,
+      pts:[[68.4,0],[91.3,0],[114.1,0],[136.9,0],[159.7,0],[167.6,-1.3],[174.7,-5.2],[180,-11.2],[183.1,-18.7],[183.5,-26.7],[181.3,-34.4],[176.7,-41],[160.8,-56.9],[144.8,-72.8],[128.9,-88.7],[113,-104.6],[108.4,-111.2],[106.2,-118.9],[106.6,-126.9],[109.7,-134.3],[115,-140.3],[122.1,-144.2],[130,-145.6],[151.4,-145.6],[172.9,-145.6],[194.3,-145.6],[215.7,-145.6],[237.1,-145.6],[258.6,-145.6],[280,-145.6],[287.8,-144.6],[295,-141.6],[301.2,-136.8],[306,-130.6],[309,-123.3],[310,-115.6],[310,-93.8],[310,-72.1],[310,-50.4],[310,-28.7],[310,-6.9],[310,14.8],[310,36.5],[310,58.3],[310,80],[309,87.8],[306,95],[301.2,101.2],[295,106],[287.8,109],[280,110],[258.5,110],[236.9,110],[215.4,110],[193.8,110],[172.3,110],[150.8,110],[129.2,110],[107.7,110],[86.2,110],[64.6,110],[43.1,110],[21.5,110],[0,110],[-7.8,109],[-15,106],[-21.2,101.2],[-26,95],[-29,87.8],[-30,80],[-30,55],[-30,30],[-29,22.2],[-26,15],[-21.2,8.8],[-15,4],[-7.8,1],[0,0],[22.8,0],[45.6,0]],
+      th:{sky:'#bfe0ff',fog:[90,380],hemi:['#eef6ff','#6a8a4a',1.0],sun:1.0,ground:'lawn',shoulder:'plaza2',road:'#5a5c64',wall:'brick',deco:'campus',sign:'#e0a020'}},
+    peak:{n:'雪山髮夾彎',e:'🏔️',lv:'中級',d:'一路爬上 11 m 山頂，山頂一個大髮夾彎，再一路滑下來（地有一點滑）',sc:1.4,hw:8.5,
+      pts:[[51.3,0,0,1],[76.9,0,0,1.5],[84.7,0.9,0,1.86],[92.1,3.5,0,2.21],[98.8,7.6,0,2.57],[104.3,13.2,0,2.93],[108.5,19.8,0,3.29],[111.1,27.2,0,3.64],[111.9,35,0,4],[111.9,57.5,0,4.75],[111.9,80,0,5.5],[111.9,102.5,0,6.25],[111.9,125,0,7],[111.9,147.5,0,7.75],[111.9,170,0,8.5],[111.9,192.5,0,9.25],[111.9,215,0,10],[110.5,223.2,0,10.11],[106.3,230.4,0,10.22],[99.9,235.8,0,10.33],[92.1,238.6,0,10.44],[83.8,238.6,0,10.56],[75.9,235.8,0,10.67],[69.5,230.4,0,10.78],[65.4,223.2,0,10.89],[63.9,215,0,11],[63.9,190,0,10],[63.9,165,0,9],[63.2,157.2,0,8.5],[60.9,149.7,0,8],[57.2,142.8,0,7.5],[52.2,136.7,0,7],[36.8,121.3,0,6.2],[21.4,105.9,0,5.4],[6,90.5,0,4.6],[-9.4,75.1,0,3.8],[-24.7,59.7,0,3],[-29.8,53.3,0,2.7],[-33.3,45.8,0,2.4],[-34.9,37.7,0,2.1],[-34.6,29.5,0,1.8],[-32.3,21.6,0,1.5],[-28.3,14.4,0,1.2],[-22.7,8.4,0,0.9],[-15.9,3.8,0,0.6],[-8.2,1,0,0.3],[0,0],[25.6,0,0,0.5]],
+      th:{sky:'#cfe6ff',fog:[80,340],hemi:['#ffffff','#9ab0c8',1.15],sun:0.9,ground:'snow',shoulder:'snow2',road:'#6a6e78',wall:'snowfence',deco:'snow',sign:'#2a6ad8',grip:0.85,berm:'#e8eef6',pillar:'#c8d0dc'}},
+    loop8:{n:'糖果天橋 8 字',e:'🎢',lv:'中級',d:'8 字形：兩個方形大圈（每圈 3 個直角彎），從天橋上面跨過自己',sc:1.0,hw:8.5,
+      pts:[[85.3,0,0,8.5],[106.7,0,0,8.5],[128,0,0,8.5],[149.3,0,0,8.5],[170.7,0,0,8.5],[192,0,0,8.5],[200,1.3,0,8.3],[207.3,5,0,8.1],[213,10.7,0,7.9],[216.7,18,0,7.7],[218,26,0,7.5],[218,49.3,0,6.83],[218,72.7,0,6.17],[218,96,0,5.5],[216.7,104,0,5.1],[213,111.3,0,4.7],[207.3,117,0,4.3],[200,120.7,0,3.9],[192,122,0,3.5],[168.7,122,0,2.83],[145.3,122,0,2.17],[122,122,0,1.5],[114,120.7,0,1.2],[106.7,117,0,0.9],[101,111.3,0,0.6],[97.3,104,0,0.3],[96,96],[96,74.7],[96,53.3],[96,32],[96,10.7],[96,-10.7],[96,-32],[96,-53.3],[96,-74.7],[96,-96],[94.7,-104,0,0.3],[91,-111.3,0,0.6],[85.3,-117,0,0.9],[78,-120.7,0,1.2],[70,-122,0,1.5],[46.7,-122,0,2.17],[23.3,-122,0,2.83],[-0,-122,0,3.5],[-8,-120.7,0,3.9],[-15.3,-117,0,4.3],[-21,-111.3,0,4.7],[-24.7,-104,0,5.1],[-26,-96,0,5.5],[-26,-72.7,0,6.17],[-26,-49.3,0,6.83],[-26,-26,0,7.5],[-24.7,-18,0,7.7],[-21,-10.7,0,7.9],[-15.3,-5,0,8.1],[-8,-1.3,0,8.3],[0,0,0,8.5],[21.3,0,0,8.5],[42.7,0,0,8.5],[64,0,0,8.5]],
+      th:{sky:'#a8e0ff',fog:[90,380],hemi:['#fff4ff','#7aa860',1.05],sun:1.0,ground:'grass',shoulder:'candy2',road:'#5e5a6e',wall:'candy',deco:'rainbow',sign:'#e04aa8',pillar:'#f0a0d0'}},
+    seabridge:{n:'燈塔碼頭',e:'🚢',lv:'中級',d:'碼頭長直線＋一個 T 字形突堤，突堤尾端是髮夾彎',sc:1.3,hw:8.5,
+      pts:[[90.6,0],[113.2,0],[135.9,0],[158.5,0],[181.2,0],[189,1],[196.2,4],[202.4,8.8],[207.2,15],[210.2,22.2],[211.2,30],[211.2,50],[211.2,70],[210.2,77.8],[207.2,85],[202.4,91.2],[196.2,96],[189,99],[181.2,100],[161.2,100],[141.2,100],[121.2,100],[113.5,101.2],[106.5,104.8],[101,110.3],[97.4,117.3],[96.2,125],[96.2,145],[96.2,165],[94.2,173.7],[88.7,180.6],[80.6,184.5],[71.7,184.5],[63.7,180.6],[58.2,173.7],[56.2,165],[56.2,140],[56.2,115],[55,107.3],[51.4,100.3],[45.9,94.8],[38.9,91.2],[31.2,90],[24.2,89.7],[17.3,88.8],[10.5,87.3],[3.8,85.2],[-10.3,80],[-16.8,76.7],[-22.3,71.9],[-26.5,65.9],[-29.1,59.1],[-30,51.9],[-30,30],[-29,22.2],[-26,15],[-21.2,8.8],[-15,4],[-7.8,1],[0,0],[22.6,0],[45.3,0],[67.9,0]],
+      th:{sky:'#ffb090',fog:[100,420],hemi:['#ffe8e0','#5a7a8a',1.05],sun:0.95,ground:'water',shoulder:'dock',road:'#5c5e66',wall:'hazard',deco:'harbor',sign:'#1a6ab0'}},
+    block:{n:'夜市街角',e:'🏙️',lv:'中級',d:'方方正正的街區：六個直角彎，街跟街之間都是直線',sc:1.1,hw:8,
+      pts:[[66,0],[88,0],[110,0],[132,0],[154,0],[162.4,1.7],[169.6,6.4],[174.3,13.6],[176,22],[176,46],[176,70],[176,94],[176,118],[176,142],[174.3,150.4],[169.6,157.6],[162.4,162.3],[154,164],[129,164],[104,164],[95.6,165.7],[88.4,170.4],[83.7,177.6],[82,186],[82,206],[82,226],[80.3,234.4],[75.6,241.6],[68.4,246.3],[60,248],[40,248],[20,248],[0,248],[-8.4,246.3],[-15.6,241.6],[-20.3,234.4],[-22,226],[-22,203.3],[-22,180.7],[-22,158],[-22,135.3],[-22,112.7],[-22,90],[-22,67.3],[-22,44.7],[-22,22],[-20.3,13.6],[-15.6,6.4],[-8.4,1.7],[0,0],[22,0],[44,0]],
+      th:{sky:'#232a5c',fog:[90,360],hemi:['#c8d0ff','#6a5060',1.7],sun:0.9,ground:'plaza',shoulder:'plaza2',road:'#5a5c6a',wall:'barrier',deco:'night',sign:'#c8302a',night:true}},
+    canyon:{n:'峽谷 U 字道',e:'🌵',lv:'高級',d:'三個 U 字迴轉疊在一起，每個 U 之間 100 m 直線：甩、噴、甩、噴',sc:1,hw:8.5,
+      pts:[[70,0],[93.3,0],[116.7,0],[140,0],[148.7,1.4],[156.5,5.3],[162.7,11.5],[166.6,19.3],[168,28],[166.6,36.7],[162.7,44.5],[156.5,50.7],[148.7,54.6],[140,56],[120,56],[100,56],[80,56],[60,56],[40,56],[31.3,57.4],[23.5,61.3],[17.3,67.5],[13.4,75.3],[12,84],[13.4,92.7],[17.3,100.5],[23.5,106.7],[31.3,110.6],[40,112],[60,112],[80,112],[100,112],[120,112],[140,112],[148.7,113.4],[156.5,117.3],[162.7,123.5],[166.6,131.3],[168,140],[166.6,148.7],[162.7,156.5],[156.5,162.7],[148.7,166.6],[140,168],[116.7,168],[93.3,168],[70,168],[46.7,168],[23.3,168],[0,168],[-7.8,167.1],[-15.2,164.5],[-21.8,160.4],[-27.4,154.8],[-31.5,148.2],[-34.1,140.8],[-35,133],[-35,108.5],[-35,84],[-35,59.5],[-35,35],[-34.1,27.2],[-31.5,19.8],[-27.4,13.2],[-21.8,7.6],[-15.2,3.5],[-7.8,0.9],[0,0],[23.3,0],[46.7,0]],
+      th:{sky:'#f0c890',fog:[100,420],hemi:['#fff0d8','#b08a50',1.0],sun:1.1,ground:'sand',shoulder:'sand2',road:'#6a5e56',wall:'stone',deco:'desert',sign:'#b0501a',berm:'#d8aa68'}}});
+  TRACK_IDS=Object.keys(TRACKS);
+  CUPS.push({n:'🚀 衝刺盃',t:['coast','neonring','bone']},{n:'🌋 冒險盃',t:['delta','peak','loop8']},{n:'🏙️ 街道盃',t:['zigzag','block','canyon']});
+  /* 存檔的賽道、盃賽在 kt1 讀的時候還沒有後來加的賽道 → 這裡再讀一次（不然重新整理後選的新賽道會變回河堤公園道） */
+  try{const o=JSON.parse(localStorage.getItem('home-kt')||'{}')||{};if(TRACKS[o.trk])SAVE.trk=o.trk;if(Number.isInteger(o.cup)&&o.cup>=0&&o.cup<CUPS.length)SAVE.cup=o.cup;}catch(_){}
   // ================= 第 3 階段：2～4 台連線（大世界的 NET；人不夠用電腦補到 8 台） =================
   /* 做法：
      - 房主邀請（ktI）→ 朋友答應（ktA，順便帶自己的改裝）→ 房主按開始（ktS：賽道、模式、速度、名單、起跑順序）。
@@ -23565,7 +23604,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     if(t==='ktA'){if(!LOB||LOB.gid!==d.gid||!K.on){NET.out(f,{t:'ktQ',gid:d.gid});return;}LOB.wait.delete(f);if(!LOB.acc.includes(f))LOB.acc.push(f);LOB.look[f]=d.look&&typeof d.look==='object'?d.look:myLook();feed(`👥 ${pnm(f)} 要一起玩`,'g');if(K.ph==='menu')menu();return;}
     if(t==='ktN'){if(LOB&&LOB.gid===d.gid){LOB.wait.delete(f);LOB.no.add(f);if(K.ph==='menu')menu();}return;}
     if(t==='ktQ'){peerLeft(f,d.gid);return;}
-    if(t==='ktS'){if(!K.on||!K.gl||K.gl.gid!==d.gid||!d.cfg||!Array.isArray(d.ro))return;const net={role:'guest',gid:d.gid,me:myNid(),host:f,sendT:0,ids:[]};netRace(d.cfg,d.ro,d.grid,net);return;}
+    if(t==='ktS'){if(!K.on||!K.gl||K.gl.gid!==d.gid||!d.cfg||!Array.isArray(d.ro))return;if(!TRACKS[d.cfg.trk]){feed('朋友選的賽道你的版本還沒有：請重新整理更新一下','r');try{toast('🏁 朋友選的賽道你這邊還沒有，請重新整理（更新到最新版）');}catch(_){}return;}   /* 12-10：新賽道，朋友還是舊版的時候不要當掉 */const net={role:'guest',gid:d.gid,me:myNid(),host:f,sendT:0,ids:[]};netRace(d.cfg,d.ro,d.grid,net);return;}
     if(!R||!R.net||d.g!==R.net.gid)return;
     if(t==='ktC'){if(R.net.role==='host'&&Array.isArray(d.s))netApply(d.s);return;}
     if(t==='ktU'){if(R.net.role!=='guest'||f!==R.net.host)return;for(const s of d.k||[])netApply(s);if(typeof d.tt==='number'&&R.go)R.t+=(d.tt-R.t)*0.15;if(d.tg)R.teamG=d.tg;return;}
@@ -23640,7 +23679,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
     R.x=x;R.z=z;R.y=y;R.h=hv+Math.PI;R.v=c.sp;R.ground=!c.air;R.steer=c.steer;R.drifting=!!c.drift;R.lean=V.lean.rotation.z;
     R.pitch+=((c.air?R.pitch*0.97:c.wp||0)-R.pitch)*Math.min(1,dt*8);
     const o=R.obj;if(o){o.rotation.order='YXZ';o.position.set(x,y+0.02,z);o.rotation.set(0,R.h+Math.PI/2,R.pitch);}
-    smokeStep(W,dt);
+    smokeStep(W,dt);wkSkidAge(W,dt);
     player.pos.set(x,z);player.y=y;player.vy=0;player.ground=!c.air;player.vel.set(Math.sin(c.psi)*c.sp,Math.cos(c.psi)*c.sp);player.yaw=R.h;
     R.score=WK.score;wkEngStep(c);
     WK.hudT-=dt;if(WK.hudT<=0&&R.hud){WK.hudT=0.1;const g=Math.floor(c.g);const ph=touchOn()&&innerWidth<600;R.hud.textContent=`🏁 ${Math.round(Math.abs(c.sp)*3.6)} km/h　🔥${'●'.repeat(c.n)}${'○'.repeat(Math.max(0,PH.slots-c.n))}　集氣 ${g}%　⭐ ${WK.score}${ph?'':c.drift?'　💨 甩尾中':c.boostT>0?'　🔥 加速中':''}`;   /* 手機直拿：一行放得下 */
@@ -23666,6 +23705,13 @@ var KT=(()=>{const K={on:false,ph:'off'};
         else{Rn.i++;if(Rn.i>=T.s.length){Rn.ph='end';Rn.t=0;}else{Rn.ph='start';Rn.t=0;Rn.go=st[3]==='go';}}}
       if(KD.run&&Rn.ph==='end'&&(c.relUsed||c.relT<0||Rn.t>0.7))KD.run=null;
       if(!KD.run&&KD.next){KD.pend={q:KD.next,t:0};KD.next=null;}}}
+  // ---- 煞車痕留 1 分鐘（2026-12-10 使用者：「大世界煞車痕停留 1 分鐘就好」）：記下每一段畫的時間，超過 60 秒的從最舊的開始收掉（整條痕跡從尾巴慢慢不見） ----
+  function wkSkidAge(W,dt){const S=W.skid;WK.clk=(WK.clk||0)+dt;if(!WK.skT||WK.skT.length!==S.NQ){WK.skT=new Float32Array(S.NQ);WK.skN=0;WK.skOld=0;}
+    if(S.n<WK.skN){WK.skN=S.n;WK.skOld=S.n;}   /* 上車時清空了 */
+    for(;WK.skN<S.n;WK.skN++)WK.skT[WK.skN%S.NQ]=WK.clk;
+    WK.skOld=Math.max(WK.skOld,S.n-S.NQ);let ch=false;
+    while(WK.skOld<S.n&&WK.clk-WK.skT[WK.skOld%S.NQ]>60){S.pos.fill(0,(WK.skOld%S.NQ)*12,(WK.skOld%S.NQ)*12+12);WK.skOld++;ch=true;}
+    if(ch)S.g.attributes.position.needsUpdate=true;}
   // ---- 鏡頭：跟賽道一樣（跟行進方向、不跟車頭甩；近追車／遠追車／防暈模式照卡丁車設定）；第一人稱＝駕駛座 ----
   function wkCam(R,dt){const c=WK.c;if(!c)return;if(WK.drv)avatar.root.visible=false;   /* 坐可愛人物：自己的大世界人物藏起來（鏡頭在人物更新之後才跑） */
     if(view==='first'&&WK.drv){const fx=-Math.sin(R.h),fz=-Math.cos(R.h);camera.position.set(R.x+fx*0.32,R.y+1.45,R.z+fz*0.32);camera.rotation.set(player.pitch*0.5-0.16+R.pitch,R.h,0,'YXZ');return;}   /* 坐可愛人物：鏡頭放在頭的前上方（不然在頭裡面，畫面一片黑；車頭有大動物頭的也看得到前面） */
