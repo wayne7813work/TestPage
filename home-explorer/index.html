@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-17.1"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-18.1"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -28855,7 +28855,8 @@ const SPOTS=[
   {name:'小餐館',x:52,z:39.6,yaw:Math.PI},   // 門口、面向餐廳
   {name:'網球場',x:83,z:101.5,yaw:0},
   {name:'夜市',x:86,z:150,yaw:-Math.PI/2},
-  {name:'機器人擂台',x:166.1,z:89,yaw:-Math.PI/2},   // 擂台西邊台階前，面向擂台   // 夜市入口廣場（套圈圈攤旁邊），面向夜市街
+  {name:'機器人擂台',x:166.1,z:89,yaw:-Math.PI/2},
+  {name:'騎腳踏車上學',x:BIKEW.P.x,z:BIKEW.P.z-0.8,yaw:Math.PI},   // 2026-12-18 腳踏車停車架前，面向停車架   // 擂台西邊台階前，面向擂台   // 夜市入口廣場（套圈圈攤旁邊），面向夜市街
   {name:'賽車場',x:-54,z:322.6,yaw:Math.PI},
   {name:'大漩渦',x:-100,z:636,yaw:Math.PI},   // 大漩渦起點拱門前（面向漩渦）   // 站在賽車旁邊（面向車）   // 門口、面向店
   {name:'超級彈跳床',x:-5.2,z:-4.6,yaw:0},   // 房子西邊的空地，面向彈跳床   // 球車旁、面向球場   // 大跳台起跳區、面向東
@@ -29022,7 +29023,7 @@ document.getElementById('lbl').onchange=e=>{labels.visible=e.target.checked;};
 {const gotoEl=document.getElementById('goto');
  /* 2026-10-27.24 分三組＋圖示＋短一點的名字（SPOTS 的 name 不能改：計程車、傳送站用名字找） */
  const GR=[['🏠 我家',[['我家門口','🚪'],['1F 客廳','🛋️'],['1F 廚房','🍳'],['2F','🛏️'],['3F','🛏️'],['4F 露台','🪴'],['頂樓','🔝'],['後陽台','🧺'],['西側通道','🚶'],['超級彈跳床','🤸','彈跳床'],['隔壁新家（擺傢俱）','🛠️','隔壁新家']]],
-   ['🏘️ 附近',[['巷口','🛣️'],['便利商店','🏪'],['跳舞機','🕺'],['大圓環','⭕'],['運動場','🏃'],['直排輪架','🛼','直排輪'],['籃球場','🏀'],['小餐館','🍜'],['服裝店','👗'],['網球場','🎾'],['夜市','🏮'],['跳台公園','🛹'],['機器人擂台','🤖','機器人']]],
+   ['🏘️ 附近',[['巷口','🛣️'],['便利商店','🏪'],['跳舞機','🕺'],['大圓環','⭕'],['運動場','🏃'],['直排輪架','🛼','直排輪'],['籃球場','🏀'],['小餐館','🍜'],['服裝店','👗'],['網球場','🎾'],['夜市','🏮'],['跳台公園','🛹'],['機器人擂台','🤖','機器人'],['騎腳踏車上學','🚲','騎腳踏車']]],
    ['🗺️ 遠一點',[['城堡豪宅','🏰'],['火箭試車場','🚀','火箭'],['雲霧山（山腳）','⛰️','雲霧山腳'],['雲霧山（山頂）','🏔️','雲霧山頂'],['雲霧山滑雪場（尖山頂）','⛷️','滑雪場'],['富士山頂','🗻'],['富士山腳','🚡'],['彩虹樂園','🎡'],['沙漠金字塔','🏜️'],['沙漠驛站','🐪','沙漠驛站'],['元素守護塔（傳送陣）','🔮','元素守護塔'],['熱氣球','🎈'],['賽車場','🏎️'],['大漩渦','🌀'],['大學','🎓'],['音樂館','🎵']]],
    ['🎡 彩虹樂園',[['樂園・火山歷險','🌋','火山歷險'],['樂園・斷軌雲霄飛車','⚡','斷軌飛車'],['樂園・長溜滑梯','🛝','長溜滑梯'],['樂園・滑水道・紅色大迴旋','🌊','紅色滑水道'],['樂園・滑水道・藍色黑洞','🌀','藍色黑洞'],['樂園・漂漂河','🛟','漂漂河'],['樂園・摩天輪','🎡','摩天輪'],['樂園・海盜船','🏴‍☠️','海盜船'],['樂園・咖啡杯','☕','咖啡杯'],['樂園・碰碰車','🚗','碰碰車']]]];
  const used=new Set(),rest=SPOTS.filter(s=>!GR.some(g=>g[1].some(x=>x[0]===s.name)));if(rest.length)GR[2][1].push(...rest.map(s=>[s.name,'📍']));   /* 新加的地點沒分組：放「遠一點」 */GOTO_GR=GR;
@@ -31287,6 +31288,7 @@ const GATES=(()=>{const G={list:[]},grp=new THREE.Group();scene.add(grp);
   add({n:'籃球場',ico:'🏀',col:'#b5481b',pos:()=>({x:COURT.x1-7,z:COURT.z1+1}),sub:T2('走進球場','拿籃球'),off:()=>BB.on});
   for(const r of SKATE_RACKS)add({n:'直排輪',ico:'🛼',col:'#e94f8a',pos:()=>({x:r.x,z:r.z}),h:5.6,sub:T2('走到架子旁邊','穿上直排輪'),off:()=>SKATE.on});
   add({n:'熱氣球',ico:'🎈',col:'#e76f51',pos:()=>({x:BALLOON.pos.x,z:BALLOON.pos.y}),h:18.5,sub:isTouch?'點下方按鈕搭乘，按「跳」升空':'按 F 搭乘，按空白鍵（跳）升空',/* 使用者：熱氣球升空要寫「跳」 */off:()=>BALLOON.riding||BALLOON.y>0.5});
+  add({n:'騎腳踏車上學',ico:'🚲',col:'#1a8ad8',pos:()=>({x:BIKEW.P.x,z:BIKEW.P.z+0.4}),h:6.2,sub:T2('走到腳踏車停車架','出發')});   /* 2026-12-18 使用者：「大世界上找不到，都要在選單上才能找到」→ 跟別的遊戲一樣有大招牌＋光柱 */
   const playing=()=>RS.on||GAME.on||RACE.on||NM.on||RB.on||SB.on||CU.on||MU.on||DD.on||KF.on||PUSH.on||FISH.on||TN.on||COP.on;
   G.tick=dt=>{const t=performance.now()/1000,hide=!started||playing(),cp=camera.position;
     for(const q of G.list){const p=q.pos(),d=Math.hypot(cp.x-p.x,cp.z-p.z),vis=!hide&&d<190&&!(q.off&&q.off());q.sp.visible=q.bm.visible=vis;if(!vis)continue;
