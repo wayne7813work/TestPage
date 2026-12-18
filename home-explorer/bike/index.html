@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-18.4">
+<meta name="app-version" content="2026-12-18.5">
 <meta name="theme-color" content="#1a3a5a">
 <title>騎腳踏車上學（大肚區）</title>
 <style>
@@ -94,7 +94,7 @@
 <canvas id="cv"></canvas>
 <div id="load">🚲 正在載入大肚區的地圖…</div>
 <div id="hud"></div>
-<div id="bigmap" hidden><canvas id="bmC"></canvas><div id="bmBt"><button id="bmMe">📍 我在這</button><button id="bmAll">🗺️ 全區</button><button id="bmIn">＋</button><button id="bmOut">－</button><button id="bmX">✕ 關閉</button></div><div id="bmTip">🔺 我　🏪 便利商店　🏫 學校　<span style="color:#5ab8ff">━</span> 要騎的路線<br>拖曳移動、滾輪或兩指縮放　（地圖打開時遊戲暫停）<br><small style="opacity:.8">空照圖：內政部國土測繪中心　路名：OpenStreetMap</small></div></div>
+<div id="bigmap" hidden><canvas id="bmC"></canvas><div id="bmBt"><button id="bmMe">📍 我在這</button><button id="bmAll">🗺️ 全區</button><button id="bmIn">＋</button><button id="bmOut">－</button><button id="bmX">✕ 關閉</button></div><div id="bmTip">🔺 我　🏪 便利商店　🏫 學校　<span style="color:#5ab8ff">━</span> 要騎的路線<br>拖曳移動、滾輪或兩指縮放　（地圖打開時遊戲暫停）<br><small style="opacity:.8">土地使用：內政部國土測繪中心 國土利用調查　路名：OpenStreetMap</small></div></div>
 <div id="topR"><canvas id="mini" width="130" height="130" title="點一下看全圖（M）"></canvas><div id="topBt"><button id="bSnd">🔊</button><button id="bPause">⏸ 選單</button></div></div>
 <div id="toasts"></div>
 <div id="ctl"><div id="joy"><div id="joyK"></div></div>
@@ -105,7 +105,7 @@
   <div id="tDest"></div><div id="tRouteBox"><div id="tRoute"></div><canvas id="tRmap" width="560" height="220"></canvas></div><div id="tMode"></div>
   <button id="tGo" class="bb go">🚲 出發</button>
   <div class="two"><button id="tNet" class="bb">👥 一起騎（連線）</button><button id="tCards" class="bb">📒 學習卡</button><button id="tSet" class="bb gray">⚙️ 設定、操作</button><button id="tHome" class="bb gray">🏠 回我家漫遊</button></div>
-  <div class="note">地圖資料 © OpenStreetMap 貢獻者（ODbL）・空照圖：內政部國土測繪中心 正射影像（通用版，政府資料開放授權）・房子：臺中市政府 建物GIS圖資（114 年，政府資料開放授權）・路線上部分牆面：Mapillary 街景照片（hcyen、littlebtc、monica_migu、shinling，CC BY-SA 4.0；照片牆面依同授權）・高度 SRTM。房子的外框、樓層是真的，沒有照片的牆面樣式是電腦配的。交通規則照《道路交通安全規則》。</div>
+  <div class="note">地圖資料 © OpenStreetMap 貢獻者（ODbL）・田、樹林、溝渠等土地使用：內政部國土測繪中心 國土利用現況調查（112 年，政府資料開放授權）・房子：臺中市政府 建物GIS圖資（114 年，政府資料開放授權）・高度 SRTM。房子的外框、樓層、每塊地是什麼是真的；牆面樣式、田裡種什麼是電腦配的。交通規則照《道路交通安全規則》。</div>
 </div></div>
 <div id="check" class="pan" hidden><div class="box"><h2 id="chkTitle"></h2><div class="sub" id="chkSub"></div><div style="font-weight:800">出發前檢查（點一下）</div><div id="chkList"></div><button id="chkGo" class="bb go">🚲 檢查好了，出發！</button></div></div>
 <div id="pause" class="pan" hidden><div class="box"><h2>⏸ 暫停</h2><button id="pContinue" class="bb go">▶️ 繼續騎</button><button id="pRestart" class="bb">🔁 從便利商店重新開始</button><button id="pSet" class="bb gray">⚙️ 設定、操作</button><button id="pTitle" class="bb gray">⏏️ 回標題</button></div></div>
@@ -249,8 +249,6 @@ const REALB=await (async()=>{try{const r=await fetch('dadu_bld.bin');if(!r.ok)re
   const n=dv.getUint32(4,true),out=new Array(n);let o=8;for(let i=0;i<n;i++){const ty=dv.getUint8(o),st=dv.getUint8(o+1),lv=dv.getUint8(o+2),c=dv.getUint8(o+3);let x=dv.getInt32(o+4,true),z=dv.getInt32(o+8,true);o+=12;
     const pts=[{x:x/10,z:z/10}];for(let k=1;k<c;k++){x+=dv.getInt16(o,true);z+=dv.getInt16(o+2,true);o+=4;pts.push({x:x/10,z:z/10});}
     out[i]={real:true,ty,st,lv,kind:st===3?1:(ty>=4||lv>=6)?4:0,pts,...bbox(pts)};}return out;}catch(_){return null;}})();
-/* 照片牆面（Mapillary 街景，facade_build.py）：{pages:[[寬,高]], w:{棟:{邊:[頁,x,y,w,h]}}} */
-const FAC=REALB?await (async()=>{try{const r=await fetch('facade/map.json');return r.ok?await r.json():null;}catch(_){return null;}})():null;
 const OSMB=REALB||M.B.map(([kind,lv,pp])=>{const pts=[];for(let k=0;k<pp.length;k+=2)pts.push({x:pp[k]/10,z:pp[k+1]/10});return {kind,lv,pts,...bbox(pts)};});
 const BGRID=new Map();OSMB.forEach((b,i)=>{for(let x=Math.floor(b.x0/GC);x<=Math.floor(b.x1/GC);x++)for(let z=Math.floor(b.z0/GC);z<=Math.floor(b.z1/GC);z++){const K=gkey(x,z);let a=BGRID.get(K);if(!a)BGRID.set(K,a=[]);a.push(i);}});
 function inPoly(pts,x,z){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)c=!c;}return c;}
@@ -600,15 +598,15 @@ function buildTile(ti,tj){const K=tkey(ti,tj);const grp=new THREE.Group();const 
         gP.cyl(px,y,pz,0.13,9,col('#9a9a94'),5);gP.box(px,y+8.3,pz,1.6,0.12,0.12,Math.atan2(o.tx,o.tz),col('#5a5a5a'));coll.push({x:px,z:pz,hw:0.2,hd:0.2,ang:0});
         const cur={x:px,y:y+8.4,z:pz,r};if(prev)for(const off of [-0.6,0,0.6])wires.push(prev.x+prev.r.x*off,prev.y,prev.z+prev.r.z*off,cur.x+r.x*off,cur.y,cur.z+r.z*off);prev=cur;}}
       /* 鄉下路邊的樹、檳榔樹 */
-      if(e.c>=6&&e.c<=11&&!ORTHO.on){for(let s=s0+rnd()*10;s<s1;s+=9+rnd()*14){edgeAt(e,s,o);const side=rnd()<0.5?-1:1;const r=rightOf(o.tx,o.tz);const px=o.x+r.x*side*(half+2+rnd()*3),pz=o.z+r.z*side*(half+2+rnd()*3);const lt=landAt(px,pz);
+      if(e.c>=6&&e.c<=11&&!LU.on){for(let s=s0+rnd()*10;s<s1;s+=9+rnd()*14){edgeAt(e,s,o);const side=rnd()<0.5?-1:1;const r=rightOf(o.tx,o.tz);const px=o.x+r.x*side*(half+2+rnd()*3),pz=o.z+r.z*side*(half+2+rnd()*3);const lt=landAt(px,pz);
         if(lt===3||lt===4||lt===7||lt===8||(lt===0&&townAt(px,pz)>=7))continue;if(roadClear(px,pz)<1||osmBldAt(px,pz,1))continue;if(placed.some(q=>Math.hypot(q.x-px,q.z-pz)<q.r+2))continue;
         trees.push([px,yOf(px,pz),pz,rnd()<0.3?1:0,0.8+rnd()*0.5]);coll.push({x:px,z:pz,hw:0.3,hd:0.3,ang:0});}}
       /* 路邊停的車（不是紅線、離路口 15 m 以上） */
       if(e.c>=6&&e.c<=8&&!e.ow&&e.w>=6&&!SLOW_LANE(e)){for(let s=Math.max(s0,e.ta+15)+rnd()*8;s<Math.min(s1,e.len-e.tb-15);s+=7+rnd()*16){if(rnd()>0.35)continue;edgeAt(e,s,o);const side=rnd()<0.75?1:-1;const r=rightOf(o.tx,o.tz);
         const off=half-1.05;const px=o.x+r.x*side*off,pz=o.z+r.z*side*off;if(Math.hypot(px-POI.home.x,pz-POI.home.z)<30)continue;if(EV_RESERVE.some(q=>Math.hypot(px-q.x,pz-q.z)<q.r+6))continue;if(osmBldAt(px,pz,1.2))continue;const ang=Math.atan2(o.tx*side,o.tz*side);
         gF.append(PROTO.carP[Math.floor(rnd()*PROTO.carP.length)],new THREE.Matrix4().makeRotationY(ang).setPosition(px,yOf(px,pz)+0.02,pz),null);coll.push({x:px,z:pz,hw:0.9,hd:2.2,ang,car:true});}}}}
-  /* 公園、樹林裡的樹（有空照時改照空照放真的樹） */
-  if(!ORTHO.on){const x0=ti*TILE,z0=tj*TILE;for(let i=0;i<TILE;i+=11)for(let j=0;j<TILE;j+=11){const px=x0+i+rnd()*8,pz=z0+j+rnd()*8;const lt=landAt(px,pz);const p=lt===5?0.7:lt===2?0.18:lt===1?0.012:lt===6?0.1:0;
+  /* 公園、樹林裡的樹（有國土利用調查時改照調查放，landuse.js） */
+  if(!LU.on){const x0=ti*TILE,z0=tj*TILE;for(let i=0;i<TILE;i+=11)for(let j=0;j<TILE;j+=11){const px=x0+i+rnd()*8,pz=z0+j+rnd()*8;const lt=landAt(px,pz);const p=lt===5?0.7:lt===2?0.18:lt===1?0.012:lt===6?0.1:0;
     if(rnd()>p)continue;if(roadClear(px,pz,'all')<1.2||osmBldAt(px,pz,1))continue;trees.push([px,yOf(px,pz),pz,lt===1?1:rnd()<0.15?1:0,0.8+rnd()*0.7]);}}
   /* ---- 路口 ---- */
   for(const ni of TILE_N.get(K)||[]){const n=NODES[ni];const legs=[];for(const ei of n.e){const e=EDGES[ei];if(e.c<=1||e.elev)continue;const d=edgeOutDir(e,ni);const atA=e.a===ni;const s=atA?e.ta:e.len-e.tb;const o=edgeAt(e,s,{});
@@ -682,17 +680,17 @@ function buildTile(ti,tj){const K=tkey(ti,tj);const grp=new THREE.Group();const 
       const lights=[];for(const k of [0,1]){const m=new THREE.MeshBasicMaterial({color:'#331010'});const lp=new THREE.Mesh(PROTO.lamp,m);lp.position.set(-0.22+k*0.44,2.2,0.0);lp.rotation.y=0;const lg=new THREE.Group();lg.position.set(base.x,y,base.z);lg.rotation.y=Math.atan2(-tin.x,-tin.z);lg.add(lp);lp.position.z=0.18;grp.add(lg);lights.push(m);}
       grp.add(arm);arms.push({arm,lights,tin});}
     live.push({type:'lx',L,arms});}
-  /* ---- 真實房子（臺中市建物圖資）：照外框立起來，屋頂貼空照 ---- */
-  const gRoof=new GB(true),gMet=new GB(true),gTf=new GB(true),gPl=new GB(true);let roofMat=null;const gPh=new Map();
-  if(REALB)realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF,gPh);
+  /* ---- 真實房子（臺中市建物圖資）：照外框立起來 ---- */
+  const gRoof=new GB(false),gMet=new GB(true),gTf=new GB(true),gPl=new GB(true);
+  if(REALB)realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF);
   /* ---- 合成 ---- */
   const add=(gb,mat,ro)=>{if(gb.empty)return;const m=new THREE.Mesh(gb.geo(),mat);if(ro)m.renderOrder=ro;grp.add(m);};
-  add(gMet,MAT.metal);add(gTf,MAT.tfac);add(gPl,MAT.plain);const facPages=[];for(const [pg,g] of gPh){if(g.empty)continue;grp.add(new THREE.Mesh(g.geo(),facMat(pg)));facPages.push(pg);}if(!gRoof.empty){roofMat=new THREE.MeshLambertMaterial({color:'#a8a49a'});const tx=orthoTexFor(K);if(tx){roofMat.map=tx;roofMat.color.set('#ffffff');}const m=new THREE.Mesh(gRoof.geo(),roofMat);grp.add(m);}
+  add(gMet,MAT.metal);add(gTf,MAT.tfac);add(gPl,MAT.plain);add(gRoof,MAT.solid);
   add(gR,MAT.road);add(gM,MAT.mark,1);add(gG,MAT.glyph,2);add(gS,MAT.sign);add(gP,MAT.solid);add(gW,MAT.facade);add(gSh,MAT.shop);add(gF,MAT.solid);
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,MAT.wire));}
   if(trees.length){for(const kind of [0,1]){const L=trees.filter(t=>t[3]===kind);if(!L.length)continue;const im=new THREE.InstancedMesh(kind?PROTO.palm:PROTO.tree,MAT.solid,L.length);const m4=new THREE.Matrix4(),q=new THREE.Quaternion();
     L.forEach((t,k)=>{q.setFromAxisAngle(new V3(0,1,0),hash(t[0]|0,t[2]|0)*TAU);m4.compose(new V3(t[0],t[1]-0.1,t[2]),q,new V3(t[4],t[4]*(kind?1.1:1),t[4]));im.setMatrixAt(k,m4);});im.computeBoundingSphere();grp.add(im);}}
-  scene.add(grp);return {grp,coll,live,roofMat,facPages};}
+  scene.add(grp);return {grp,coll,live};}
 /* 平交道兩邊的停止線 */
 function P2(e,s,d){const o=edgeAt(e,clamp(s+d,0,e.len),{});return {x:o.x,z:o.z};}
 function lineAcross2(gb,e,s,d,half,yOf){const o=edgeAt(e,clamp(s+d,0,e.len),{});const r=rightOf(o.tx,o.tz);const w=0.35;const sg=d>0?1:-1;
@@ -708,15 +706,14 @@ const TILE_BLD=new Map();if(REALB)REALB.forEach((b,i)=>{let cx=0,cz=0;for(const 
 const BRICK=['#b8856a','#c49a80','#a8a096','#c8bca8','#b0a89a'].map(col);
 const METC=['#c9d3da','#b8c8d4','#dcdcd4','#9fb3c4','#c8c0a8','#e2e4e6','#a9b8a8','#d8cdb8'].map(col);
 const ROAD_FIX=e=>!e.elev&&e.c>=2&&e.c<=11;
-/* 屋頂貼圖範圍＝空照那塊（含邊 ORTHO_M） */
-const ORTHO_M=24;
+/* 屋頂顏色：水泥灰、防水漆綠、磚紅；鐵皮屋頂藍、灰、白 */
+const ROOFC=['#a8a49a','#9c9890','#b4b0a6','#8e8a82','#6f8f7a','#7f9a88','#a8705a'].map(col),MROOFC=['#6f8fb0','#9aa4a8','#c8ccd0','#7a9a8a','#b06a50','#8a96a0'].map(col);
 function inBox(B,x,z,pad){const s=Math.sin(B.ang),c=Math.cos(B.ang);const dx=x-B.x,dz=z-B.z;return Math.abs(dx*(-c)+dz*s)<B.hw+pad&&Math.abs(dx*s+dz*c)<B.hd+pad;}
-function realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF,gPh){const list=TILE_BLD.get(tkey(ti,tj));if(!list)return;
-  const ux0=ti*TILE-ORTHO_M,uz0=tj*TILE-ORTHO_M,US=TILE+2*ORTHO_M;const white=col('#ffffff');const UV=(x,z)=>[(x-ux0)/US,1-(z-uz0)/US];
-  const roofQuad=(A,Bq,Cq,D)=>{/* 屋頂面（貼空照）：A B C D 一圈，法線朝上那面 */const e1=[Bq[0]-A[0],Bq[1]-A[1],Bq[2]-A[2]],e2=[D[0]-A[0],D[1]-A[1],D[2]-A[2]];let nx=e1[1]*e2[2]-e1[2]*e2[1],ny=e1[2]*e2[0]-e1[0]*e2[2],nz=e1[0]*e2[1]-e1[1]*e2[0];if(ny<0){nx=-nx;ny=-ny;nz=-nz;}const L=Math.hypot(nx,ny,nz)||1;
-    gRoof.quad(A,Bq,Cq,D,nx/L,ny/L,nz/L,white,[...UV(A[0],A[2]),...UV(Bq[0],Bq[2]),...UV(Cq[0],Cq[2]),...UV(D[0],D[2])]);};
+function realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF){const list=TILE_BLD.get(tkey(ti,tj));if(!list)return;let rc=ROOFC[0],RUX=1,RUZ=0;
+  const roofQuad=(A,Bq,Cq,D)=>{/* 鐵皮斜屋頂：A B C D 一圈，法線朝上那面；浪板沿屋脊方向 */const e1=[Bq[0]-A[0],Bq[1]-A[1],Bq[2]-A[2]],e2=[D[0]-A[0],D[1]-A[1],D[2]-A[2]];let nx=e1[1]*e2[2]-e1[2]*e2[1],ny=e1[2]*e2[0]-e1[0]*e2[2],nz=e1[0]*e2[1]-e1[1]*e2[0];if(ny<0){nx=-nx;ny=-ny;nz=-nz;}const L=Math.hypot(nx,ny,nz)||1;
+    const UV=q=>[(q[0]*RUX+q[2]*RUZ)/3,(-q[0]*RUZ+q[2]*RUX)/4.2];gMet.quad(A,Bq,Cq,D,nx/L,ny/L,nz/L,rc,[...UV(A),...UV(Bq),...UV(Cq),...UV(D)]);};
   const wallQ=(gb,a,c,y0,y1,nx,nz,colr,u,vs)=>{gb.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,y1,c.z],[a.x,y1,a.z],nx,0,nz,colr,[0,0,u,0,u,vs,0,vs]);};
-  for(const bi of list){const b=REALB[bi];const PH=FAC&&FAC.w[bi];
+  for(const bi of list){const b=REALB[bi];
     if(STORE.box&&(inBox(STORE.box,b.cx,b.cz,1)||b.pts.some(p=>inBox(STORE.box,p.x,p.z,0.5))||inPoly(b.pts,STORE.box.x,STORE.box.z)))continue;
     if(roadClear(b.cx,b.cz,'all')<0)continue;
     const pts=b.pts.map(p=>{const r=roadAt(p.x,p.z,ROAD_FIX);if(r&&r.dist<r.e.w/2+0.25){const rr=rightOf(r.tx,r.tz),sd=Math.sign(r.d)||1,k=r.e.w/2+0.25-r.dist;return {x:p.x+rr.x*sd*k,z:p.z+rr.z*sd*k};}return {x:p.x,z:p.z};});
@@ -736,21 +733,20 @@ function realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF,gPh){const list=TILE
     const wc=metal?METC[Math.floor(hs*METC.length)]:b.st===2||b.st===1?BRICK[Math.floor(hs*BRICK.length)]:BCOL[Math.floor(hs*BCOL.length)];
     const shopy=!metal&&(b.ty===3||b.ty===2||(b.ty===1&&lv>=2))&&lv>=1;
     if(metal){/* 鐵皮屋：浪板牆；方方正正的就蓋斜屋頂 */
-      const gable=rect>0.82&&(u1-u0)>3&&(v1-v0)>3;
-      for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);if(L<0.05)continue;let nx=dz/L,nz=-dx/L;if(!cw){nx=-nx;nz=-nz;}const ph=PH&&PH[i];if(ph){photoWall(gPh,ph,a,c,ymin,top,nx,nz);wallQ(gMet,a,c,y0,ymin,nx,nz,wc,L/3,0.1);continue;}wallQ(gMet,a,c,y0,top,nx,nz,wc,L/3,(top-y0)/4.2);
+      const gable=rect>0.82&&(u1-u0)>3&&(v1-v0)>3;rc=MROOFC[Math.floor(hs2*MROOFC.length)];if((u1-u0)>=(v1-v0)){RUX=-uz;RUZ=ux;}else{RUX=ux;RUZ=uz;}
+      for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);if(L<0.05)continue;let nx=dz/L,nz=-dx/L;if(!cw){nx=-nx;nz=-nz;}wallQ(gMet,a,c,y0,top,nx,nz,wc,L/3,(top-y0)/4.2);
         /* 朝路的那面：大鐵門 */if(L>5&&roadClear((a.x+c.x)/2+nx*4,(a.z+c.z)/2+nz*4,'all')<2){const m={x:(a.x+c.x)/2+nx*0.05,z:(a.z+c.z)/2+nz*0.05};const w=Math.min(5,L*0.5)/2;gF.quad([m.x-dx/L*w,ymin-0.1,m.z-dz/L*w],[m.x+dx/L*w,ymin-0.1,m.z+dz/L*w],[m.x+dx/L*w,ymin+3.6,m.z+dz/L*w],[m.x-dx/L*w,ymin+3.6,m.z-dz/L*w],nx,0,nz,col('#7c8288'));}}
       if(gable){let A0=u0,A1=u1,B0=v0,B1=v1,along=true;if(v1-v0>u1-u0)along=false;const w=along?(v1-v0):(u1-u0);const rise=clamp(w*0.12,0.6,2.6),oh=0.35;
         if(along){const vm=(v0+v1)/2;roofQuad(P2(u0-oh,v0-oh,top),P2(u1+oh,v0-oh,top),P2(u1+oh,vm,top+rise),P2(u0-oh,vm,top+rise));roofQuad(P2(u1+oh,v1+oh,top),P2(u0-oh,v1+oh,top),P2(u0-oh,vm,top+rise),P2(u1+oh,vm,top+rise));
           for(const [u,sg] of [[u0,-1],[u1,1]]){const a=P2(u,v0,top),c=P2(u,v1,top),m=P2(u,vm,top+rise);const ix=gMet.p.length/3;const nx=ux*sg,nz=uz*sg;gMet.v(a[0],a[1],a[2],nx,0,nz,wc,0,0);gMet.v(c[0],c[1],c[2],nx,0,nz,wc,(v1-v0)/3,0);gMet.v(m[0],m[1],m[2],nx,0,nz,wc,(v1-v0)/6,rise/4.2);gMet.i.push(ix,ix+1,ix+2,ix,ix+2,ix+1);}}
         else{const um=(u0+u1)/2;roofQuad(P2(u0-oh,v0-oh,top),P2(u0-oh,v1+oh,top),P2(um,v1+oh,top+rise),P2(um,v0-oh,top+rise));roofQuad(P2(u1+oh,v1+oh,top),P2(u1+oh,v0-oh,top),P2(um,v0-oh,top+rise),P2(um,v1+oh,top+rise));
           for(const [v,sg] of [[v0,-1],[v1,1]]){const a=P2(u0,v,top),c=P2(u1,v,top),m=P2(um,v,top+rise);const ix=gMet.p.length/3;const nx=-uz*sg,nz=ux*sg;gMet.v(a[0],a[1],a[2],nx,0,nz,wc,0,0);gMet.v(c[0],c[1],c[2],nx,0,nz,wc,(u1-u0)/3,0);gMet.v(m[0],m[1],m[2],nx,0,nz,wc,(u1-u0)/6,rise/4.2);gMet.i.push(ix,ix+1,ix+2,ix,ix+2,ix+1);}}}
-      else flatRoof(pts,top,cw,gRoof,UV,white);}
+      else flatRoof(pts,top,cw,gRoof,rc);}
     else{/* 透天厝、公寓：女兒牆、每層陽台、朝路的一樓鐵捲門、頂樓加蓋、水塔 */
       const par=lv>=2?0.9:0.5;
       for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);if(L<0.05)continue;let nx=dz/L,nz=-dx/L;if(!cw){nx=-nx;nz=-nz;}
         const mx=(a.x+c.x)/2,mz=(a.z+c.z)/2;const rc0=roadClear(mx+nx*0.3,mz+nz*0.3,'all');const front=L>=2.4&&rc0<14&&roadClear(mx+nx*4,mz+nz*4,'all')<rc0-2.5;const bays=Math.max(1,Math.round(L/3.6));
-        const ph=PH&&PH[i];if(ph){photoWall(gPh,ph,a,c,ymin,top+par,nx,nz);gF.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,ymin,c.z],[a.x,ymin,a.z],nx,0,nz,col('#9a968c'));}
-        else if(front){const g1=ymax+3.5;
+        if(front){const g1=ymax+3.5;
           if(shopy){gSh.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,g1,c.z],[a.x,g1,a.z],nx,0,nz,col('#f2efe8'),[0,(y0-g1)/3.5+1,bays,(y0-g1)/3.5+1,bays,1,0,1]);}
           else wallQ(gTf,a,c,y0,g1,nx,nz,wc,bays,(g1-y0)/3.15);
           if(top>g1+0.1)wallQ(gTf,a,c,g1,top+par,nx,nz,wc,bays,(top+par-g1)/3.15);
@@ -761,24 +757,18 @@ function realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF,gPh){const list=TILE
             for(const P of [[a,Ao],[c,Co]])gF.quad([P[0].x,y+0.15,P[0].z],[P[1][0],y+0.15,P[1][2]],[P[1][0],y+1.0,P[1][2]],[P[0].x,y+1.0,P[0].z],dz/L,0,-dx/L,wc);}}
         else wallQ(gPl,a,c,y0,top+par,nx,nz,wc,L/4,(top+par-y0)/4);
         /* 女兒牆內側 */gF.quad([c.x,top,c.z],[a.x,top,a.z],[a.x,top+par,a.z],[c.x,top+par,c.z],-nx,0,-nz,col('#bdb8ae'));}
-      flatRoof(pts,top,cw,gRoof,UV,white);
+      flatRoof(pts,top,cw,gRoof,ROOFC[Math.floor(hs2*ROOFC.length)]);
       /* 頂樓：鐵皮加蓋、水塔 */
-      if(!PH&&lv>=2&&(u1-u0)>3&&(v1-v0)>3){const um=(u0+u1)/2,vm=(v0+v1)/2;
+      if(lv>=2&&(u1-u0)>3&&(v1-v0)>3){const um=(u0+u1)/2,vm=(v0+v1)/2;
         if(hs2<0.42){const hu=(u1-u0)*0.36,hv=(v1-v0)*0.36,hh=2.5;const mc=METC[Math.floor(hs2*97)%METC.length];const q=[P2(um-hu,vm-hv,0),P2(um+hu,vm-hv,0),P2(um+hu,vm+hv,0),P2(um-hu,vm+hv,0)];
           for(let k=0;k<4;k++){const a=q[k],c=q[(k+1)%4];const L=Math.hypot(c[0]-a[0],c[2]-a[2]);let nx=(c[2]-a[2])/L,nz=-(c[0]-a[0])/L;const cx2=(q[0][0]+q[2][0])/2,cz2=(q[0][2]+q[2][2])/2;if((a[0]-cx2)*nx+(a[2]-cz2)*nz<0){nx=-nx;nz=-nz;}gMet.quad([a[0],top,a[2]],[c[0],top,c[2]],[c[0],top+hh,c[2]],[a[0],top+hh,a[2]],nx,0,nz,mc,[0,0,L/3,0,L/3,hh/4.2,0,hh/4.2]);}
           gF.quad([q[0][0],top+hh,q[0][2]],[q[1][0],top+hh,q[1][2]],[q[2][0],top+hh+0.3,q[2][2]],[q[3][0],top+hh+0.3,q[3][2]],0,1,0,[col('#6f8fb0'),col('#9aa4a8'),col('#a86a50'),col('#c8c8c0')][Math.floor(hs2*13)%4]);}
         if(hash(bi,5)<0.6){const p=P2(u0+(u1-u0)*0.22,v0+(v1-v0)*0.25,0);gF.cyl(p[0],top,p[2],0.55,1.3,col(hash(bi,6)<0.5?'#e6e6e2':'#b8bcc0'),8);}}}
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
     coll.push({poly:pts,x:(x0+x1)/2,z:(z0+z1)/2,hw:(x1-x0)/2,hd:(z1-z0)/2,ang:0,bld:true});}}
-function flatRoof(pts,top,cw,gRoof,UV,white){const v2=pts.map(p=>new THREE.Vector2(p.x,p.z));let tri;try{tri=THREE.ShapeUtils.triangulateShape(v2,[]);}catch(_){tri=[];}
-  const c0=gRoof.p.length/3;for(const p of pts){const [u,v]=UV(p.x,p.z);gRoof.v(p.x,top,p.z,0,1,0,white,u,v);}
+function flatRoof(pts,top,cw,gRoof,rc){const v2=pts.map(p=>new THREE.Vector2(p.x,p.z));let tri;try{tri=THREE.ShapeUtils.triangulateShape(v2,[]);}catch(_){tri=[];}
+  const c0=gRoof.p.length/3;for(const p of pts)gRoof.v(p.x,top,p.z,0,1,0,rc);
   for(const t of tri){const A=pts[t[0]],B=pts[t[1]],C2=pts[t[2]];const up=(B.x-A.x)*(C2.z-A.z)-(B.z-A.z)*(C2.x-A.x);if(up<0)gRoof.i.push(c0+t[0],c0+t[1],c0+t[2]);else gRoof.i.push(c0+t[0],c0+t[2],c0+t[1]);}}
-/* 照片牆的貼圖：一頁一張，有格子用到才載入，都沒用了就丟掉 */
-const FACP=new Map();
-function facMat(pg){let P=FACP.get(pg);if(!P){const t=new THREE.TextureLoader().load(`facade/f${String(pg).padStart(2,'0')}.jpg`);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const m=new THREE.MeshLambertMaterial({map:t});m.userData.fac=true;P={mat:m,ref:0};FACP.set(pg,P);}P.ref++;return P.mat;}
-function facRelease(pg){const P=FACP.get(pg);if(!P)return;if(--P.ref<=0){P.mat.map.dispose();P.mat.dispose();FACP.delete(pg);}}
-function photoWall(gPh,ph,a,c,yb,yt,nx,nz){const [pg,x,y,w,h]=ph;const [PW,PH]=FAC.pages[pg];let g=gPh.get(pg);if(!g)gPh.set(pg,g=new GB(true));
-  const u0=(x+0.5)/PW,u1=(x+w-0.5)/PW,vt=1-(y+0.5)/PH,vb=1-(y+h-0.5)/PH;g.quad([a.x,yb,a.z],[c.x,yb,c.z],[c.x,yt,c.z],[a.x,yt,a.z],nx,0,nz,col('#ffffff'),[u0,vb,u1,vb,u1,vt,u0,vt]);}
 /* 多邊形碰撞：在裡面或離邊不到 r → 推出去 */
 function pushPoly(x,z,r,P){let best=1e9,bx=0,bz=0;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i];const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1e-9;const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1);const cx=a.x+dx*t,cz=a.z+dz*t;const d=Math.hypot(x-cx,z-cz);if(d<best){best=d;bx=cx;bz=cz;}}
   const ins=inPoly(P,x,z);if(!ins&&best>=r)return null;const dx=x-bx,dz=z-bz,d=Math.max(best,1e-5);
@@ -788,10 +778,10 @@ function tilesUpdate(px,pz,force){const R=VIEW_R+TILE*0.5;const i0=Math.floor((p
   for(const [K,T] of TILES)if(!want.has(K)&&Math.hypot((T.i+0.5)*TILE-px,(T.j+0.5)*TILE-pz)>R+TILE*0.6)tileFree(K);
   _tq=[...want].filter(([K])=>!TILES.has(K)).map(([K,q])=>({K,...q})).sort((a,b)=>a.d-b.d);
   let n=force?99:1;while(n-->0&&_tq.length){const q=_tq.shift();const T=buildTile(q.i,q.j);T.i=q.i;T.j=q.j;TILES.set(q.K,T);}}
-function tileFree(K){const T=TILES.get(K);if(!T)return;scene.remove(T.grp);if(T.facPages)for(const pg of T.facPages)facRelease(pg);T.grp.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isMesh&&o.material&&o.material!==PROTO.armMat&&o.material!==PROTO.sigHeadMat&&!o.material.userData.fac&&!Object.values(MAT).includes(o.material))o.material.dispose();});TILES.delete(K);}
+function tileFree(K){const T=TILES.get(K);if(!T)return;scene.remove(T.grp);T.grp.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isMesh&&o.material&&o.material!==PROTO.armMat&&o.material!==PROTO.sigHeadMat&&!o.material.userData.keep&&!Object.values(MAT).includes(o.material))o.material.dispose();});TILES.delete(K);}
 /* 碰撞：附近格子裡的東西＋全區的大東西 */
 function collNear(x,z,r){const out=[];for(const T of TILES.values())for(const c of T.coll)if(Math.abs(c.x-x)<r+Math.max(c.hw,c.hd)+0.5&&Math.abs(c.z-z)<r+Math.max(c.hw,c.hd)+0.5)out.push(c);
-  for(const P of ORTHO.patches.values())if(P.coll)for(const c of P.coll)if(Math.abs(c.x-x)<r+0.8&&Math.abs(c.z-z)<r+0.8)out.push(c);
+  for(const P of LU.patches.values())if(P.coll)for(const c of P.coll)if(Math.abs(c.x-x)<r+0.8&&Math.abs(c.z-z)<r+0.8)out.push(c);
   for(const c of GLOBAL_COLL)if(Math.abs(c.x-x)<r+Math.max(c.hw,c.hd)+0.5&&Math.abs(c.z-z)<r+Math.max(c.hw,c.hd)+0.5)out.push(c);return out;}
 /* 圓 vs 轉了角度的長方形：推出去 */
 function pushOut(x,z,r,c){if(c.poly)return pushPoly(x,z,r,c.poly);const s=Math.sin(c.ang),co=Math.cos(c.ang);const dx=x-c.x,dz=z-c.z;const lr=dx*(-co)+dz*s,lf=dx*s+dz*co;   /* 右、前 */
@@ -803,89 +793,221 @@ function liveUpdate(t,dt){for(const T of TILES.values())for(const L of T.live){
   if(L.type==='sig'){const st=sigState(L.S,L.g,t);for(const k of ['r','y','g']){const on=st.c===k;L.lamps[k].m.color.copy(on?L.lamps[k].on:L.lamps[k].off);}}
   else if(L.type==='lx'){const X=L.L;for(const a of L.arms){a.arm.rotation.z=X.arm*Math.PI/2*0.98;const blink=X.bell&&Math.floor(t*2.4)%2;a.lights[0].color.set(X.bell&&blink?'#ff2a1a':'#331010');a.lights[1].color.set(X.bell&&!blink?'#ff2a1a':'#331010');}}}}
 
-/* ======== ortho.js ======== */
-/* ======== ortho.js：真實空照地面（內政部國土測繪中心 正射影像 WMTS，政府開放資料，要標示出處） ========
-   近的地方：每 128 m 一塊，用 z19（約 0.27 m 一點）貼在地形上；遠的地方：整區 z15 畫進 GROUND。
-   沒網路、圖抓不到：維持原本畫的地面。 */
-const ORTHO={on:true,patches:new Map(),q:[],busy:0,ok:0,fail:0,t:0,
-  url:(z,x,y)=>`https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/${z}/${y}/${x}`};
-try{if(localStorage.getItem('home-bike-ortho')==='0')ORTHO.on=false;}catch(_){}
-const O_LAT0=M.origin[0],O_LON0=M.origin[1],O_KX=111320*Math.cos(O_LAT0*Math.PI/180),O_KZ=110574;
-const oLL=(x,z)=>({lon:O_LON0+x/O_KX,lat:O_LAT0-z/O_KZ});
-const oMX=(lon,zm)=>(lon+180)/360*256*2**zm;
-const oMY=(lat,zm)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**zm;};
-function oImg(u){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>{ORTHO.ok++;res(im);};im.onerror=()=>{ORTHO.fail++;res(null);};im.src=u;});}
-/* 把 (x0,z0)～(x1,z1) 這塊地的空照畫進 g（W×H） */
-async function oCompose(g,W,H,x0,z0,x1,z1,zm){const a=oLL(x0,z0),b=oLL(x1,z1);const px0=oMX(a.lon,zm),py0=oMY(a.lat,zm),px1=oMX(b.lon,zm),py1=oMY(b.lat,zm);const sx=W/(px1-px0),sy=H/(py1-py0);
-  const jobs=[];let got=0;for(let tx=Math.floor(px0/256);tx<=Math.floor((px1-1e-6)/256);tx++)for(let ty=Math.floor(py0/256);ty<=Math.floor((py1-1e-6)/256);ty++)
-    jobs.push(oImg(ORTHO.url(zm,tx,ty)).then(im=>{if(!im)return;got++;const dx=(tx*256-px0)*sx,dy=(ty*256-py0)*sy;g.drawImage(im,Math.floor(dx),Math.floor(dy),Math.ceil(256*sx+dx-Math.floor(dx))+1,Math.ceil(256*sy+dy-Math.floor(dy))+1);}));
+/* ======== landuse.js ======== */
+/* ======== landuse.js：地面照「國土利用現況調查」（內政部國土測繪中心，2023 年 10 月調查，政府資料開放授權）自己畫
+   不用照片。每一塊地是水田、旱田、果園、樹林、竹林、草地、溝渠、房子…照調查圖的位置；
+   田：一長條一長條、跟農路垂直，田埂分開；12 月的田大多翻過土、稻草茬，有些種菜（一排一排）、綠肥、油菜花、放水。
+   樹只長在樹林、竹林、果園、公園，和房子旁邊少少的；田中間不會有樹。
+   近的地方每 128 m 一塊（0.25 m 一點），遠的地方畫進 GROUND（全圖也用這張）。
+   調查圖抓不到（沒網路）：改用開放街圖的土地使用。顏色對照表是用調查的「指定坐標查屬性」API 對出來的（_tools/bike/data/lu_colors.json）。 */
+EDGES.forEach((e,i)=>{e.id=i;});
+const LU={on:true,patches:new Map(),busy:0,ok:0,fail:0,t:0,tiles:new Map(),global:false,
+  url:(z,x,y)=>`https://wmts.nlsc.gov.tw/wmts/LUIMAP/default/GoogleMapsCompatible/${z}/${y}/${x}`};
+/* 種類 */
+const K_NONE=0,K_PADDY=1,K_DRY=2,K_ORCH=3,K_FOREST=4,K_BAMBOO=5,K_GRASS=6,K_WEED=7,K_DIRT=8,K_WATER=9,K_BUILT=10,K_ROAD=11,K_LEVEE=12,K_GRAVE=13,K_RAIL=14,K_SAND=15;
+const LU_PAL=[[171,220,97,K_PADDY],[198,230,150,K_DRY],[99,192,59,K_ORCH],[138,255,218,K_WATER],[112,134,79,K_BUILT],[147,203,62,K_GRASS],[107,144,75,K_BUILT],[77,101,57,K_BUILT],
+  [56,168,0,K_FOREST],[79,190,15,K_BAMBOO],[74,162,37,K_BAMBOO],[233,119,210,K_RAIL],[176,87,158,K_RAIL],[230,0,0,K_ROAD],[255,120,120,K_ROAD],[231,148,163,K_ROAD],[95,76,119,K_ROAD],
+  [164,215,245,K_WATER],[166,205,213,K_WATER],[122,216,250,K_WATER],[214,136,0,K_SAND],[156,156,156,K_LEVEE],
+  [216,5,61,K_BUILT],[228,62,106,K_BUILT],[255,244,41,K_BUILT],[202,178,26,K_BUILT],[228,180,25,K_BUILT],[236,193,83,K_BUILT],[255,194,61,K_BUILT],[165,129,68,K_BUILT],[197,0,255,K_BUILT],[130,130,130,K_GRAVE],
+  [209,136,9,K_DIRT],[186,104,73,K_BUILT],[255,159,41,K_BUILT],[235,186,255,K_BUILT],[227,158,255,K_BUILT],[218,129,255,K_BUILT],[209,101,235,K_BUILT],[161,139,246,K_BUILT],[249,224,165,K_BUILT],
+  [148,172,176,K_BUILT],[147,161,232,K_BUILT],[239,114,135,K_BUILT],[164,175,232,K_BUILT],[123,153,148,K_BUILT],[216,141,103,K_BUILT],[233,233,132,K_BUILT],[147,255,47,K_GRASS],[246,171,171,K_GRASS],[172,172,247,K_GRASS],
+  [149,111,35,K_DIRT],[0,168,132,K_WATER],[176,211,38,K_WEED],[192,174,84,K_WEED],[188,146,62,K_DIRT]];
+const LU_CMAP=new Map();for(const [r,g,b,k] of LU_PAL)LU_CMAP.set((r<<16)|(g<<8)|b,k);
+function luClassOf(r,g,b,a){if(a<128)return K_NONE;const key=(r<<16)|(g<<8)|b;let k=LU_CMAP.get(key);if(k!==undefined)return k;
+  let best=K_NONE,bd=1e9;for(const p of LU_PAL){const d=(p[0]-r)**2+(p[1]-g)**2+(p[2]-b)**2;if(d<bd){bd=d;best=p[3];}}k=bd<900?best:K_NONE;LU_CMAP.set(key,k);return k;}
+/* 開放街圖的土地使用 → 種類（沒網路時用） */
+function luFromOSM(x,z,h){const lt=landAt(x,z);return lt===1?(h<0.6?K_PADDY:K_DRY):lt===2?K_GRASS:lt===3||lt===4||lt===9?K_BUILT:lt===5?K_FOREST:lt===6?K_GRAVE:lt===7?K_WATER:lt===8?K_SAND:(townAt(x,z)>=7?K_BUILT:K_PADDY);}
+
+const L_LAT0=M.origin[0],L_LON0=M.origin[1],L_KX=111320*Math.cos(L_LAT0*Math.PI/180),L_KZ=110574;
+const lLL=(x,z)=>({lon:L_LON0+x/L_KX,lat:L_LAT0-z/L_KZ});
+const lMX=(lon,zm)=>(lon+180)/360*256*2**zm;
+const lMY=(lat,zm)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**zm;};
+/* 圖磚：同一張只抓一次（最多留 90 張） */
+function luTile(zm,tx,ty){const K=zm+'/'+tx+'/'+ty;let P=LU.tiles.get(K);if(P){LU.tiles.delete(K);LU.tiles.set(K,P);return P;}
+  P=new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>{LU.ok++;res(im);};im.onerror=()=>{LU.fail++;LU.tiles.delete(K);res(null);};im.src=LU.url(zm,tx,ty);});
+  LU.tiles.set(K,P);while(LU.tiles.size>90)LU.tiles.delete(LU.tiles.keys().next().value);return P;}
+/* (x0,z0)～(x1,z1) 的調查圖畫進 g（W×H，不要平滑：顏色才對得到） */
+async function luCompose(g,W,H,x0,z0,x1,z1,zm){const a=lLL(x0,z0),b=lLL(x1,z1);const px0=lMX(a.lon,zm),py0=lMY(a.lat,zm),px1=lMX(b.lon,zm),py1=lMY(b.lat,zm);const sx=W/(px1-px0),sy=H/(py1-py0);
+  g.imageSmoothingEnabled=false;const jobs=[];let got=0;
+  for(let tx=Math.floor(px0/256);tx<=Math.floor((px1-1e-6)/256);tx++)for(let ty=Math.floor(py0/256);ty<=Math.floor((py1-1e-6)/256);ty++)
+    jobs.push(luTile(zm,tx,ty).then(im=>{if(!im)return;got++;const dx=(tx*256-px0)*sx,dy=(ty*256-py0)*sy;g.drawImage(im,Math.floor(dx),Math.floor(dy),Math.ceil(256*sx+dx-Math.floor(dx))+1,Math.ceil(256*sy+dy-Math.floor(dy))+1);}));
   await Promise.all(jobs);return got;}
-/* 近看的細節：R＝土塊、G＝葉子、B＝大片深淺（照世界座標鋪，跟空照相乘，離遠就淡掉） */
-const O_DETAIL=(()=>{const S=256;const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const im=g.createImageData(S,S);const r=rng(11);
+
+/* ---- 田的樣子 ---- */
+/* 12 月大肚的田（看 Google 衛星圖＋街景照片整理）：翻過土的咖啡色最多、稻草茬、一排排的菜（綠、紅紫）、綠肥、油菜花、放水 */
+const CROP={TILL:0,STUB:1,VEG:2,VEGR:3,GREEN:4,RAPE:5,FLOOD:6,LEAFY:7,FALLOW:8};
+function cropOf(k,h){if(k===K_PADDY)return h<0.40?CROP.TILL:h<0.70?CROP.STUB:h<0.80?CROP.GREEN:h<0.82?CROP.FLOOD:h<0.92?CROP.VEG:h<0.95?CROP.RAPE:CROP.FALLOW;
+  return h<0.30?CROP.TILL:h<0.60?CROP.VEG:h<0.66?CROP.VEGR:h<0.80?CROP.LEAFY:h<0.90?CROP.STUB:h<0.93?CROP.RAPE:CROP.FALLOW;}
+/* 每種田：[土的顏色, 作物顏色, 一排的寬(m), 作物佔一排多少] */
+const CROP_LOOK=[[[128,104,82],[112,90,70],0.55,0.45],[[150,128,92],[176,150,100],0.3,0.5],[[120,98,78],[92,132,70],0.8,0.55],[[120,98,78],[120,88,98],0.8,0.55],
+  [[104,138,72],[118,156,80],0.25,0.5],[[110,136,70],[190,180,84],0.3,0.6],[[92,110,112],[110,150,96],0.3,0.18],[[96,128,66],[84,132,62],0.6,0.85],[[140,132,90],[128,140,84],0.4,0.4]];
+/* 其他種類的地面顏色 */
+const LU_COL={[K_NONE]:[150,146,132],[K_FOREST]:[78,92,56],[K_BAMBOO]:[96,104,62],[K_ORCH]:[104,116,72],[K_GRASS]:[112,150,78],[K_WEED]:[132,142,82],[K_DIRT]:[150,124,96],[K_WATER]:[70,98,100],
+  [K_BUILT]:[164,160,150],[K_ROAD]:[128,126,122],[K_LEVEE]:[150,150,146],[K_GRAVE]:[128,140,96],[K_RAIL]:[120,112,104],[K_SAND]:[170,156,128]};
+
+/* 附近的路（農路、巷子、大路）：田照最近那條路的方向排 */
+function luSegs(x0,z0,x1,z1,pad){const out=[];for(const e of EDGES){if(e.elev||e.c<3||e.c>12)continue;const b=e.bb||(e.bb=(()=>{let a=1e9,b2=-1e9,c=1e9,d=-1e9;for(const p of e.pts){a=Math.min(a,p.x);b2=Math.max(b2,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z);}return [a,b2,c,d];})());
+    if(b[1]<x0-pad||b[0]>x1+pad||b[3]<z0-pad||b[2]>z1+pad)continue;const ei=e.id;
+    for(let k=0;k<e.pts.length-1;k++){const p=e.pts[k],q=e.pts[k+1];if(Math.max(p.x,q.x)<x0-pad||Math.min(p.x,q.x)>x1+pad||Math.max(p.z,q.z)<z0-pad||Math.min(p.z,q.z)>z1+pad)continue;
+      const dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz);if(L<0.05)continue;out.push({ax:p.x,az:p.z,tx:dx/L,tz:dz/L,L,s0:e.cum[k],ei,half:e.w/2});}}return out;}
+/* 粗格子（2 m）：每格最近的路段（編號）；每一點再從附近 4 格的候選裡挑真的最近那段 → 田的交界是直的 */
+function luNear(x0,z0,N,st,segs){const out=new Int32Array(N*N).fill(-1);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=x0+(i+0.5)*st,z=z0+(j+0.5)*st;let bd=1e9,b=-1;
+    for(let q=0;q<segs.length;q++){const g=segs[q];let t=(x-g.ax)*g.tx+(z-g.az)*g.tz;t=t<0?0:t>g.L?g.L:t;const cx=g.ax+g.tx*t,cz=g.az+g.tz*t;const d=(x-cx)*(x-cx)+(z-cz)*(z-cz);if(d<bd){bd=d;b=q;}}
+    out[j*N+i]=b;}
+  return out;}
+/* 田的方向格子（每 128 m 一格）：附近 ±3 格（約 400 m）的農路、巷子，長度最多的方向 */
+const LANG=(()=>{const G=new Map();for(const e of EDGES){if(e.elev||e.c<6||e.c>12)continue;for(let k=0;k<e.pts.length-1;k++){const p=e.pts[k],q=e.pts[k+1];const dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz);if(L<0.5)continue;const a=Math.atan2(dz,dx)*2;
+    const K=tkey(Math.floor((p.x+q.x)/2/TILE),Math.floor((p.z+q.z)/2/TILE));let v=G.get(K);if(!v)G.set(K,v=[0,0]);v[0]+=Math.cos(a)*L;v[1]+=Math.sin(a)*L;}}
+  const C=new Map();return (i,j)=>{const K=tkey(i,j);let r=C.get(K);if(r!==undefined)return r;let A=0,Bv=0;for(let di=-3;di<=3;di++)for(let dj=-3;dj<=3;dj++){const v=G.get(tkey(i+di,j+dj));if(v){const w=1/(1+Math.abs(di)+Math.abs(dj));A+=v[0]*w;Bv+=v[1]*w;}}r=Math.atan2(Bv,A)/2;C.set(K,r);return r;};})();
+/* 這一塊的田跟哪個方向的農路排：附近 350 m 的路，長度最多的那個方向（一整片田都朝同一邊，不會斜斜的三角形） */
+function luPrep(P){if(P.near)return;const x0=P.i*TILE,z0=P.j*TILE;P.NN=64;const all=luSegs(x0,z0,x0+TILE,z0+TILE,160);
+  const ang=LANG(P.i,P.j),fx=Math.cos(ang),fz=Math.sin(ang);const fam=all.filter(g=>Math.abs(g.tx*fx+g.tz*fz)>0.85);
+  P.segs=fam.length?fam:all;P.near=luNear(x0,z0,P.NN,TILE/P.NN,P.segs);P.segs2=all;P.near2=fam.length?luNear(x0,z0,P.NN,TILE/P.NN,all):P.near;}
+/* (x,z) 最近的路：o.ei 路、o.s 沿路距離、o.d 離路中心（右邊正）、o.tx/tz 方向、o.half 半寬；沒有路回 false */
+function luSegAt(P,x,z,o,any){const N=P.NN,st=TILE/N,x0=P.i*TILE,z0=P.j*TILE;const NE=any?P.near2:P.near,SG=any?P.segs2:P.segs;const fx=(x-x0)/st-0.5,fz=(z-z0)/st-0.5;const i0=Math.floor(fx),j0=Math.floor(fz);let bd=1e9,b=null,bt=0,last=-2;
+  for(let dj=0;dj<2;dj++)for(let di=0;di<2;di++){const i=Math.min(N-1,Math.max(0,i0+di)),j=Math.min(N-1,Math.max(0,j0+dj));const q=NE[j*N+i];if(q<0||q===last)continue;last=q;const g=SG[q];
+    let t=(x-g.ax)*g.tx+(z-g.az)*g.tz;t=t<0?0:t>g.L?g.L:t;const cx=g.ax+g.tx*t,cz=g.az+g.tz*t;const d=(x-cx)*(x-cx)+(z-cz)*(z-cz);if(d<bd){bd=d;b=g;bt=t;}}
+  if(!b)return false;o.ei=b.ei;o.s=b.s0+bt;o.d=(x-b.ax)*(-b.tz)+(z-b.az)*b.tx;o.tx=b.tx;o.tz=b.tz;o.half=b.half;return true;}
+const LSO={ei:0,s:0,d:0,tx:0,tz:0,half:0},LSO2={ei:0,s:0,d:0,tx:0,tz:0,half:0};
+/* 一點屬於哪塊田：沿路方向一條一條（寬 14～26 m），往裡面每 60～120 m 再切 */
+const FS={id:0,u:0,v:0,crop:0,edge:9};
+function fieldAt(ei,s,d,half,k){const side=d<0?1:0;const ad=Math.abs(d)-half-1.2;const W=20;let c=Math.floor(s/W);const bnd=q=>q*W+(hash(ei*7+side,q)-0.5)*7;
+  if(s<bnd(c))c--;else if(s>=bnd(c+1))c++;const b0=bnd(c),b1=bnd(c+1);const Ld=70+hash(ei*3+side,c)*55;const m=Math.max(0,Math.floor(ad/Ld));
+  FS.u=s-b0;FS.v=ad-m*Ld;FS.edge=Math.min(s-b0,b1-s,ad-m*Ld,(m+1)*Ld-ad);FS.id=(ei*131+c*7+m*3+side)|0;FS.crop=cropOf(k,hash(FS.id,k));return FS;}
+
+/* ---- 近看細節（土塊、葉子），照世界座標鋪，離遠淡掉 ---- */
+const L_DETAIL=(()=>{const S=256;const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const im=g.createImageData(S,S);const r=rng(11);
   const noise=(f,seed)=>{const n=new Float32Array(S*S);const G=Math.max(2,S/f|0);const R2=rng(seed);const pts=[];for(let j=0;j<=G;j++)for(let i=0;i<=G;i++)pts.push(R2());const at=(i,j)=>pts[(j%G)*(G+1)+(i%G)];
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){const fx=x/S*G,fy=y/S*G,i=fx|0,j=fy|0,u=fx-i,v=fy-j;const a=at(i,j),b=at(i+1,j),cc=at(i,j+1),d=at(i+1,j+1);const su=u*u*(3-2*u),sv=v*v*(3-2*v);n[y*S+x]=(a*(1-su)+b*su)*(1-sv)+(cc*(1-su)+d*su)*sv;}return n;};
   const n1=noise(64,3),n2=noise(16,5),n3=noise(4,9);
   for(let k=0;k<S*S;k++){im.data[k*4]=Math.min(255,(n1[k]*0.6+n2[k]*0.4)*255);im.data[k*4+1]=Math.min(255,(n1[k]*0.75+r()*0.25)*255);im.data[k*4+2]=n3[k]*255;im.data[k*4+3]=255;}
   g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;})();
-function oMat(tex){const m=new THREE.MeshLambertMaterial({map:tex});
-  m.onBeforeCompile=sh=>{sh.uniforms.dTex={value:O_DETAIL};
+function luMat(tex){const m=new THREE.MeshLambertMaterial({map:tex});
+  m.onBeforeCompile=sh=>{sh.uniforms.dTex={value:L_DETAIL};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D dTex;').replace('#include <map_fragment>',`#include <map_fragment>
-      {vec3 c=diffuseColor.rgb;c=max(vec3(0.0),(c-vec3(0.035,0.04,0.06))*vec3(1.14,1.12,1.02));float gr=smoothstep(0.005,0.04,c.g-max(c.r,c.b));vec4 d=texture2D(dTex,vW.xz*0.55);vec4 d2=texture2D(dTex,vW.xz*0.045);
-       float k=mix(d.r,d.g,gr);float fade=1.0-smoothstep(18.0,85.0,distance(vW,cameraPosition));diffuseColor.rgb=c*mix(0.92+0.16*d2.b,0.7+0.62*k,fade);}`);};
-  m.customProgramCacheKey=()=>'orthoDetail1';return m;}
-/* 草叢、菜（交叉的兩片，有葉子的透明貼圖）；顏色照空照 */
-const O_TUFT=(()=>{const [c,g]=cvs(64,64);g.clearRect(0,0,64,64);const r=rng(21);for(let k=0;k<26;k++){const x=6+r()*52,h=20+r()*40;g.strokeStyle=`rgb(${200+r()*55|0},${220+r()*35|0},${190+r()*50|0})`;g.lineWidth=2+r()*3;g.beginPath();g.moveTo(x,64);g.quadraticCurveTo(x+(r()-0.5)*14,64-h*0.6,x+(r()-0.5)*20,64-h);g.stroke();}
+      {vec3 c=diffuseColor.rgb;float gr=smoothstep(0.005,0.05,c.g-max(c.r,c.b));vec4 d=texture2D(dTex,vW.xz*0.55);vec4 d2=texture2D(dTex,vW.xz*0.045);
+       float k=mix(d.r,d.g,gr);float fade=1.0-smoothstep(18.0,85.0,distance(vW,cameraPosition));diffuseColor.rgb=c*mix(0.94+0.12*d2.b,0.78+0.44*k,fade);}`);};
+  m.customProgramCacheKey=()=>'luDetail1';return m;}
+/* 草叢、菜：交叉的兩片，透明貼圖 */
+const L_TUFT=(()=>{const [c,g]=cvs(64,64);g.clearRect(0,0,64,64);const r=rng(21);for(let k=0;k<26;k++){const x=6+r()*52,h=20+r()*40;g.strokeStyle=`rgb(${200+r()*55|0},${220+r()*35|0},${190+r()*50|0})`;g.lineWidth=2+r()*3;g.beginPath();g.moveTo(x,64);g.quadraticCurveTo(x+(r()-0.5)*14,64-h*0.6,x+(r()-0.5)*20,64-h);g.stroke();}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
-const O_TUFT_GEO=(()=>{const g=new THREE.BufferGeometry();const P=[],U=[],N=[],I=[];for(const a of [0,Math.PI/2]){const cx=Math.cos(a)*0.45,cz=Math.sin(a)*0.45;const b=P.length/3;P.push(-cx,0,-cz,cx,0,cz,cx,0.6,cz,-cx,0.6,-cz);U.push(0,0,1,0,1,1,0,1);N.push(0,1,0,0,1,0,0,1,0,0,1,0);I.push(b,b+1,b+2,b,b+2,b+3);}
-  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);return g;})();
-const O_TUFT_MAT=new THREE.MeshLambertMaterial({map:O_TUFT,alphaTest:0.45,side:THREE.DoubleSide});
-/* 看空照的顏色：樹（深綠）、菜／草（亮綠），放在真的位置 */
-function oVeg(P,c){const S=c.width,x0=P.i*TILE-ORTHO_M,z0=P.j*TILE-ORTHO_M,US=TILE+2*ORTHO_M;let D;try{D=c.getContext('2d').getImageData(0,0,S,S).data;}catch(_){return;}
-  const px=(x,z,o)=>{const i=Math.min(S-1,Math.max(0,((x-x0)/US*S)|0)),j=Math.min(S-1,Math.max(0,((z-z0)/US*S)|0));const k=(j*S+i)*4;o[0]=D[k];o[1]=D[k+1];o[2]=D[k+2];return o;};
-  const rnd=rng(P.i*7919+P.j*104729+3);const o=[0,0,0];const trees=[],tufts=[];const ok=(x,z,pad)=>roadClear(x,z,'all')>pad&&!osmBldAt(x,z,0.4)&&landAt(x,z)!==7;
-  const isTree=(c)=>{const l=(c[0]+c[1]+c[2])/3;return c[1]>c[0]+5&&c[1]>=c[2]&&l<105;};
-  const isGreen=(c)=>{const l=(c[0]+c[1]+c[2])/3;return c[1]>c[0]+3&&c[1]>c[2]+2&&l>=95&&l<215;};
-  const xa=P.i*TILE,za=P.j*TILE;
-  for(let z=za+1.5;z<za+TILE;z+=3.2)for(let x=xa+1.5;x<xa+TILE;x+=3.2){const jx=x+(rnd()-0.5)*2.4,jz=z+(rnd()-0.5)*2.4;px(jx,jz,o);if(!isTree(o))continue;
-    let n=0;const q=[0,0,0];for(const [dx,dz] of [[-1.5,0],[1.5,0],[0,-1.5],[0,1.5]])if(isTree(px(jx+dx,jz+dz,q)))n++;if(n<2||!ok(jx,jz,1.2))continue;trees.push([jx,jz,0.65+n*0.14+rnd()*0.2,o[0],o[1],o[2]]);if(trees.length>=(IS_TOUCH?160:320))break;}
-  const step=IS_TOUCH?1.9:1.45,cap=IS_TOUCH?1400:2600;
-  for(let z=za+0.7;z<za+TILE&&tufts.length<cap;z+=step)for(let x=xa+0.7;x<xa+TILE;x+=step){const jx=x+(rnd()-0.5)*step*0.9,jz=z+(rnd()-0.5)*step*0.9;px(jx,jz,o);if(!isGreen(o))continue;if(!ok(jx,jz,0.4))continue;tufts.push([jx,jz,0.7+rnd()*0.6,o[0],o[1],o[2]]);if(tufts.length>=cap)break;}
-  const grp=new THREE.Group();const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),Y=new V3(0,1,0),cl=new THREE.Color();const coll=[];
-  if(trees.length){const im=new THREE.InstancedMesh(PROTO.tree,MAT.solid,trees.length);trees.forEach((t,k)=>{q4.setFromAxisAngle(Y,rnd()*TAU);m4.compose(new V3(t[0],hAt(t[0],t[1])-0.1,t[1]),q4,new V3(t[2],t[2]*(0.9+rnd()*0.3),t[2]));im.setMatrixAt(k,m4);cl.setRGB(Math.min(1,t[3]/255*2.2),Math.min(1,t[4]/255*2.0),Math.min(1,t[5]/255*2.2),THREE.SRGBColorSpace);im.setColorAt(k,cl);coll.push({x:t[0],z:t[1],hw:0.3,hd:0.3,ang:0});});im.computeBoundingSphere();grp.add(im);}
-  if(tufts.length){const im=new THREE.InstancedMesh(O_TUFT_GEO,O_TUFT_MAT,tufts.length);tufts.forEach((t,k)=>{q4.setFromAxisAngle(Y,rnd()*TAU);m4.compose(new V3(t[0],hAt(t[0],t[1])-0.02,t[1]),q4,new V3(t[2],t[2]*(0.8+rnd()*0.5),t[2]));im.setMatrixAt(k,m4);cl.setRGB(Math.min(1,t[3]/255*1.05),Math.min(1,t[4]/255*1.1),Math.min(1,t[5]/255*1.0),THREE.SRGBColorSpace);im.setColorAt(k,cl);});im.computeBoundingSphere();grp.add(im);}
-  P.veg=grp;P.coll=coll;scene.add(grp);}
-function oVegFree(P){if(!P.veg)return;scene.remove(P.veg);P.veg.traverse(o=>{if(o.isInstancedMesh)o.dispose();});P.veg=null;P.coll=null;}
-/* 空照偏暗、霧霧的：調亮一點、飽和一點 */
-const O_FILTER='brightness(1.12) contrast(1.08) saturate(1.15)';
-function oPatchGeo(ti,tj){const N=16,st=TILE/N,x0=ti*TILE,z0=tj*TILE;const pos=new Float32Array((N+1)*(N+1)*3),uv=new Float32Array((N+1)*(N+1)*2),idx=[];
-  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const k=j*(N+1)+i,x=x0+i*st,z=z0+j*st;pos[k*3]=x;pos[k*3+1]=hAt(x,z)+0.005;pos[k*3+2]=z;uv[k*2]=(x-(x0-ORTHO_M))/(TILE+2*ORTHO_M);uv[k*2+1]=1-(z-(z0-ORTHO_M))/(TILE+2*ORTHO_M);}
+const L_LEAF=(()=>{const [c,g]=cvs(64,64);g.clearRect(0,0,64,64);const r=rng(23);for(let k=0;k<9;k++){const a=-Math.PI/2+(r()-0.5)*2.2,L=18+r()*16;const x=32+Math.cos(a)*L*0.5,y=60+Math.sin(a)*L*0.5;
+    g.save();g.translate(x,y);g.rotate(a+Math.PI/2);g.fillStyle=`rgb(${215+r()*40|0},${235+r()*20|0},${205+r()*40|0})`;g.beginPath();g.ellipse(0,0,6+r()*4,L*0.55,0,0,TAU);g.fill();g.restore();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const L_X_GEO=(h)=>{const g=new THREE.BufferGeometry();const P=[],U=[],N=[],I=[];for(const a of [0,Math.PI/2]){const cx=Math.cos(a)*0.45,cz=Math.sin(a)*0.45;const b=P.length/3;P.push(-cx,0,-cz,cx,0,cz,cx,h,cz,-cx,h,-cz);U.push(0,0,1,0,1,1,0,1);N.push(0,1,0,0,1,0,0,1,0,0,1,0);I.push(b,b+1,b+2,b,b+2,b+3);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);g.userData.shared=true;return g;};
+const L_TUFT_GEO=L_X_GEO(0.6),L_LEAF_GEO=L_X_GEO(0.45);
+const L_TUFT_MAT=new THREE.MeshLambertMaterial({map:L_TUFT,alphaTest:0.45,side:THREE.DoubleSide}),L_LEAF_MAT=new THREE.MeshLambertMaterial({map:L_LEAF,alphaTest:0.45,side:THREE.DoubleSide});
+L_TUFT_MAT.userData.keep=L_LEAF_MAT.userData.keep=true;
+
+/* ---- 一塊（128 m）：種類圖 → 畫地面 → 放樹、菜、草、墳 ---- */
+const L_CN=256;   /* 種類圖：0.5 m 一點 */
+async function luClasses(P){const c=document.createElement('canvas');c.width=c.height=L_CN;const g=c.getContext('2d');const x0=P.i*TILE,z0=P.j*TILE;
+  const got=LU.on?await luCompose(g,L_CN,L_CN,x0,z0,x0+TILE,z0+TILE,18):0;const cls=new Uint8Array(L_CN*L_CN);let D=null;
+  if(got){try{D=g.getImageData(0,0,L_CN,L_CN).data;}catch(_){D=null;}}
+  const st=TILE/L_CN;
+  for(let j=0;j<L_CN;j++)for(let i=0;i<L_CN;i++){const k=j*L_CN+i;let v=D?luClassOf(D[k*4],D[k*4+1],D[k*4+2],D[k*4+3]):K_NONE;if(v===K_NONE){const x=x0+(i+0.5)*st,z=z0+(j+0.5)*st;v=luFromOSM(x,z,hash(Math.floor(x/60),Math.floor(z/60)));}cls[k]=v;}
+  P.real=!!D;return cls;}
+function luPaint(P,cls,S){const x0=P.i*TILE,z0=P.j*TILE,st=TILE/S;luPrep(P);
+  const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const im=g.createImageData(S,S);const d=im.data;const fid=new Int32Array(S*S);const kk=new Uint8Array(S*S);
+  const rr=rng(P.i*7919+P.j*104729+5);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const x=x0+(i+0.5)*st,z=z0+(j+0.5)*st;const ci=Math.min(L_CN-1,(i*L_CN/S)|0),cj=Math.min(L_CN-1,(j*L_CN/S)|0);const k=cls[cj*L_CN+ci];const o=(j*S+i)*4;kk[j*S+i]=k;
+    let R,G,B;const nz=0.93+rr()*0.14;
+    if(k===K_PADDY||k===K_DRY){
+      if(!luSegAt(P,x,z,LSO)){R=120;G=104;B=84;fid[j*S+i]=-2;}
+      else{const s=LSO.s,dd=LSO.d,half=LSO.half;const vg=luSegAt(P,x,z,LSO2,true)?Math.abs(LSO2.d)-LSO2.half:Math.abs(dd)-half;
+        if(vg<1.2){/* 路邊：水泥溝＋雜草 */const e2=vg;if(e2<0.55){R=150;G=148;B=140;}else if(e2<0.85){R=62;G=70;B=66;}else{R=118;G=138;B=78;}fid[j*S+i]=-3;}
+        else{const F=fieldAt(LSO.ei,s,dd,half,k);fid[j*S+i]=F.id;const L=CROP_LOOK[F.crop];const hv=0.9+hash(F.id,9)*0.2;
+          const row=((F.u/L[2])%1+1)%1;const pl=row<L[3];let a=L[0],b=L[1];
+          if(F.crop===CROP.STUB){/* 稻草茬：一點一點 */const sp=((F.v/0.25)%1)<0.5&&pl;R=sp?b[0]:a[0];G=sp?b[1]:a[1];B=sp?b[2]:a[2];}
+          else if(F.crop===CROP.FLOOD){const sky=0.95+0.1*hash(F.id,4);R=a[0]*sky;G=a[1]*sky;B=a[2]*sky*1.08;if(pl&&((F.v/0.3)%1)<0.4){R=b[0];G=b[1];B=b[2];}}
+          else if(F.crop===CROP.TILL){/* 翻過的土：一條一條、深淺 */const f=0.86+0.22*Math.abs(Math.sin(F.u*Math.PI/L[2]));R=a[0]*f;G=a[1]*f;B=a[2]*f;}
+          else{R=pl?b[0]:a[0];G=pl?b[1]:a[1];B=pl?b[2]:a[2];if(pl){const w=0.85+0.3*hash((F.u*3)|0,(F.v*3)|0);R*=w;G*=w;B*=w;}}
+          R*=hv;G*=hv;B*=hv;
+          if(F.edge<0.35){/* 田埂 */R=128;G=140;B=88;}}}}
+    else{const b=k===K_ROAD&&townAt(x,z)<6?[118,130,84]:(LU_COL[k]||LU_COL[K_NONE]);R=b[0];G=b[1];B=b[2];fid[j*S+i]=-10-k;
+      if(k===K_WATER){const w=0.9+0.1*Math.sin((x+z)*0.6);R*=w;G*=w;B*=w;}
+      else if(k===K_BUILT){const pt=hash(Math.floor(x/7),Math.floor(z/7));const t=pt<0.6?1:pt<0.85?0.95:1.04;R*=t;G*=t;B*=t;}
+      else if(k===K_WEED||k===K_GRASS){const pt=hash(Math.floor(x/3),Math.floor(z/3));if(pt<0.25){R*=1.1;G*=1.02;B*=0.9;}else if(pt>0.85){R*=0.85;G*=0.9;}}
+      else if(k===K_SAND){const w=0.92+0.1*hash(Math.floor(x/2),Math.floor(z/2));R*=w;G*=w;B*=w;}}
+    d[o]=Math.min(255,R*nz);d[o+1]=Math.min(255,G*nz);d[o+2]=Math.min(255,B*nz);d[o+3]=255;}
+  /* 種類交界：水溝邊水泥、田和別的地之間的田埂 */
+  for(let j=1;j<S-1;j++)for(let i=1;i<S-1;i++){const p=j*S+i;const k=kk[p];const kr=kk[p+1],kd=kk[p+S];
+    if(k===K_WATER&&(kr!==K_WATER||kd!==K_WATER||kk[p-1]!==K_WATER||kk[p-S]!==K_WATER)){const o=p*4;d[o]=150;d[o+1]=148;d[o+2]=142;}
+    else if(fid[p]>=0&&((fid[p+1]>=0&&fid[p+1]!==fid[p])||(fid[p+S]>=0&&fid[p+S]!==fid[p])||(fid[p-1]>=0&&fid[p-1]!==fid[p])||(fid[p-S]>=0&&fid[p-S]!==fid[p]))){const o=p*4;d[o]=128;d[o+1]=140;d[o+2]=88;}
+    else if((k===K_PADDY||k===K_DRY)&&fid[p]>=0&&((kr!==k&&kr!==K_PADDY&&kr!==K_DRY)||(kd!==k&&kd!==K_PADDY&&kd!==K_DRY))){const o=p*4;d[o]=122;d[o+1]=136;d[o+2]=84;}}
+  g.putImageData(im,0,0);P.fid=null;return c;}
+/* 地面網格（跟地形一樣高、浮 5 mm） */
+function luPatchGeo(ti,tj){const N=16,st=TILE/N,x0=ti*TILE,z0=tj*TILE;const pos=new Float32Array((N+1)*(N+1)*3),uv=new Float32Array((N+1)*(N+1)*2),idx=[];
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const k=j*(N+1)+i,x=x0+i*st,z=z0+j*st;pos[k*3]=x;pos[k*3+1]=hAt(x,z)+0.005;pos[k*3+2]=z;uv[k*2]=i/N;uv[k*2+1]=1-j/N;}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return geo;}
-async function oBuild(P){const S=P.res;const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.filter=O_FILTER;
-  const x0=P.i*TILE-ORTHO_M,z0=P.j*TILE-ORTHO_M,W=TILE+2*ORTHO_M;const got=await oCompose(g,S,S,x0,z0,x0+W,z0+W,S>=512?19:18);
-  if(P.dead||!got)return;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  if(!P.mesh){P.mesh=new THREE.Mesh(oPatchGeo(P.i,P.j),oMat(tex));P.mesh.name='ortho';P.mesh.receiveShadow=false;scene.add(P.mesh);}
+/* 樹、竹、果樹、灌木、墳、菜、草：照種類圖放 */
+function luVeg(P,cls,full){const x0=P.i*TILE,z0=P.j*TILE;const rnd=rng(P.i*7919+P.j*104729+3);const at=(x,z)=>{const i=Math.min(L_CN-1,Math.max(0,((x-x0)/TILE*L_CN)|0)),j=Math.min(L_CN-1,Math.max(0,((z-z0)/TILE*L_CN)|0));return cls[j*L_CN+i];};
+  const free=(x,z,pad)=>roadClear(x,z,'all')>pad&&!osmBldAt(x,z,0.6)&&!(STORE.box&&inBox(STORE.box,x,z,2));
+  const L={tree:[],fruit:[],shrub:[],bamboo:[],tomb:[],tuft:[],leaf:[]};const capT=IS_TOUCH?140:300;
+  const sp=full?4.2:6.5;
+  for(let z=z0+sp/2;z<z0+TILE;z+=sp)for(let x=x0+sp/2;x<x0+TILE;x+=sp){const jx=x+(rnd()-0.5)*sp*0.8,jz=z+(rnd()-0.5)*sp*0.8;const k=at(jx,jz);const r=rnd();
+    if(k===K_FOREST){if(r<0.85&&free(jx,jz,1.6))L.tree.push([jx,jz,0.75+rnd()*0.5]);else if(r<0.95&&free(jx,jz,1))L.shrub.push([jx,jz,0.8+rnd()*0.6]);}
+    else if(k===K_BAMBOO){if(r<0.7&&free(jx,jz,1.8))L.bamboo.push([jx,jz,0.8+rnd()*0.4]);}
+    else if(k===K_ORCH){if(r<0.9&&free(jx,jz,1.2))L.fruit.push([jx,jz,0.8+rnd()*0.35]);}
+    else if(k===K_GRASS){if(r<0.05&&free(jx,jz,2))L.tree.push([jx,jz,0.7+rnd()*0.5]);}
+    else if(k===K_WEED){if(r<0.05&&free(jx,jz,1.5))L.shrub.push([jx,jz,0.6+rnd()*0.8]);else if(r<0.07&&free(jx,jz,2))L.tree.push([jx,jz,0.6+rnd()*0.4]);}
+    else if(k===K_BUILT){if(r<0.035&&free(jx,jz,2.2))L.tree.push([jx,jz,0.6+rnd()*0.45]);}
+    else if(k===K_GRAVE&&full){for(let q=0;q<4;q++){const tx=jx+(rnd()-0.5)*3,tz=jz+(rnd()-0.5)*3;if(at(tx,tz)===K_GRAVE&&rnd()<0.55&&free(tx,tz,1))L.tomb.push([tx,tz,0.8+rnd()*0.4]);}}
+    if(L.tree.length+L.fruit.length+L.bamboo.length>capT)break;}
+  if(full){/* 菜：靠路 22 m 以內的菜園，一排一排；草：草地、雜草地、田埂邊 */const capC=IS_TOUCH?900:2600,capG=IS_TOUCH?700:1600;
+    for(let z=z0+0.3;z<z0+TILE&&L.leaf.length<capC;z+=0.75)for(let x=x0+0.3;x<x0+TILE;x+=0.75){const k=at(x,z);if(k!==K_PADDY&&k!==K_DRY)continue;if(!luSegAt(P,x,z,LSO))continue;const tx=LSO.tx,tz=LSO.tz,s=LSO.s,dd=LSO.d,half=LSO.half;if(Math.abs(dd)<half+2||Math.abs(dd)>half+24)continue;if(luSegAt(P,x,z,LSO2,true)&&Math.abs(LSO2.d)-LSO2.half<2)continue;
+      const F=fieldAt(LSO.ei,s,dd,half,k);if(F.edge<0.6)continue;const cr=F.crop;if(cr!==CROP.VEG&&cr!==CROP.VEGR&&cr!==CROP.LEAFY&&cr!==CROP.RAPE)continue;const LK=CROP_LOOK[cr];
+      /* 對齊到排的中間 */const ru=Math.floor(F.u/LK[2])*LK[2]+LK[2]*LK[3]/2-F.u;const px=x+tx*ru,pz=z+tz*ru;if(rnd()<0.25)continue;const cc=LK[1];
+      L.leaf.push([px,pz,cr===CROP.LEAFY?0.9+rnd()*0.4:cr===CROP.RAPE?1.3+rnd()*0.5:0.7+rnd()*0.35,cc[0]/205,cc[1]/205,cc[2]/205]);if(L.leaf.length>=capC)break;}
+    for(let z=z0+0.6;z<z0+TILE&&L.tuft.length<capG;z+=1.7)for(let x=x0+0.6;x<x0+TILE;x+=1.7){const jx=x+(rnd()-0.5)*1.5,jz=z+(rnd()-0.5)*1.5;const k=at(jx,jz);
+      if(!(k===K_WEED||k===K_GRASS||k===K_GRAVE||(k===K_FOREST&&rnd()<0.4)))continue;if(!free(jx,jz,0.5))continue;const w=k===K_WEED?[1.05,1.0,0.62]:[0.78,1.0,0.6];L.tuft.push([jx,jz,0.7+rnd()*0.7,w[0]*(0.85+rnd()*0.3),w[1]*(0.85+rnd()*0.3),w[2]]);if(L.tuft.length>=capG)break;}}
+  const grp=new THREE.Group();const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),Y=new V3(0,1,0),cl=new THREE.Color();const coll=[];
+  const inst=(geo,mat,list,colf,yo,sy,cr)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((t,k)=>{q4.setFromAxisAngle(Y,rnd()*TAU);const sc=t[2];m4.compose(new V3(t[0],hAt(t[0],t[1])+yo,t[1]),q4,new V3(sc,sc*(sy?sy():1),sc));im.setMatrixAt(k,m4);colf(t,cl);im.setColorAt(k,cl);if(cr)coll.push({x:t[0],z:t[1],hw:cr*sc,hd:cr*sc,ang:0});});
+    im.computeBoundingSphere();grp.add(im);};
+  const leafC=(a,b,c,v)=>(t,o)=>{const h=hash(t[0]*10|0,t[1]*10|0);o.setRGB(a*(1-v/2+h*v),b*(1-v/2+hash(h*1e4|0,3)*v),c*(1-v/2+h*v),THREE.SRGBColorSpace);};
+  inst(PROTO.tree2,MAT.solid,L.tree,leafC(0.32,0.5,0.22,0.35),-0.1,()=>0.9+rnd()*0.3,0.35);
+  inst(PROTO.fruit,MAT.solid,L.fruit,leafC(0.34,0.52,0.24,0.25),-0.05,null,0.25);
+  inst(PROTO.shrub,MAT.solid,L.shrub,leafC(0.4,0.52,0.24,0.3),-0.05,null,0);
+  inst(PROTO.bamboo,MAT.solid,L.bamboo,leafC(0.52,0.66,0.3,0.25),-0.1,()=>0.85+rnd()*0.3,0.8);
+  inst(PROTO.tomb,MAT.solid,L.tomb,(t,o)=>o.setRGB(1,1,1),-0.05,null,0.7);
+  inst(L_LEAF_GEO,L_LEAF_MAT,L.leaf,(t,o)=>o.setRGB(Math.min(1,t[3]),Math.min(1,t[4]),Math.min(1,t[5]),THREE.SRGBColorSpace),-0.02,()=>0.8+rnd()*0.4);
+  inst(L_TUFT_GEO,L_TUFT_MAT,L.tuft,(t,o)=>o.setRGB(0.55*t[3],0.62*t[4],0.36*t[5],THREE.SRGBColorSpace),-0.02,()=>0.8+rnd()*0.5);
+  P.veg=grp;P.coll=coll;P.vegFull=full;scene.add(grp);}
+function luVegFree(P){if(!P.veg)return;scene.remove(P.veg);P.veg.traverse(o=>{if(o.isInstancedMesh)o.dispose();});P.veg=null;P.coll=null;}
+async function luBuild(P){const S=P.res;if(!P.cls){P.cls=await luClasses(P);if(P.dead)return;}
+  await new Promise(r=>setTimeout(r,0));if(P.dead)return;
+  const t0=performance.now();luPrep(P);const t1=performance.now();const c=luPaint(P,P.cls,S);LU.tPrep=(LU.tPrep||0)+t1-t0;LU.tPaint=(LU.tPaint||0)+performance.now()-t1;LU.nB=(LU.nB||0)+1;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  if(!P.mesh){P.mesh=new THREE.Mesh(luPatchGeo(P.i,P.j),luMat(tex));P.mesh.name='landuse';scene.add(P.mesh);}
   else{const old=P.mesh.material.map;P.mesh.material.map=tex;P.mesh.material.needsUpdate=true;old&&old.dispose();}
-  P.have=S;
-  if(S>=512&&!P.veg)oVeg(P,c);
-  /* 這塊的屋頂也換成空照 */
-  const T=TILES.get(tkey(P.i,P.j));if(T&&T.roofMat){T.roofMat.map=tex;T.roofMat.color.set('#ffffff');T.roofMat.needsUpdate=true;}}
-function orthoTexFor(K){const P=ORTHO.patches.get(K);return P&&P.mesh?P.mesh.material.map:null;}
-function oFree(K){const P=ORTHO.patches.get(K);if(!P)return;P.dead=true;oVegFree(P);if(P.mesh){scene.remove(P.mesh);P.mesh.geometry.dispose();P.mesh.material.map&&P.mesh.material.map.dispose();P.mesh.material.dispose();}ORTHO.patches.delete(K);}
-/* 每 0.4 秒看一次：要哪些塊、哪些要變清楚、哪些丟掉 */
-function orthoUpdate(px,pz,dt,force){if(!ORTHO.on)return;ORTHO.t-=dt;if(ORTHO.t>0&&!force)return;ORTHO.t=0.4;
-  const R=VIEW_R+TILE*0.5,HI=LITE?0:IS_TOUCH?120:170;const i0=Math.floor((px-R)/TILE),i1=Math.floor((px+R)/TILE),j0=Math.floor((pz-R)/TILE),j1=Math.floor((pz+R)/TILE);
-  for(const [K,P] of ORTHO.patches)if(Math.hypot((P.i+0.5)*TILE-px,(P.j+0.5)*TILE-pz)>R+TILE)oFree(K);
-  const need=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const d=Math.hypot((i+0.5)*TILE-px,(j+0.5)*TILE-pz);if(d>R)continue;const want=d<HI?(LITE?256:512):256;const K=tkey(i,j);let P=ORTHO.patches.get(K);
-    if(!P){P={i,j,res:0,have:0,mesh:null,dead:false,run:false};ORTHO.patches.set(K,P);}
+  P.have=S;const full=S>=(LITE?256:512);if(!P.veg||(full&&!P.vegFull)){luVegFree(P);luPrep(P);luVeg(P,P.cls,full);}}
+function luFree(K){const P=LU.patches.get(K);if(!P)return;P.dead=true;luVegFree(P);if(P.mesh){scene.remove(P.mesh);P.mesh.geometry.dispose();P.mesh.material.map&&P.mesh.material.map.dispose();P.mesh.material.dispose();}P.cls=null;P.near=P.near2=null;P.segs=P.segs2=null;LU.patches.delete(K);}
+/* 每 0.4 秒看一次：要哪些塊、哪些要變清楚、哪些丟掉（一次最多做 2 塊） */
+function luUpdate(px,pz,dt,force){LU.t-=dt;if(LU.t>0&&!force)return;LU.t=0.4;
+  const R=VIEW_R+TILE*0.5,HI=LITE?90:IS_TOUCH?110:150;const i0=Math.floor((px-R)/TILE),i1=Math.floor((px+R)/TILE),j0=Math.floor((pz-R)/TILE),j1=Math.floor((pz+R)/TILE);
+  for(const [K,P] of LU.patches)if(Math.hypot((P.i+0.5)*TILE-px,(P.j+0.5)*TILE-pz)>R+TILE)luFree(K);
+  const need=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const d=Math.hypot((i+0.5)*TILE-px,(j+0.5)*TILE-pz);if(d>R)continue;const want=d<HI?(LITE?256:IS_TOUCH?512:512):128;const K=tkey(i,j);let P=LU.patches.get(K);
+    if(!P){P={i,j,res:0,have:0,mesh:null,dead:false,run:false,cls:null};LU.patches.set(K,P);}
     if(!P.run&&P.have<want){P.res=want;need.push({P,d});}}
-  need.sort((a,b)=>a.d-b.d);for(const {P} of need){if(ORTHO.busy>=3)break;ORTHO.busy++;P.run=true;oBuild(P).finally(()=>{ORTHO.busy--;P.run=false;});}}
-/* 遠景＋全圖：整區 z15 畫進 GROUND 的畫布 */
-async function orthoGlobal(){if(!ORTHO.on)return;const c=GROUND.image,S=c.width;const W=(HG.nx-1)*HG.st,Hh=(HG.nz-1)*HG.st;
-  const tmp=document.createElement('canvas');tmp.width=tmp.height=S;const g=tmp.getContext('2d');g.filter=O_FILTER;
-  const got=await oCompose(g,S,S,HG.x0,HG.z0,HG.x0+W,HG.z0+Hh,LITE?14:15);if(!got)return;
-  const cg=c.getContext('2d');cg.drawImage(tmp,0,0);GROUND.needsUpdate=true;ORTHO.global=true;}
+  need.sort((a,b)=>a.d-b.d);for(const {P} of need){if(LU.busy>=2)break;LU.busy++;P.run=true;luBuild(P).catch(e=>console.warn('landuse',e)).finally(()=>{LU.busy--;P.run=false;});}}
+/* 遠景＋全圖：整區 z15 的調查圖 → 照種類上色畫進 GROUND（田畫成一條一條） */
+async function luGlobal(){if(!LU.on)return;const c=GROUND.image,S=c.width;const W=(HG.nx-1)*HG.st,Hh=(HG.nz-1)*HG.st;
+  const tmp=document.createElement('canvas');tmp.width=tmp.height=S;const g=tmp.getContext('2d');
+  const got=await luCompose(g,S,S,HG.x0,HG.z0,HG.x0+W,HG.z0+Hh,LITE?14:15);if(!got)return;let D;try{D=g.getImageData(0,0,S,S).data;}catch(_){return;}
+  const cg=c.getContext('2d');const base=cg.getImageData(0,0,S,S);const o=base.data;const sx=W/S,sz=Hh/S;
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const p=(j*S+i)*4;const k=luClassOf(D[p],D[p+1],D[p+2],D[p+3]);if(k===K_NONE)continue;const x=HG.x0+(i+0.5)*sx,z=HG.z0+(j+0.5)*sz;let R,G,B;
+    if(k===K_PADDY||k===K_DRY){const ti=Math.floor(x/TILE),tj=Math.floor(z/TILE),ang=LANG(ti,tj),ca=Math.cos(ang),sa=Math.sin(ang);const u=x*ca+z*sa,v=-x*sa+z*ca;const id=(Math.floor(u/20)*131+Math.floor(v/95)*17+ti*7+tj*3)|0;const L=CROP_LOOK[cropOf(k,hash(id,k))];const t=L[3]*0.6;R=L[0][0]*(1-t)+L[1][0]*t;G=L[0][1]*(1-t)+L[1][1]*t;B=L[0][2]*(1-t)+L[1][2]*t;const h=0.9+hash(id,9)*0.2;R*=h;G*=h;B*=h;}
+    else{const b=LU_COL[k];R=b[0];G=b[1];B=b[2];}
+    o[p]=Math.min(255,R);o[p+1]=Math.min(255,G);o[p+2]=Math.min(255,B);o[p+3]=255;}
+  cg.putImageData(base,0,0);
+  /* 路、房子再畫回上面 */
+  const X=x=>(x-HG.x0)/sx,Z=z=>(z-HG.z0)/sz;cg.lineCap='round';cg.lineJoin='round';
+  for(const e of EDGES){if(e.c>12)continue;cg.strokeStyle=e.c<=1?'#7a7c80':e.c===11?'#9a8a66':e.c===12?'#b0a890':'#5c5f63';cg.lineWidth=Math.max(1,e.w/sx*(e.c<=1?0.5:1));cg.beginPath();e.pts.forEach((p,k)=>k?cg.lineTo(X(p.x),Z(p.z)):cg.moveTo(X(p.x),Z(p.z)));cg.stroke();}
+  cg.fillStyle='#8c8478';for(const b of OSMB){cg.beginPath();b.pts.forEach((p,k)=>k?cg.lineTo(X(p.x),Z(p.z)):cg.moveTo(X(p.x),Z(p.z)));cg.closePath();cg.fill();}
+  GROUND.needsUpdate=true;LU.global=true;}
 
 /* ======== models.js ======== */
 /* ======== models.js：車子、機車、砂石車、腳踏車＋小孩、行人、狗、火車、號誌燈、樹（都用方塊拼，前方＝+z） ======== */
@@ -937,6 +1059,18 @@ const PROTO=(()=>{const P={};const sh=g=>{g.userData.shared=true;return g;};
   /* 樹、檳榔樹 */
   P.tree=mk(gb=>{gb.cyl(0,0,0,0.18,2.2,C.trunk,5);const g=new THREE.IcosahedronGeometry(1.9,0);g.translate(0,3.4,0);g.scale(1,0.85,1);const ng=g.toNonIndexed();ng.setIndex([...Array(ng.attributes.position.count).keys()]);ng.computeVertexNormals();gb.append(ng,new THREE.Matrix4(),C.green);g.dispose();});
   P.palm=mk(gb=>{gb.cyl(0,0,0,0.12,7.5,col('#8a8070'),5);for(let k=0;k<6;k++){const a=k/6*TAU;gb.box(Math.cos(a)*0.9,7.3,Math.sin(a)*0.9,0.3,1.9,0.06,Math.atan2(Math.cos(a),Math.sin(a)),C.green2);}});
+  /* 真的位置的植物（landuse.js 用）：樹冠用幾顆多面球疊，底下暗一點；顏色再乘每棵的 instanceColor */
+  const blob=(gb,x,y,z,r,sy,c)=>{const g=new THREE.IcosahedronGeometry(r,0);g.scale(1,sy,1);g.translate(x,y,z);const ng=g.toNonIndexed();ng.computeVertexNormals();const pa=ng.attributes.position,na=ng.attributes.normal;const b=gb.p.length/3;
+    for(let k=0;k<pa.count;k++){const py=pa.getY(k),sh2=0.72+0.28*clamp((py-(y-r*sy))/(2*r*sy),0,1);const cc=new THREE.Color(c.r*sh2,c.g*sh2,c.b*sh2);gb.v(pa.getX(k),py,pa.getZ(k),na.getX(k),na.getY(k),na.getZ(k),cc);}for(let k=0;k<pa.count;k++)gb.i.push(b+k);g.dispose();ng.dispose();};
+  const LEAF=col('#ffffff');
+  P.tree2=mk(gb=>{gb.cyl(0,0,0,0.2,2.6,col('#6a5440'),5);blob(gb,0,3.9,0,1.9,0.8,LEAF);blob(gb,1.0,3.3,0.5,1.3,0.75,LEAF);blob(gb,-0.8,3.4,-0.7,1.35,0.75,LEAF);blob(gb,0.2,4.8,-0.2,1.2,0.7,LEAF);});
+  P.fruit=mk(gb=>{gb.cyl(0,0,0,0.12,1.1,col('#6a5440'),5);blob(gb,0,1.9,0,1.3,0.7,LEAF);blob(gb,0.5,1.6,0.3,0.8,0.7,LEAF);});
+  P.shrub=mk(gb=>{blob(gb,0,0.55,0,0.8,0.65,LEAF);blob(gb,0.5,0.4,0.2,0.55,0.7,LEAF);});
+  P.bamboo=mk(gb=>{const r2=rng(5);for(let k=0;k<9;k++){const a=r2()*TAU,d=r2()*0.9,h=7+r2()*4,lx=Math.cos(a)*d,lz=Math.sin(a)*d,tx=Math.cos(a)*(0.8+d),tz=Math.sin(a)*(0.8+d);
+      const st=col('#8a9a50');const n=4;for(let q=0;q<n;q++){const y0=q*h/n,y1=(q+1)*h/n,t0=q/n,t1=(q+1)/n;const x0=lx+(tx-lx)*t0*t0,z0=lz+(tz-lz)*t0*t0,x1=lx+(tx-lx)*t1*t1,z1=lz+(tz-lz)*t1*t1;gb.box((x0+x1)/2,y0,(z0+z1)/2,0.09,0.09,y1-y0,0,st);}
+      blob(gb,tx*1.15,h*0.86,tz*1.15,1.3,1.3,LEAF);}
+    });
+  P.tomb=mk(gb=>{const c=col('#b8b4aa');gb.box(0,0,0,1.6,2.2,0.5,0,c);gb.box(0,0,-0.8,1.4,0.35,1.2,0,col('#d0ccc2'));gb.box(0,0.5,0.3,1.3,1.2,0.12,0,col('#a8a49a'));});
   return P;})();
 
 /* ---- 腳踏車＋小孩（自己、朋友都用這個；會踩、會轉頭、龍頭會轉） ---- */
@@ -1784,7 +1918,7 @@ addEventListener('resize',resize);resize();
 /* 學校、便利商店、自己 */
 for(const k of ['jh','es']){const T=nearNode(POI[k].x,POI[k].z);buildSchool(k,T.x,T.z);}
 buildStore();riderInit();riderPlace(STORE.x+STORE.toRoad.x*0.6,STORE.z+STORE.toRoad.z*0.6,Math.atan2(STORE.road.tx,STORE.road.tz));
-tilesUpdate(ME.x,ME.z,true);orthoUpdate(ME.x,ME.z,0,true);orthoGlobal();
+tilesUpdate(ME.x,ME.z,true);luUpdate(ME.x,ME.z,0,true);luGlobal();
 let last=performance.now(),dingT=0,hornDone=new Set(),titleA=0;
 function frame(){requestAnimationFrame(frame);const t=performance.now();let dt=Math.min(0.05,(t-last)/1000);last=t;if(document.hidden||window.__manual)return;tick(dt,true);}
 function tick(dt,draw){
@@ -1792,7 +1926,7 @@ function tick(dt,draw){
   if(playing){riderInput(dt);riderStep(dt);trafficStep(dt);runStep(dt);}
   else if(RUN.on&&!RUN.paused){riderStep(0);}
   else if(!RUN.on){TR.T+=dt;lxStep(dt);for(const tr of [...TR.trains]){trainStep(tr,dt);if(tr.done)trainFree(tr);}}
-  NET.step(dt);liveUpdate(TR.T,dt);tilesUpdate(ME.x,ME.z,false);orthoUpdate(ME.x,ME.z,dt);
+  NET.step(dt);liveUpdate(TR.T,dt);tilesUpdate(ME.x,ME.z,false);luUpdate(ME.x,ME.z,dt);
   /* 平交道的噹噹聲、火車喇叭 */
   dingT-=dt;if(dingT<=0){dingT=0.62;for(const L of LXS){if(!L.bell)continue;const d=Math.hypot(L.x-ME.x,L.z-ME.z);if(d<160)SND.ding(clamp(1-d/160,0,1));}}
   for(const tr of TR.trains){if(tr.head>-260&&!hornDone.has(tr)){hornDone.add(tr);const d=Math.hypot(tr.L.x-ME.x,tr.L.z-ME.z);if(d<200)SND.train(clamp(1-d/200,0,1));}}
@@ -1802,7 +1936,7 @@ function tick(dt,draw){
 UI.title();$('load').remove();
 /* 從我家漫遊來的：直接到標題 */
 requestAnimationFrame(frame);
-window.__bike={ORTHO,orthoUpdate,routeOptions,REALB,safeSpot,tick,KEY,TOUCH,looked,hAt,roadAt,junctionAt,approachType,sigState,waitBoxFor,crash,hitTest,UI,SND,CARD_HAVE,VIOL,CARDS,SCHOOL,POI,STORE,ME,RUN,TR,NET,TILES,EDGES,NODES,tripStart,tripGo,rewind,renderer,scene,camera,SET,EVT,routeAt,rpos,LXS,SIGS};
+window.__bike={LU,luUpdate,routeOptions,REALB,safeSpot,tick,KEY,TOUCH,looked,hAt,roadAt,junctionAt,approachType,sigState,waitBoxFor,crash,hitTest,UI,SND,CARD_HAVE,VIOL,CARDS,SCHOOL,POI,STORE,ME,RUN,TR,NET,TILES,EDGES,NODES,tripStart,tripGo,rewind,renderer,scene,camera,SET,EVT,routeAt,rpos,LXS,SIGS};
 
 </script>
 </body>
