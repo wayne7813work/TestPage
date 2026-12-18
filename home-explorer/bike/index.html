@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-17.2">
+<meta name="app-version" content="2026-12-18.1">
 <meta name="theme-color" content="#1a3a5a">
 <title>騎腳踏車上學（大肚區）</title>
 <style>
@@ -64,6 +64,8 @@
   .bb:disabled{opacity:.55}
   #tDest,#tMode{display:grid;gap:7px}#tDest{grid-template-columns:repeat(3,1fr)}#tMode{grid-template-columns:1fr 1fr;margin-top:8px}
   #tDest button,#tMode button{border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);border-radius:12px;padding:8px 6px;font-size:15px;font-weight:800;line-height:1.3}
+  #tRouteBox{margin-top:8px}#tRoute{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#tRoute button{border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);border-radius:10px;padding:6px 4px;font-size:14px;font-weight:800;line-height:1.25}#tRoute button.on{border-color:#ffd23a;background:rgba(255,210,58,.18)}#tRoute small{display:block;font-size:11px;font-weight:500;opacity:.85}#tRoute i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+  #tRmap{display:block;width:100%;height:auto;max-height:150px;object-fit:contain;margin-top:6px;border-radius:10px;background:#20301e}
   #tDest small{display:block;font-size:11.5px;font-weight:500;opacity:.8}.best{display:block;font-size:12px;color:#ffd23a;margin-top:2px}
   #tDest button.on,#tMode button.on{border-color:#ffd23a;background:rgba(255,210,58,.18)}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
@@ -83,7 +85,7 @@
   #lobby input{width:100%;font-size:18px;padding:9px;border-radius:10px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.3);color:#fff;font-family:inherit}
   #lbCode{font-size:26px;font-weight:900;color:#ffd23a;text-align:center;margin:6px 0}#lbStat{font-size:14px;opacity:.9;margin:6px 0}#lbPeople{font-size:15px;line-height:1.7}
   .jr{display:flex;gap:8px;align-items:center;margin-top:8px}.jr input{flex:1}.jr .bb{width:auto;margin:0;padding:10px 16px}
-  @media (max-height:430px){.box{padding:10px 14px}.box h1{font-size:20px}#tDest button{padding:6px 4px;font-size:14px}.bb{padding:8px;margin-top:6px}#rsStars{font-size:32px}#rsScore{font-size:22px}
+  @media (max-height:430px){.box{padding:10px 14px}.box h1{font-size:20px}#tDest button{padding:6px 4px;font-size:14px}.bb{padding:8px;margin-top:6px}#rsStars{font-size:32px}#rsScore{font-size:22px}#tRmap{max-height:90px}#tRoute button{padding:4px 3px;font-size:13px}
     #joy{width:116px;height:116px}#joyK{left:33px;top:33px}#bBrake{width:74px;height:74px}#bBell,#bLookL,#bLookR{width:50px;height:50px}#bBoost{width:60px;height:60px}#toasts{top:calc(96px + var(--sat));max-width:min(300px,44vw)}#toasts .t:nth-child(n+3){display:none}#toasts .t{font-size:13px;padding:5px 9px}#hud{max-width:min(300px,44vw)}}
   @media (max-width:520px){#tDest{grid-template-columns:1fr}#toasts{top:calc(160px + var(--sat))}}
 </style>
@@ -100,7 +102,7 @@
 
 <div id="title" class="pan" hidden><div class="box">
   <h1>🚲 騎腳踏車上學</h1><div class="sub">台中市大肚區・從便利商店（文昌路二段）出發，路上會遇到真的會發生的交通狀況。邊騎邊學怎麼保護自己。</div>
-  <div id="tDest"></div><div id="tMode"></div>
+  <div id="tDest"></div><div id="tRouteBox"><div id="tRoute"></div><canvas id="tRmap" width="560" height="220"></canvas></div><div id="tMode"></div>
   <button id="tGo" class="bb go">🚲 出發</button>
   <div class="two"><button id="tNet" class="bb">👥 一起騎（連線）</button><button id="tCards" class="bb">📒 學習卡</button><button id="tSet" class="bb gray">⚙️ 設定、操作</button><button id="tHome" class="bb gray">🏠 回我家漫遊</button></div>
   <div class="note">地圖資料 © OpenStreetMap 貢獻者（ODbL）・空照圖：內政部國土測繪中心 正射影像（通用版，政府資料開放授權）・房子：臺中市政府 建物GIS圖資（114 年，政府資料開放授權）・高度 SRTM。房子的外框、樓層是真的，牆面樣式是電腦配的。交通規則照《道路交通安全規則》。</div>
@@ -258,12 +260,12 @@ const POI={};for(const k in M.poi){const q=M.poi[k];POI[k]={name:q.name,x:q.p[0]
 const ROUTE_MUL={2:2.5,3:1.6,5:1.2,6:1.0,7:1.0,8:1.0,9:1.3,10:1.0,11:1.6,12:3.0};
 function nearNode(x,z){let best=null,bd=1e9;for(const n of NODES){if(!n.e.some(ei=>BIKE_OK(EDGES[ei].c)))continue;const d=Math.hypot(n.x-x,n.z-z);if(d<bd){bd=d;best=n;}}return best;}
 function findRoute(fx,fz,tx,tz){return findRouteN(nearNode(fx,fz),nearNode(tx,tz));}
-function findRouteN(S,T){if(!S||!T)return null;
+function findRouteN(S,T,wf){if(!S||!T)return null;   /* wf(e)：這條路的權重倍數（選路線用） */
   const D=new Float64Array(NODES.length).fill(Infinity),Pv=new Int32Array(NODES.length).fill(-1),Pe=new Int32Array(NODES.length).fill(-1);D[S.i]=0;
   const heap=[[0,S.i]];const push=(c,i)=>{heap.push([c,i]);let k=heap.length-1;while(k){const p=(k-1)>>1;if(heap[p][0]<=heap[k][0])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p;}};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m;}}return top;};
   while(heap.length){const [c,u]=pop();if(u===T.i)break;if(c>D[u])continue;for(const ei of NODES[u].e){const e=EDGES[ei];const mul=ROUTE_MUL[e.c];if(!mul||e.elev)continue;
-    let v;if(e.a===u)v=e.b;else if(!e.ow)v=e.a;else continue;const nc=c+e.len*mul;if(nc<D[v]){D[v]=nc;Pv[v]=u;Pe[v]=ei;push(nc,v);}}}
+    let v;if(e.a===u)v=e.b;else if(!e.ow)v=e.a;else continue;const nc=c+e.len*mul*(wf?wf(e):1);if(nc<D[v]){D[v]=nc;Pv[v]=u;Pe[v]=ei;push(nc,v);}}}
   if(D[T.i]===Infinity)return null;
   const seq=[];let u=T.i;while(u!==S.i){seq.push({e:Pe[u],from:Pv[u],to:u});u=Pv[u];}seq.reverse();
   /* 折線＋每個經過的節點 */
@@ -380,7 +382,26 @@ const SHOP=(()=>{const [c,g]=cvs(128,128);g.fillStyle='#fff';g.fillRect(0,0,128,
 /* 鐵皮牆（直條浪板） */
 const METAL=(()=>{const [c,g]=cvs(64,64);g.fillStyle='#fff';g.fillRect(0,0,64,64);for(let x=0;x<64;x+=8){g.fillStyle='rgba(0,0,0,.13)';g.fillRect(x,0,3,64);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x+4,0,1,64);}
   g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,60,64,4);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;})();
+/* 台灣透天厝牆面：一格＝一個開間（3.6 m 寬、一層 3.15 m）：二丁掛磁磚、鋁窗、鐵窗 */
+const TFAC=(()=>{const [c,g]=cvs(256,256);g.fillStyle='#fff';g.fillRect(0,0,256,256);
+  g.strokeStyle='rgba(0,0,0,.07)';g.lineWidth=1;for(let y=0;y<256;y+=7){g.beginPath();g.moveTo(0,y+.5);g.lineTo(256,y+.5);g.stroke();for(let x=(y/7)%2?0:14;x<256;x+=28){g.beginPath();g.moveTo(x+.5,y);g.lineTo(x+.5,y+7);g.stroke();}}
+  /* 窗：鋁框＋兩片玻璃 */const wx=40,wy=60,ww=176,wh=120;g.fillStyle='#d8dcdc';g.fillRect(wx-6,wy-6,ww+12,wh+12);
+  const gr=g.createLinearGradient(0,wy,0,wy+wh);gr.addColorStop(0,'#9cb6c8');gr.addColorStop(0.55,'#5d7488');gr.addColorStop(1,'#3e5060');g.fillStyle=gr;g.fillRect(wx,wy,ww,wh);
+  g.fillStyle='#c8ccce';g.fillRect(wx+ww/2-3,wy,6,wh);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(wx+8,wy+6,40,wh-12);
+  /* 鐵窗（凸出來的格子） */g.strokeStyle='#e8e8e4';g.lineWidth=4;for(let x=wx-4;x<=wx+ww+4;x+=16){g.beginPath();g.moveTo(x,wy-14);g.lineTo(x,wy+wh+10);g.stroke();}
+  for(const y of [wy-14,wy+wh/2,wy+wh+10]){g.beginPath();g.moveTo(wx-10,y);g.lineTo(wx+ww+10,y);g.stroke();}
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(wx-10,wy+wh+12,ww+20,5);
+  /* 冷氣 */g.fillStyle='#e4e4e0';g.fillRect(wx+ww-30,wy+wh+20,46,30);g.fillStyle='#b0b0ac';for(let k=0;k<5;k++)g.fillRect(wx+ww-26,wy+wh+24+k*5,38,2);
+  g.fillStyle='rgba(60,40,20,.10)';g.fillRect(0,236,256,20);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})();
+/* 側面、後面：水泥牆（有水痕），很少窗 */
+const PLAIN=(()=>{const [c,g]=cvs(128,128);g.fillStyle='#fff';g.fillRect(0,0,128,128);const r=rng(7);
+  for(let k=0;k<26;k++){g.fillStyle=`rgba(70,60,50,${0.03+r()*0.05})`;const x=r()*128;g.fillRect(x,r()*40,2+r()*5,40+r()*90);}
+  g.strokeStyle='rgba(0,0,0,.06)';for(let y=0;y<128;y+=32){g.beginPath();g.moveTo(0,y+.5);g.lineTo(128,y+.5);g.stroke();}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const MAT={
+  tfac:new THREE.MeshLambertMaterial({vertexColors:true,map:TFAC}),
+  plain:new THREE.MeshLambertMaterial({vertexColors:true,map:PLAIN}),
   metal:new THREE.MeshLambertMaterial({vertexColors:true,map:METAL}),
   road:new THREE.MeshLambertMaterial({vertexColors:true}),
   mark:new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
@@ -575,15 +596,15 @@ function buildTile(ti,tj){const K=tkey(ti,tj);const grp=new THREE.Group();const 
         gP.cyl(px,y,pz,0.13,9,col('#9a9a94'),5);gP.box(px,y+8.3,pz,1.6,0.12,0.12,Math.atan2(o.tx,o.tz),col('#5a5a5a'));coll.push({x:px,z:pz,hw:0.2,hd:0.2,ang:0});
         const cur={x:px,y:y+8.4,z:pz,r};if(prev)for(const off of [-0.6,0,0.6])wires.push(prev.x+prev.r.x*off,prev.y,prev.z+prev.r.z*off,cur.x+r.x*off,cur.y,cur.z+r.z*off);prev=cur;}}
       /* 鄉下路邊的樹、檳榔樹 */
-      if(e.c>=6&&e.c<=11){for(let s=s0+rnd()*10;s<s1;s+=9+rnd()*14){edgeAt(e,s,o);const side=rnd()<0.5?-1:1;const r=rightOf(o.tx,o.tz);const px=o.x+r.x*side*(half+2+rnd()*3),pz=o.z+r.z*side*(half+2+rnd()*3);const lt=landAt(px,pz);
+      if(e.c>=6&&e.c<=11&&!ORTHO.on){for(let s=s0+rnd()*10;s<s1;s+=9+rnd()*14){edgeAt(e,s,o);const side=rnd()<0.5?-1:1;const r=rightOf(o.tx,o.tz);const px=o.x+r.x*side*(half+2+rnd()*3),pz=o.z+r.z*side*(half+2+rnd()*3);const lt=landAt(px,pz);
         if(lt===3||lt===4||lt===7||lt===8||(lt===0&&townAt(px,pz)>=7))continue;if(roadClear(px,pz)<1||osmBldAt(px,pz,1))continue;if(placed.some(q=>Math.hypot(q.x-px,q.z-pz)<q.r+2))continue;
         trees.push([px,yOf(px,pz),pz,rnd()<0.3?1:0,0.8+rnd()*0.5]);coll.push({x:px,z:pz,hw:0.3,hd:0.3,ang:0});}}
       /* 路邊停的車（不是紅線、離路口 15 m 以上） */
       if(e.c>=6&&e.c<=8&&!e.ow&&e.w>=6&&!SLOW_LANE(e)){for(let s=Math.max(s0,e.ta+15)+rnd()*8;s<Math.min(s1,e.len-e.tb-15);s+=7+rnd()*16){if(rnd()>0.35)continue;edgeAt(e,s,o);const side=rnd()<0.75?1:-1;const r=rightOf(o.tx,o.tz);
         const off=half-1.05;const px=o.x+r.x*side*off,pz=o.z+r.z*side*off;if(Math.hypot(px-POI.home.x,pz-POI.home.z)<30)continue;if(EV_RESERVE.some(q=>Math.hypot(px-q.x,pz-q.z)<q.r+6))continue;if(osmBldAt(px,pz,1.2))continue;const ang=Math.atan2(o.tx*side,o.tz*side);
         gF.append(PROTO.carP[Math.floor(rnd()*PROTO.carP.length)],new THREE.Matrix4().makeRotationY(ang).setPosition(px,yOf(px,pz)+0.02,pz),null);coll.push({x:px,z:pz,hw:0.9,hd:2.2,ang,car:true});}}}}
-  /* 公園、樹林裡的樹 */
-  {const x0=ti*TILE,z0=tj*TILE;for(let i=0;i<TILE;i+=11)for(let j=0;j<TILE;j+=11){const px=x0+i+rnd()*8,pz=z0+j+rnd()*8;const lt=landAt(px,pz);const p=lt===5?0.7:lt===2?0.18:lt===1?0.012:lt===6?0.1:0;
+  /* 公園、樹林裡的樹（有空照時改照空照放真的樹） */
+  if(!ORTHO.on){const x0=ti*TILE,z0=tj*TILE;for(let i=0;i<TILE;i+=11)for(let j=0;j<TILE;j+=11){const px=x0+i+rnd()*8,pz=z0+j+rnd()*8;const lt=landAt(px,pz);const p=lt===5?0.7:lt===2?0.18:lt===1?0.012:lt===6?0.1:0;
     if(rnd()>p)continue;if(roadClear(px,pz,'all')<1.2||osmBldAt(px,pz,1))continue;trees.push([px,yOf(px,pz),pz,lt===1?1:rnd()<0.15?1:0,0.8+rnd()*0.7]);}}
   /* ---- 路口 ---- */
   for(const ni of TILE_N.get(K)||[]){const n=NODES[ni];const legs=[];for(const ei of n.e){const e=EDGES[ei];if(e.c<=1||e.elev)continue;const d=edgeOutDir(e,ni);const atA=e.a===ni;const s=atA?e.ta:e.len-e.tb;const o=edgeAt(e,s,{});
@@ -649,11 +670,11 @@ function buildTile(ti,tj){const K=tkey(ti,tj);const grp=new THREE.Group();const 
       grp.add(arm);arms.push({arm,lights,tin});}
     live.push({type:'lx',L,arms});}
   /* ---- 真實房子（臺中市建物圖資）：照外框立起來，屋頂貼空照 ---- */
-  const gRoof=new GB(true),gMet=new GB(true);let roofMat=null;
-  if(REALB)realHouses(ti,tj,gW,gSh,gMet,gRoof,coll);
+  const gRoof=new GB(true),gMet=new GB(true),gTf=new GB(true),gPl=new GB(true);let roofMat=null;
+  if(REALB)realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF);
   /* ---- 合成 ---- */
   const add=(gb,mat,ro)=>{if(gb.empty)return;const m=new THREE.Mesh(gb.geo(),mat);if(ro)m.renderOrder=ro;grp.add(m);};
-  add(gMet,MAT.metal);if(!gRoof.empty){roofMat=new THREE.MeshLambertMaterial({color:'#a8a49a'});const tx=orthoTexFor(K);if(tx){roofMat.map=tx;roofMat.color.set('#ffffff');}const m=new THREE.Mesh(gRoof.geo(),roofMat);grp.add(m);}
+  add(gMet,MAT.metal);add(gTf,MAT.tfac);add(gPl,MAT.plain);if(!gRoof.empty){roofMat=new THREE.MeshLambertMaterial({color:'#a8a49a'});const tx=orthoTexFor(K);if(tx){roofMat.map=tx;roofMat.color.set('#ffffff');}const m=new THREE.Mesh(gRoof.geo(),roofMat);grp.add(m);}
   add(gR,MAT.road);add(gM,MAT.mark,1);add(gG,MAT.glyph,2);add(gS,MAT.sign);add(gP,MAT.solid);add(gW,MAT.facade);add(gSh,MAT.shop);add(gF,MAT.solid);
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,MAT.wire));}
   if(trees.length){for(const kind of [0,1]){const L=trees.filter(t=>t[3]===kind);if(!L.length)continue;const im=new THREE.InstancedMesh(kind?PROTO.palm:PROTO.tree,MAT.solid,L.length);const m4=new THREE.Matrix4(),q=new THREE.Quaternion();
@@ -677,34 +698,67 @@ const ROAD_FIX=e=>!e.elev&&e.c>=2&&e.c<=11;
 /* 屋頂貼圖範圍＝空照那塊（含邊 ORTHO_M） */
 const ORTHO_M=24;
 function inBox(B,x,z,pad){const s=Math.sin(B.ang),c=Math.cos(B.ang);const dx=x-B.x,dz=z-B.z;return Math.abs(dx*(-c)+dz*s)<B.hw+pad&&Math.abs(dx*s+dz*c)<B.hd+pad;}
-function realHouses(ti,tj,gW,gSh,gMet,gRoof,coll){const list=TILE_BLD.get(tkey(ti,tj));if(!list)return;
-  const ux0=ti*TILE-ORTHO_M,uz0=tj*TILE-ORTHO_M,US=TILE+2*ORTHO_M;const white=col('#ffffff');
+function realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF){const list=TILE_BLD.get(tkey(ti,tj));if(!list)return;
+  const ux0=ti*TILE-ORTHO_M,uz0=tj*TILE-ORTHO_M,US=TILE+2*ORTHO_M;const white=col('#ffffff');const UV=(x,z)=>[(x-ux0)/US,1-(z-uz0)/US];
+  const roofQuad=(A,Bq,Cq,D)=>{/* 屋頂面（貼空照）：A B C D 一圈，法線朝上那面 */const e1=[Bq[0]-A[0],Bq[1]-A[1],Bq[2]-A[2]],e2=[D[0]-A[0],D[1]-A[1],D[2]-A[2]];let nx=e1[1]*e2[2]-e1[2]*e2[1],ny=e1[2]*e2[0]-e1[0]*e2[2],nz=e1[0]*e2[1]-e1[1]*e2[0];if(ny<0){nx=-nx;ny=-ny;nz=-nz;}const L=Math.hypot(nx,ny,nz)||1;
+    gRoof.quad(A,Bq,Cq,D,nx/L,ny/L,nz/L,white,[...UV(A[0],A[2]),...UV(Bq[0],Bq[2]),...UV(Cq[0],Cq[2]),...UV(D[0],D[2])]);};
+  const wallQ=(gb,a,c,y0,y1,nx,nz,colr,u,vs)=>{gb.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,y1,c.z],[a.x,y1,a.z],nx,0,nz,colr,[0,0,u,0,u,vs,0,vs]);};
   for(const bi of list){const b=REALB[bi];
-    /* 便利商店的位置：用遊戲自己蓋的店 */
     if(STORE.box&&(inBox(STORE.box,b.cx,b.cz,1)||b.pts.some(p=>inBox(STORE.box,p.x,p.z,0.5))||inPoly(b.pts,STORE.box.x,STORE.box.z)))continue;
-    /* 伸進馬路的點推回路邊（圖資和道路線差幾公尺） */
     if(roadClear(b.cx,b.cz,'all')<0)continue;
     const pts=b.pts.map(p=>{const r=roadAt(p.x,p.z,ROAD_FIX);if(r&&r.dist<r.e.w/2+0.25){const rr=rightOf(r.tx,r.tz),sd=Math.sign(r.d)||1,k=r.e.w/2+0.25-r.dist;return {x:p.x+rr.x*sd*k,z:p.z+rr.z*sd*k};}return {x:p.x,z:p.z};});
-    const ar=polyArea(pts);if(Math.abs(ar)<5)continue;
+    const ar=polyArea(pts);if(Math.abs(ar)<5)continue;const cw=ar>0;
+    /* 推完還壓在路上（整面橫過路口、巷子穿過去）：不蓋，路要通 */
+    {let bad=false;for(let i=0;i<pts.length&&!bad;i++){const a=pts[i],c=pts[(i+1)%pts.length];const L=Math.hypot(c.x-a.x,c.z-a.z);for(let t=0;t<=L;t+=1){const x=a.x+(c.x-a.x)*t/L,z=a.z+(c.z-a.z)*t/L;if(roadClear(x,z,'all')<-0.4){bad=true;break;}}}
+      if(!bad){let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;for(const p of pts){bx0=Math.min(bx0,p.x);bx1=Math.max(bx1,p.x);bz0=Math.min(bz0,p.z);bz1=Math.max(bz1,p.z);}
+        for(let x=bx0+1;x<bx1&&!bad;x+=2)for(let z=bz0+1;z<bz1;z+=2){if(inPoly(pts,x,z)&&roadClear(x,z,'all')<-0.4){bad=true;break;}}}
+      if(bad)continue;}
     let ymin=1e9,ymax=-1e9;for(const p of pts){const y=hAt(p.x,p.z);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);}
+    /* 外框的方向（最長的邊）＋長寬 */
+    let lo=0,ux=1,uz=0;for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const L=Math.hypot(c.x-a.x,c.z-a.z);if(L>lo){lo=L;ux=(c.x-a.x)/L;uz=(c.z-a.z)/L;}}
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of pts){const u=p.x*ux+p.z*uz,v=-p.x*uz+p.z*ux;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);}
+    const rect=Math.abs(ar)/((u1-u0)*(v1-v0)+1e-6);const P2=(u,v,y)=>[u*ux-v*uz,y,u*uz+v*ux];
     const metal=b.st===3,lv=b.lv||0;const h=metal?Math.max(4.2,lv*4.2):lv?3.5+(lv-1)*3.15:3.2;const top=ymax+h,y0=ymin-0.4;
-    const hs=hash(bi,77);const wc=metal?METC[Math.floor(hs*METC.length)]:b.st===2||b.st===1?BRICK[Math.floor(hs*BRICK.length)]:BCOL[Math.floor(hs*BCOL.length)];
-    const shopy=!metal&&(b.ty===3||b.ty===2||(b.ty===1&&lv>=2))&&lv>=1;   /* 透天：一樓朝路的那面是鐵捲門 */
-    const cw=ar>0;
-    for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);if(L<0.05)continue;
-      let nx=dz/L,nz=-dx/L;if(!cw){nx=-nx;nz=-nz;}
-      if(metal){gMet.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,top,c.z],[a.x,top,a.z],nx,0,nz,wc,[0,0,L/3,0,L/3,(top-y0)/4.2,0,(top-y0)/4.2]);continue;}
-      const mx=(a.x+c.x)/2,mz=(a.z+c.z)/2;const front=roadClear(mx+nx*3.5,mz+nz*3.5,'all')<1.5;
-      const bays=Math.max(1,Math.round(L/3.6));
-      if(shopy&&front&&L>=2.5){const g1=ymax+3.5;gSh.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,g1,c.z],[a.x,g1,a.z],nx,0,nz,col('#f2efe8'),[0,(y0-g1)/3.5+1,bays,(y0-g1)/3.5+1,bays,1,0,1]);
-        if(top>g1+0.1)gW.quad([a.x,g1,a.z],[c.x,g1,c.z],[c.x,top,c.z],[a.x,top,a.z],nx,0,nz,wc,[0,0,bays,0,bays,(top-g1)/3.15,0,(top-g1)/3.15]);}
-      else{const vb=(top-y0)/3.15;gW.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,top,c.z],[a.x,top,a.z],nx,0,nz,wc,[0,0,front?bays:Math.max(1,Math.round(L/5)),0,front?bays:Math.max(1,Math.round(L/5)),vb,0,vb]);}}
-    /* 屋頂：三角化，貼空照 */
-    const v2=pts.map(p=>new THREE.Vector2(p.x,p.z));let tri;try{tri=THREE.ShapeUtils.triangulateShape(v2,[]);}catch(_){tri=[];}
-    const c0=gRoof.p.length/3;for(const p of pts)gRoof.v(p.x,top,p.z,0,1,0,white,(p.x-ux0)/US,1-(p.z-uz0)/US);
-    for(const t of tri){/* 法線朝上 */const A=pts[t[0]],B=pts[t[1]],C2=pts[t[2]];const up=(B.x-A.x)*(C2.z-A.z)-(B.z-A.z)*(C2.x-A.x);if(up<0)gRoof.i.push(c0+t[0],c0+t[1],c0+t[2]);else gRoof.i.push(c0+t[0],c0+t[2],c0+t[1]);}
+    const hs=hash(bi,77),hs2=hash(bi,91);
+    const wc=metal?METC[Math.floor(hs*METC.length)]:b.st===2||b.st===1?BRICK[Math.floor(hs*BRICK.length)]:BCOL[Math.floor(hs*BCOL.length)];
+    const shopy=!metal&&(b.ty===3||b.ty===2||(b.ty===1&&lv>=2))&&lv>=1;
+    if(metal){/* 鐵皮屋：浪板牆；方方正正的就蓋斜屋頂 */
+      const gable=rect>0.82&&(u1-u0)>3&&(v1-v0)>3;
+      for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);if(L<0.05)continue;let nx=dz/L,nz=-dx/L;if(!cw){nx=-nx;nz=-nz;}wallQ(gMet,a,c,y0,top,nx,nz,wc,L/3,(top-y0)/4.2);
+        /* 朝路的那面：大鐵門 */if(L>5&&roadClear((a.x+c.x)/2+nx*4,(a.z+c.z)/2+nz*4,'all')<2){const m={x:(a.x+c.x)/2+nx*0.05,z:(a.z+c.z)/2+nz*0.05};const w=Math.min(5,L*0.5)/2;gF.quad([m.x-dx/L*w,ymin-0.1,m.z-dz/L*w],[m.x+dx/L*w,ymin-0.1,m.z+dz/L*w],[m.x+dx/L*w,ymin+3.6,m.z+dz/L*w],[m.x-dx/L*w,ymin+3.6,m.z-dz/L*w],nx,0,nz,col('#7c8288'));}}
+      if(gable){let A0=u0,A1=u1,B0=v0,B1=v1,along=true;if(v1-v0>u1-u0)along=false;const w=along?(v1-v0):(u1-u0);const rise=clamp(w*0.12,0.6,2.6),oh=0.35;
+        if(along){const vm=(v0+v1)/2;roofQuad(P2(u0-oh,v0-oh,top),P2(u1+oh,v0-oh,top),P2(u1+oh,vm,top+rise),P2(u0-oh,vm,top+rise));roofQuad(P2(u1+oh,v1+oh,top),P2(u0-oh,v1+oh,top),P2(u0-oh,vm,top+rise),P2(u1+oh,vm,top+rise));
+          for(const [u,sg] of [[u0,-1],[u1,1]]){const a=P2(u,v0,top),c=P2(u,v1,top),m=P2(u,vm,top+rise);const ix=gMet.p.length/3;const nx=ux*sg,nz=uz*sg;gMet.v(a[0],a[1],a[2],nx,0,nz,wc,0,0);gMet.v(c[0],c[1],c[2],nx,0,nz,wc,(v1-v0)/3,0);gMet.v(m[0],m[1],m[2],nx,0,nz,wc,(v1-v0)/6,rise/4.2);gMet.i.push(ix,ix+1,ix+2,ix,ix+2,ix+1);}}
+        else{const um=(u0+u1)/2;roofQuad(P2(u0-oh,v0-oh,top),P2(u0-oh,v1+oh,top),P2(um,v1+oh,top+rise),P2(um,v0-oh,top+rise));roofQuad(P2(u1+oh,v1+oh,top),P2(u1+oh,v0-oh,top),P2(um,v0-oh,top+rise),P2(um,v1+oh,top+rise));
+          for(const [v,sg] of [[v0,-1],[v1,1]]){const a=P2(u0,v,top),c=P2(u1,v,top),m=P2(um,v,top+rise);const ix=gMet.p.length/3;const nx=-uz*sg,nz=ux*sg;gMet.v(a[0],a[1],a[2],nx,0,nz,wc,0,0);gMet.v(c[0],c[1],c[2],nx,0,nz,wc,(u1-u0)/3,0);gMet.v(m[0],m[1],m[2],nx,0,nz,wc,(u1-u0)/6,rise/4.2);gMet.i.push(ix,ix+1,ix+2,ix,ix+2,ix+1);}}}
+      else flatRoof(pts,top,cw,gRoof,UV,white);}
+    else{/* 透天厝、公寓：女兒牆、每層陽台、朝路的一樓鐵捲門、頂樓加蓋、水塔 */
+      const par=lv>=2?0.9:0.5;
+      for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);if(L<0.05)continue;let nx=dz/L,nz=-dx/L;if(!cw){nx=-nx;nz=-nz;}
+        const mx=(a.x+c.x)/2,mz=(a.z+c.z)/2;const rc0=roadClear(mx+nx*0.3,mz+nz*0.3,'all');const front=L>=2.4&&rc0<14&&roadClear(mx+nx*4,mz+nz*4,'all')<rc0-2.5;const bays=Math.max(1,Math.round(L/3.6));
+        if(front){const g1=ymax+3.5;
+          if(shopy){gSh.quad([a.x,y0,a.z],[c.x,y0,c.z],[c.x,g1,c.z],[a.x,g1,a.z],nx,0,nz,col('#f2efe8'),[0,(y0-g1)/3.5+1,bays,(y0-g1)/3.5+1,bays,1,0,1]);}
+          else wallQ(gTf,a,c,y0,g1,nx,nz,wc,bays,(g1-y0)/3.15);
+          if(top>g1+0.1)wallQ(gTf,a,c,g1,top+par,nx,nz,wc,bays,(top+par-g1)/3.15);
+          /* 每層樓的陽台板＋欄杆 */
+          if(lv>=2&&L>=3)for(let f=1;f<lv;f++){const y=ymax+3.5+(f-1)*3.15-0.05,d=0.85;const A=[a.x,y,a.z],C2=[c.x,y,c.z],Ao=[a.x+nx*d,y,a.z+nz*d],Co=[c.x+nx*d,y,c.z+nz*d];const sc=col('#d6d2c8');
+            gF.quad(A,C2,[Co[0],y+0.15,Co[2]],[Ao[0],y+0.15,Ao[2]],0,1,0,sc);gF.quad([Ao[0],y-0.05,Ao[2]],[Co[0],y-0.05,Co[2]],[Co[0],y+0.15,Co[2]],[Ao[0],y+0.15,Ao[2]],nx,0,nz,sc);
+            gF.quad([Ao[0],y+0.15,Ao[2]],[Co[0],y+0.15,Co[2]],[Co[0],y+1.0,Co[2]],[Ao[0],y+1.0,Ao[2]],nx,0,nz,wc);gF.quad([Co[0],y+0.15,Co[2]],[Ao[0],y+0.15,Ao[2]],[Ao[0],y+1.0,Ao[2]],[Co[0],y+1.0,Co[2]],-nx,0,-nz,wc);
+            for(const P of [[a,Ao],[c,Co]])gF.quad([P[0].x,y+0.15,P[0].z],[P[1][0],y+0.15,P[1][2]],[P[1][0],y+1.0,P[1][2]],[P[0].x,y+1.0,P[0].z],dz/L,0,-dx/L,wc);}}
+        else wallQ(gPl,a,c,y0,top+par,nx,nz,wc,L/4,(top+par-y0)/4);
+        /* 女兒牆內側 */gF.quad([c.x,top,c.z],[a.x,top,a.z],[a.x,top+par,a.z],[c.x,top+par,c.z],-nx,0,-nz,col('#bdb8ae'));}
+      flatRoof(pts,top,cw,gRoof,UV,white);
+      /* 頂樓：鐵皮加蓋、水塔 */
+      if(lv>=2&&(u1-u0)>3&&(v1-v0)>3){const um=(u0+u1)/2,vm=(v0+v1)/2;
+        if(hs2<0.42){const hu=(u1-u0)*0.36,hv=(v1-v0)*0.36,hh=2.5;const mc=METC[Math.floor(hs2*97)%METC.length];const q=[P2(um-hu,vm-hv,0),P2(um+hu,vm-hv,0),P2(um+hu,vm+hv,0),P2(um-hu,vm+hv,0)];
+          for(let k=0;k<4;k++){const a=q[k],c=q[(k+1)%4];const L=Math.hypot(c[0]-a[0],c[2]-a[2]);let nx=(c[2]-a[2])/L,nz=-(c[0]-a[0])/L;const cx2=(q[0][0]+q[2][0])/2,cz2=(q[0][2]+q[2][2])/2;if((a[0]-cx2)*nx+(a[2]-cz2)*nz<0){nx=-nx;nz=-nz;}gMet.quad([a[0],top,a[2]],[c[0],top,c[2]],[c[0],top+hh,c[2]],[a[0],top+hh,a[2]],nx,0,nz,mc,[0,0,L/3,0,L/3,hh/4.2,0,hh/4.2]);}
+          gF.quad([q[0][0],top+hh,q[0][2]],[q[1][0],top+hh,q[1][2]],[q[2][0],top+hh+0.3,q[2][2]],[q[3][0],top+hh+0.3,q[3][2]],0,1,0,[col('#6f8fb0'),col('#9aa4a8'),col('#a86a50'),col('#c8c8c0')][Math.floor(hs2*13)%4]);}
+        if(hash(bi,5)<0.6){const p=P2(u0+(u1-u0)*0.22,v0+(v1-v0)*0.25,0);gF.cyl(p[0],top,p[2],0.55,1.3,col(hash(bi,6)<0.5?'#e6e6e2':'#b8bcc0'),8);}}}
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
     coll.push({poly:pts,x:(x0+x1)/2,z:(z0+z1)/2,hw:(x1-x0)/2,hd:(z1-z0)/2,ang:0,bld:true});}}
+function flatRoof(pts,top,cw,gRoof,UV,white){const v2=pts.map(p=>new THREE.Vector2(p.x,p.z));let tri;try{tri=THREE.ShapeUtils.triangulateShape(v2,[]);}catch(_){tri=[];}
+  const c0=gRoof.p.length/3;for(const p of pts){const [u,v]=UV(p.x,p.z);gRoof.v(p.x,top,p.z,0,1,0,white,u,v);}
+  for(const t of tri){const A=pts[t[0]],B=pts[t[1]],C2=pts[t[2]];const up=(B.x-A.x)*(C2.z-A.z)-(B.z-A.z)*(C2.x-A.x);if(up<0)gRoof.i.push(c0+t[0],c0+t[1],c0+t[2]);else gRoof.i.push(c0+t[0],c0+t[2],c0+t[1]);}}
 /* 多邊形碰撞：在裡面或離邊不到 r → 推出去 */
 function pushPoly(x,z,r,P){let best=1e9,bx=0,bz=0;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i];const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1e-9;const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1);const cx=a.x+dx*t,cz=a.z+dz*t;const d=Math.hypot(x-cx,z-cz);if(d<best){best=d;bx=cx;bz=cz;}}
   const ins=inPoly(P,x,z);if(!ins&&best>=r)return null;const dx=x-bx,dz=z-bz,d=Math.max(best,1e-5);
@@ -717,6 +771,7 @@ function tilesUpdate(px,pz,force){const R=VIEW_R+TILE*0.5;const i0=Math.floor((p
 function tileFree(K){const T=TILES.get(K);if(!T)return;scene.remove(T.grp);T.grp.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isMesh&&o.material&&o.material!==PROTO.armMat&&o.material!==PROTO.sigHeadMat&&!Object.values(MAT).includes(o.material))o.material.dispose();});TILES.delete(K);}
 /* 碰撞：附近格子裡的東西＋全區的大東西 */
 function collNear(x,z,r){const out=[];for(const T of TILES.values())for(const c of T.coll)if(Math.abs(c.x-x)<r+Math.max(c.hw,c.hd)+0.5&&Math.abs(c.z-z)<r+Math.max(c.hw,c.hd)+0.5)out.push(c);
+  for(const P of ORTHO.patches.values())if(P.coll)for(const c of P.coll)if(Math.abs(c.x-x)<r+0.8&&Math.abs(c.z-z)<r+0.8)out.push(c);
   for(const c of GLOBAL_COLL)if(Math.abs(c.x-x)<r+Math.max(c.hw,c.hd)+0.5&&Math.abs(c.z-z)<r+Math.max(c.hw,c.hd)+0.5)out.push(c);return out;}
 /* 圓 vs 轉了角度的長方形：推出去 */
 function pushOut(x,z,r,c){if(c.poly)return pushPoly(x,z,r,c.poly);const s=Math.sin(c.ang),co=Math.cos(c.ang);const dx=x-c.x,dz=z-c.z;const lr=dx*(-co)+dz*s,lf=dx*s+dz*co;   /* 右、前 */
@@ -745,6 +800,42 @@ async function oCompose(g,W,H,x0,z0,x1,z1,zm){const a=oLL(x0,z0),b=oLL(x1,z1);co
   const jobs=[];let got=0;for(let tx=Math.floor(px0/256);tx<=Math.floor((px1-1e-6)/256);tx++)for(let ty=Math.floor(py0/256);ty<=Math.floor((py1-1e-6)/256);ty++)
     jobs.push(oImg(ORTHO.url(zm,tx,ty)).then(im=>{if(!im)return;got++;const dx=(tx*256-px0)*sx,dy=(ty*256-py0)*sy;g.drawImage(im,Math.floor(dx),Math.floor(dy),Math.ceil(256*sx+dx-Math.floor(dx))+1,Math.ceil(256*sy+dy-Math.floor(dy))+1);}));
   await Promise.all(jobs);return got;}
+/* 近看的細節：R＝土塊、G＝葉子、B＝大片深淺（照世界座標鋪，跟空照相乘，離遠就淡掉） */
+const O_DETAIL=(()=>{const S=256;const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const im=g.createImageData(S,S);const r=rng(11);
+  const noise=(f,seed)=>{const n=new Float32Array(S*S);const G=Math.max(2,S/f|0);const R2=rng(seed);const pts=[];for(let j=0;j<=G;j++)for(let i=0;i<=G;i++)pts.push(R2());const at=(i,j)=>pts[(j%G)*(G+1)+(i%G)];
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const fx=x/S*G,fy=y/S*G,i=fx|0,j=fy|0,u=fx-i,v=fy-j;const a=at(i,j),b=at(i+1,j),cc=at(i,j+1),d=at(i+1,j+1);const su=u*u*(3-2*u),sv=v*v*(3-2*v);n[y*S+x]=(a*(1-su)+b*su)*(1-sv)+(cc*(1-su)+d*su)*sv;}return n;};
+  const n1=noise(64,3),n2=noise(16,5),n3=noise(4,9);
+  for(let k=0;k<S*S;k++){im.data[k*4]=Math.min(255,(n1[k]*0.6+n2[k]*0.4)*255);im.data[k*4+1]=Math.min(255,(n1[k]*0.75+r()*0.25)*255);im.data[k*4+2]=n3[k]*255;im.data[k*4+3]=255;}
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;})();
+function oMat(tex){const m=new THREE.MeshLambertMaterial({map:tex});
+  m.onBeforeCompile=sh=>{sh.uniforms.dTex={value:O_DETAIL};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D dTex;').replace('#include <map_fragment>',`#include <map_fragment>
+      {vec3 c=diffuseColor.rgb;c=max(vec3(0.0),(c-vec3(0.035,0.04,0.06))*vec3(1.14,1.12,1.02));float gr=smoothstep(0.005,0.04,c.g-max(c.r,c.b));vec4 d=texture2D(dTex,vW.xz*0.55);vec4 d2=texture2D(dTex,vW.xz*0.045);
+       float k=mix(d.r,d.g,gr);float fade=1.0-smoothstep(18.0,85.0,distance(vW,cameraPosition));diffuseColor.rgb=c*mix(0.92+0.16*d2.b,0.7+0.62*k,fade);}`);};
+  m.customProgramCacheKey=()=>'orthoDetail1';return m;}
+/* 草叢、菜（交叉的兩片，有葉子的透明貼圖）；顏色照空照 */
+const O_TUFT=(()=>{const [c,g]=cvs(64,64);g.clearRect(0,0,64,64);const r=rng(21);for(let k=0;k<26;k++){const x=6+r()*52,h=20+r()*40;g.strokeStyle=`rgb(${200+r()*55|0},${220+r()*35|0},${190+r()*50|0})`;g.lineWidth=2+r()*3;g.beginPath();g.moveTo(x,64);g.quadraticCurveTo(x+(r()-0.5)*14,64-h*0.6,x+(r()-0.5)*20,64-h);g.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const O_TUFT_GEO=(()=>{const g=new THREE.BufferGeometry();const P=[],U=[],N=[],I=[];for(const a of [0,Math.PI/2]){const cx=Math.cos(a)*0.45,cz=Math.sin(a)*0.45;const b=P.length/3;P.push(-cx,0,-cz,cx,0,cz,cx,0.6,cz,-cx,0.6,-cz);U.push(0,0,1,0,1,1,0,1);N.push(0,1,0,0,1,0,0,1,0,0,1,0);I.push(b,b+1,b+2,b,b+2,b+3);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);return g;})();
+const O_TUFT_MAT=new THREE.MeshLambertMaterial({map:O_TUFT,alphaTest:0.45,side:THREE.DoubleSide});
+/* 看空照的顏色：樹（深綠）、菜／草（亮綠），放在真的位置 */
+function oVeg(P,c){const S=c.width,x0=P.i*TILE-ORTHO_M,z0=P.j*TILE-ORTHO_M,US=TILE+2*ORTHO_M;let D;try{D=c.getContext('2d').getImageData(0,0,S,S).data;}catch(_){return;}
+  const px=(x,z,o)=>{const i=Math.min(S-1,Math.max(0,((x-x0)/US*S)|0)),j=Math.min(S-1,Math.max(0,((z-z0)/US*S)|0));const k=(j*S+i)*4;o[0]=D[k];o[1]=D[k+1];o[2]=D[k+2];return o;};
+  const rnd=rng(P.i*7919+P.j*104729+3);const o=[0,0,0];const trees=[],tufts=[];const ok=(x,z,pad)=>roadClear(x,z,'all')>pad&&!osmBldAt(x,z,0.4)&&landAt(x,z)!==7;
+  const isTree=(c)=>{const l=(c[0]+c[1]+c[2])/3;return c[1]>c[0]+5&&c[1]>=c[2]&&l<105;};
+  const isGreen=(c)=>{const l=(c[0]+c[1]+c[2])/3;return c[1]>c[0]+3&&c[1]>c[2]+2&&l>=95&&l<215;};
+  const xa=P.i*TILE,za=P.j*TILE;
+  for(let z=za+1.5;z<za+TILE;z+=3.2)for(let x=xa+1.5;x<xa+TILE;x+=3.2){const jx=x+(rnd()-0.5)*2.4,jz=z+(rnd()-0.5)*2.4;px(jx,jz,o);if(!isTree(o))continue;
+    let n=0;const q=[0,0,0];for(const [dx,dz] of [[-1.5,0],[1.5,0],[0,-1.5],[0,1.5]])if(isTree(px(jx+dx,jz+dz,q)))n++;if(n<2||!ok(jx,jz,1.2))continue;trees.push([jx,jz,0.65+n*0.14+rnd()*0.2,o[0],o[1],o[2]]);if(trees.length>=(IS_TOUCH?160:320))break;}
+  const step=IS_TOUCH?1.9:1.45,cap=IS_TOUCH?1400:2600;
+  for(let z=za+0.7;z<za+TILE&&tufts.length<cap;z+=step)for(let x=xa+0.7;x<xa+TILE;x+=step){const jx=x+(rnd()-0.5)*step*0.9,jz=z+(rnd()-0.5)*step*0.9;px(jx,jz,o);if(!isGreen(o))continue;if(!ok(jx,jz,0.4))continue;tufts.push([jx,jz,0.7+rnd()*0.6,o[0],o[1],o[2]]);if(tufts.length>=cap)break;}
+  const grp=new THREE.Group();const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),Y=new V3(0,1,0),cl=new THREE.Color();const coll=[];
+  if(trees.length){const im=new THREE.InstancedMesh(PROTO.tree,MAT.solid,trees.length);trees.forEach((t,k)=>{q4.setFromAxisAngle(Y,rnd()*TAU);m4.compose(new V3(t[0],hAt(t[0],t[1])-0.1,t[1]),q4,new V3(t[2],t[2]*(0.9+rnd()*0.3),t[2]));im.setMatrixAt(k,m4);cl.setRGB(Math.min(1,t[3]/255*2.2),Math.min(1,t[4]/255*2.0),Math.min(1,t[5]/255*2.2),THREE.SRGBColorSpace);im.setColorAt(k,cl);coll.push({x:t[0],z:t[1],hw:0.3,hd:0.3,ang:0});});im.computeBoundingSphere();grp.add(im);}
+  if(tufts.length){const im=new THREE.InstancedMesh(O_TUFT_GEO,O_TUFT_MAT,tufts.length);tufts.forEach((t,k)=>{q4.setFromAxisAngle(Y,rnd()*TAU);m4.compose(new V3(t[0],hAt(t[0],t[1])-0.02,t[1]),q4,new V3(t[2],t[2]*(0.8+rnd()*0.5),t[2]));im.setMatrixAt(k,m4);cl.setRGB(Math.min(1,t[3]/255*1.05),Math.min(1,t[4]/255*1.1),Math.min(1,t[5]/255*1.0),THREE.SRGBColorSpace);im.setColorAt(k,cl);});im.computeBoundingSphere();grp.add(im);}
+  P.veg=grp;P.coll=coll;scene.add(grp);}
+function oVegFree(P){if(!P.veg)return;scene.remove(P.veg);P.veg.traverse(o=>{if(o.isInstancedMesh)o.dispose();});P.veg=null;P.coll=null;}
 /* 空照偏暗、霧霧的：調亮一點、飽和一點 */
 const O_FILTER='brightness(1.12) contrast(1.08) saturate(1.15)';
 function oPatchGeo(ti,tj){const N=16,st=TILE/N,x0=ti*TILE,z0=tj*TILE;const pos=new Float32Array((N+1)*(N+1)*3),uv=new Float32Array((N+1)*(N+1)*2),idx=[];
@@ -754,13 +845,14 @@ function oPatchGeo(ti,tj){const N=16,st=TILE/N,x0=ti*TILE,z0=tj*TILE;const pos=n
 async function oBuild(P){const S=P.res;const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.filter=O_FILTER;
   const x0=P.i*TILE-ORTHO_M,z0=P.j*TILE-ORTHO_M,W=TILE+2*ORTHO_M;const got=await oCompose(g,S,S,x0,z0,x0+W,z0+W,S>=512?19:18);
   if(P.dead||!got)return;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  if(!P.mesh){P.mesh=new THREE.Mesh(oPatchGeo(P.i,P.j),new THREE.MeshLambertMaterial({map:tex}));P.mesh.name='ortho';P.mesh.receiveShadow=false;scene.add(P.mesh);}
+  if(!P.mesh){P.mesh=new THREE.Mesh(oPatchGeo(P.i,P.j),oMat(tex));P.mesh.name='ortho';P.mesh.receiveShadow=false;scene.add(P.mesh);}
   else{const old=P.mesh.material.map;P.mesh.material.map=tex;P.mesh.material.needsUpdate=true;old&&old.dispose();}
   P.have=S;
+  if(S>=512&&!P.veg)oVeg(P,c);
   /* 這塊的屋頂也換成空照 */
   const T=TILES.get(tkey(P.i,P.j));if(T&&T.roofMat){T.roofMat.map=tex;T.roofMat.color.set('#ffffff');T.roofMat.needsUpdate=true;}}
 function orthoTexFor(K){const P=ORTHO.patches.get(K);return P&&P.mesh?P.mesh.material.map:null;}
-function oFree(K){const P=ORTHO.patches.get(K);if(!P)return;P.dead=true;if(P.mesh){scene.remove(P.mesh);P.mesh.geometry.dispose();P.mesh.material.map&&P.mesh.material.map.dispose();P.mesh.material.dispose();}ORTHO.patches.delete(K);}
+function oFree(K){const P=ORTHO.patches.get(K);if(!P)return;P.dead=true;oVegFree(P);if(P.mesh){scene.remove(P.mesh);P.mesh.geometry.dispose();P.mesh.material.map&&P.mesh.material.map.dispose();P.mesh.material.dispose();}ORTHO.patches.delete(K);}
 /* 每 0.4 秒看一次：要哪些塊、哪些要變清楚、哪些丟掉 */
 function orthoUpdate(px,pz,dt,force){if(!ORTHO.on)return;ORTHO.t-=dt;if(ORTHO.t>0&&!force)return;ORTHO.t=0.4;
   const R=VIEW_R+TILE*0.5,HI=LITE?0:IS_TOUCH?120:170;const i0=Math.floor((px-R)/TILE),i1=Math.floor((px+R)/TILE),j0=Math.floor((pz-R)/TILE),j1=Math.floor((pz+R)/TILE);
@@ -992,7 +1084,7 @@ function vStep(V,dt){const T=TR.T;let tgt=V.vmax;const ob=obstacleLimit(V);tgt=M
         else if(d<6&&junctionBusy(n,V)){stopAt=Math.max(0,d);}}
       /* 平交道 */
       for(const L of LXS){if(L.road!==e.i||(!L.bell&&L.arm>0.97))continue;const uL=V.dir>0?L.s:e.len-L.s;const d=uL-V.u-7-V.hl;if(d>-1&&d<45){stopAt=stopAt==null?d:Math.min(stopAt,d);}}
-      if(isJunc(n)&&!V.reckless&&rem<10){const dm=Math.hypot(ME.x-n.x,ME.z-n.z);if(dm<n.r+1.5&&(ME.x-V.x)*Math.sin(V.yaw)+(ME.z-V.z)*Math.cos(V.yaw)>0){const d=Math.max(0,rem-1-V.hl);stopAt=stopAt==null?d:Math.min(stopAt,d);}}
+      if(isJunc(n)&&!V.reckless&&rem<10){const dm=Math.hypot(ME.x-n.x,ME.z-n.z);/* 腳踏車停在路口裡不動 5 秒：車子照常走（會撞到的還是會停，wouldHit） */if(dm<n.r+1.5&&ME.v<0.3)V.yJT=(V.yJT||0)+dt;else V.yJT=0;if(dm<n.r+1.5&&V.yJT<5&&(ME.x-V.x)*Math.sin(V.yaw)+(ME.z-V.z)*Math.cos(V.yaw)>0){const d=Math.max(0,rem-1-V.hl);stopAt=stopAt==null?d:Math.min(stopAt,d);}}
       if(stopAt!=null)tgt=Math.min(tgt,stopAt<=0.3?0:Math.sqrt(2*4.5*stopAt));
       /* 被腳踏車擋住：對向沒車就從左邊繞過去 */
       const still=ob.who&&ob.who!=='me'&&TR.extra.includes(ob.who)&&(ob.who.v||0)<0.1;   /* 停著不動的車（臨停、開門的車）也繞過去 */
@@ -1113,8 +1205,10 @@ function good(t,card){RUN.log.push({ok:true,t});UI.toast(`✅ ${t}`,'good');SND.
 function hint(t,key){if(RUN.mode!=='day1'||!SET.hint)return;if(key){if(RUN.cool['h'+key])return;RUN.cool['h'+key]=1;}UI.toast(t,'hint',6500);}
 
 /* ---- 路線：從便利商店門口出發 ---- */
-function makeTrip(dest){const T=nearNode(POI[dest].x,POI[dest].z);const r0=STORE.road;const e=r0.e;
-  const opts=[];for(const [ni,fwd] of [[e.b,true],[e.a,false]]){if(e.ow&&!fwd)continue;const R=findRouteN(NODES[ni],T);if(!R)continue;const pre=fwd?e.len-r0.s:r0.s;opts.push({R,pre,fwd,ni,tot:pre+R.len});}
+function makeTrip(dest,wf){const T=nearNode(POI[dest].x,POI[dest].z);return tripFrom(STORE.road,[true,false],T,wf,dest);}
+/* 從路 r0（e、s）出發：dirs＝可以往哪個方向（true＝a→b） */
+function tripFrom(r0,dirs,T,wf,dest){const e=r0.e;
+  const opts=[];for(const fwd of dirs){const ni=fwd?e.b:e.a;if(e.ow&&!fwd&&dirs.length>1)continue;const R=findRouteN(NODES[ni],T,wf);if(!R)continue;const pre=fwd?e.len-r0.s:r0.s;opts.push({R,pre,fwd,ni,tot:pre+R.len});}
   opts.sort((a,b)=>a.tot-b.tot);const O=opts[0];if(!O)return null;const R=O.R;
   /* 前面接上：店門口那一點 → 第一個節點 */
   const pts=[];const o=edgeAt(e,r0.s,{});pts.push({x:o.x,z:o.z,s:0,e:e.i});let s=0;
@@ -1123,8 +1217,21 @@ function makeTrip(dest){const T=nearNode(POI[dest].x,POI[dest].z);const r0=STORE
   const off=s;for(let k=1;k<R.pts.length;k++){const q=R.pts[k];pts.push({x:q.x,z:q.z,s:q.s+off,e:q.e});}
   const nodes=R.nodes.map(q=>({...q,s:q.s+off}));nodes[0].ein=e.i;
   /* 第一個節點的轉彎方向 */
-  {const q=nodes[0];const di=edgeOutDir(e,q.n),dout=edgeOutDir(EDGES[q.eout],q.n);const d=angWrap(Math.atan2(dout.z,dout.x)-Math.atan2(-di.z,-di.x));q.ang=d;q.turn=isJunc(NODES[q.n])||Math.abs(d)>0.9?(d>0.55?'R':d<-0.55?'L':''):'';}
+  if(nodes[0].eout>=0){const q=nodes[0];const di=edgeOutDir(e,q.n),dout=edgeOutDir(EDGES[q.eout],q.n);const d=angWrap(Math.atan2(dout.z,dout.x)-Math.atan2(-di.z,-di.x));q.ang=d;q.turn=isJunc(NODES[q.n])||Math.abs(d)>0.9?(d>0.55?'R':d<-0.55?'L':''):'';}
   return {pts,nodes,len:pts[pts.length-1].s,dest,startE:e,T};}
+/* ---- 幾條不同的路線讓小孩選：最近、走大路、走小巷子（太像的就換一條） ---- */
+const ROUTE_OPTS={};
+function routeEdges(R){const m=new Map();for(let k=1;k<R.pts.length;k++){const a=R.pts[k-1],b=R.pts[k];m.set(b.e,(m.get(b.e)||0)+Math.hypot(b.x-a.x,b.z-a.z));}return m;}
+function routeInfo(R){const sig=R.nodes.filter(q=>NODES[q.n].sig).length;let rail=0;for(const L of LXS){if(routeProject(R,L.x,L.z).d<8)rail++;}
+  let big=0;for(const [ei,l] of routeEdges(R))if(EDGES[ei].c<=6)big+=l;return {len:R.len,sig,rail,big:big/R.len};}
+function routeOptions(dest){if(ROUTE_OPTS[dest])return ROUTE_OPTS[dest];const out=[];
+  const kinds=[['近','最近的路',null],['大','走大路',e=>e.c<=6?0.7:e.c>=9?2:1.15],['巷','走小巷子',e=>e.c<=6?2.4:e.c>=9&&e.c<=10?0.75:1]];
+  const same=(R)=>{const m=routeEdges(R);for(const o of out){const m2=routeEdges(o.R);let c=0;for(const [ei,l] of m)if(m2.has(ei))c+=l;if(c/R.len>0.85)return o;}return null;};
+  for(const [k,name,wf] of kinds){let R=makeTrip(dest,wf);if(!R)continue;let o=same(R);
+    if(o){/* 太像：把用過的路加重再找一次 */const used=new Set();for(const q of out)for(const ei of routeEdges(q.R).keys())used.add(ei);R=makeTrip(dest,e=>(wf?wf(e):1)*(used.has(e.i)?2.2:1));if(!R||same(R))continue;}
+    if(R.len>out.reduce((m,q)=>Math.min(m,q.R.len),1e9)*1.7)continue;   /* 繞太遠的不要 */
+    out.push({k,name,R,info:routeInfo(R)});}
+  return ROUTE_OPTS[dest]=out;}
 /* 路線上 s 的位置，往右 lat */
 function rpos(s,lat){const R=RUN.R;const o=routeAt(R,s,{});const e=EDGES[R.pts[Math.min(o.k,R.pts.length-1)].e];const r=rightOf(o.tx,o.tz);return {x:o.x+r.x*lat,z:o.z+r.z*lat,tx:o.tx,tz:o.tz,rx:r.x,rz:r.z,e,half:e.w/2,yaw:Math.atan2(o.tx,o.tz)};}
 /* 藍色引導線：照路的右邊（腳踏車該騎的地方）畫，兩段式左轉的路口繞到待轉區 */
@@ -1146,8 +1253,8 @@ function guideFree(){for(const k of ['guide','flag']){const m=RUN[k];if(!m)conti
 /* ---- 突發狀況擺在路線上 ---- */
 const EV_RESERVE=[];   /* 這些地方蓋房子、停車要避開 */
 function legsOf(n){return n.e.map(ei=>EDGES[ei]).filter(e=>e.c>=2&&!e.elev).map(e=>({e,d:edgeOutDir(e,n.i)}));}
-function planEvents(seed){const R=RUN.R;const rnd=rng(seed);const evs=[];const used=[];const free=(s,gap=55)=>s>35&&s<R.len-30&&used.every(u=>Math.abs(u-s)>gap);
-  const take=(type,s,data)=>{evs.push({type,s,...data,st:'wait',ok:null,acts:[],t:0});used.push(s);};
+function planEvents(seed,opt){const R=RUN.R;const rnd=rng(seed);const evs=[];const used=[];const minS=opt&&opt.minS||70,skip=opt&&opt.skip||new Set();const free=(s,gap=55)=>s>minS&&s<R.len-30&&used.every(u=>Math.abs(u-s)>gap);
+  const take=(type,s,data)=>{if(skip.has(type))return;evs.push({type,s,...data,st:'wait',ok:null,acts:[],t:0});used.push(s);};
   const nodes=R.nodes.slice(1,-1);const jNear=(s,d)=>R.nodes.some(q=>isJunc(NODES[q.n])&&Math.abs(q.s-s)<d);
   /* 路段：直的、兩邊沒有路口 */
   const segs=[];for(let s=40;s<R.len-35;s+=6){const p=rpos(s,0);if(jNear(s,16))continue;const p2=rpos(s+8,0),p0=rpos(s-8,0);if(Math.abs(angWrap(p2.yaw-p0.yaw))>0.25)continue;segs.push({s,e:p.e});}
@@ -1167,13 +1274,13 @@ function planEvents(seed){const R=RUN.R;const rnd=rng(seed);const evs=[];const u
   /* 行人過馬路：找一個路口 */
   for(const q of nodes){const n=NODES[q.n];if(!isJunc(n)||!free(q.s,45)||q.eout<0)continue;if(EDGES[q.eout].c>8)continue;take('ped',q.s,{q});break;}
   /* 路段上的 */
-  let g;g=segOf(e=>!e.ow&&e.w>=6&&e.c>=6&&e.c<=8&&!SLOW_LANE(e));if(g)take('door',g.s,{});
+  let g;g=segOf(e=>!e.ow&&e.w>=7.5&&e.c>=6&&e.c<=8&&!SLOW_LANE(e));if(g)take('door',g.s,{});
   g=segOf(e=>e.c>=7&&e.c<=9);if(g)take('reverse',g.s,{});
   g=segOf(e=>!e.ow&&e.w<=7.5&&e.c>=7&&e.c<=10);if(g)take('wrongway',g.s,{});
   g=segOf(e=>!e.ow&&e.w>=6&&e.c>=6&&e.c<=8);if(g)take('parked',g.s,{});
   g=segOf(e=>e.c>=6&&e.c<=11);if(g)take('dog',g.s,{side:rnd()<0.6?1:-1});
   /* 名額不夠：放寬一點再找一次 */
-  if(!evs.some(v=>v.type==='door')){g=segOf(e=>!e.ow&&e.w>=5.5&&e.c>=3&&e.c<=9);if(g)take('door',g.s,{});}
+  if(!evs.some(v=>v.type==='door')){g=segOf(e=>!e.ow&&e.w>=7.5&&e.c>=3&&e.c<=9);if(g)take('door',g.s,{});}
   if(!evs.some(v=>v.type==='parked')){g=segOf(e=>e.w>=5.5&&e.c>=3&&e.c<=9);if(g)take('parked',g.s,{});}
   evs.sort((a,b)=>a.s-b.s);
   EV_RESERVE.length=0;for(const v of evs){if(v.type==='reverse'||v.type==='door'||v.type==='parked'||v.type==='dog'){const p=rpos(v.s,0);EV_RESERVE.push({x:p.x,z:p.z,r:v.type==='reverse'?12:16});}}
@@ -1296,7 +1403,8 @@ const EVT={
 function v_half(v){return rpos(v.s,0).half;}
 
 /* ---- 開始、結束 ---- */
-function tripStart(dest,mode,seed){tripEnd(true);RUN.dest=dest;RUN.mode=mode;RUN.seed=seed||((Math.random()*1e9)|0);RUN.R=mode==='free'?null:makeTrip(dest);
+function tripStart(dest,mode,seed,ri){tripEnd(true);RUN.dest=dest;RUN.mode=mode;RUN.seed=seed||((Math.random()*1e9)|0);RUN.ri=ri||0;
+  if(mode==='free')RUN.R=null;else{const O=routeOptions(dest);RUN.R=(O[RUN.ri]||O[0]||{}).R||makeTrip(dest);}RUN.target=RUN.R?RUN.R.len/3.0+90:0;RUN.offT=0;RUN.revT=0;RUN.rrT=-99;RUN.reroutes=0;
   RUN.s=0;RUN.t=0;RUN.score=100;RUN.log=[];RUN.got=new Set();RUN.cool={};RUN.A=null;RUN.Z=null;RUN.wrongT=0;RUN.fastT=0;RUN.owT=0;RUN.crashes=0;RUN.done=false;RUN.moved=false;RUN.evs=[];RUN.lat=null;RUN.sbs=0;
   trafficClear();for(const tr of [...TR.trains])trainFree(tr);for(const L of LXS){L.bell=false;L.arm=1;}
   if(RUN.R){RUN.evs=planEvents(RUN.seed);}else EV_RESERVE.length=0;
@@ -1314,7 +1422,7 @@ function tripStart(dest,mode,seed){tripEnd(true);RUN.dest=dest;RUN.mode=mode;RUN
 function tripGo(){ME.frozen=false;RUN.t0=TR.T;if(RUN.R){if(RUN.storeLeft)hint('🏪 便利商店在路的左邊：先看前後左右，沒有車再過到對面「靠右騎」','store');else hint('👀 出發前先看前後左右（Q、E 或 👀），沒有車再出發。跟著藍色箭頭騎','start');}
   else hint('🗺️ 自由騎：整個大肚區都可以騎，一樣要守交通規則','free');}
 function tripEnd(quiet){for(const v of RUN.evs)evClean(v);RUN.evs=[];guideFree();RUN.on=false;}
-function tripFinish(){if(RUN.done)return;RUN.done=true;ME.frozen=true;const time=RUN.t;const R=RUN.R;const target=R.len/3.0+90;const late=time>target;if(late){RUN.score-=5;RUN.log.push({ok:false,t:'遲到了（慢慢騎沒關係，但要早一點出門）',p:5});}
+function tripFinish(){if(RUN.done)return;RUN.done=true;ME.frozen=true;const time=RUN.t;const R=RUN.R;const target=RUN.target||R.len/3.0+90;const late=time>target;if(late){RUN.score-=5;RUN.log.push({ok:false,t:'遲到了（慢慢騎沒關係，但要早一點出門）',p:5});}
   if(SCHOOL[RUN.dest])giveCard('school');const sc=Math.max(0,Math.round(RUN.score));const stars=sc>=90?3:sc>=75?2:sc>=50?1:0;
   let best={};try{best=JSON.parse(localStorage.getItem('home-bike-best')||'{}');}catch(_){}const k=RUN.dest+'-'+RUN.mode;const prev=best[k];if(!prev||sc>prev.sc||(sc===prev.sc&&time<prev.t)){best[k]={sc,t:Math.round(time),stars};try{localStorage.setItem('home-bike-best',JSON.stringify(best));}catch(_){}}
   const res={sc,stars,time,late,log:RUN.log.slice(),cards:[...RUN.got],crashes:RUN.crashes,best:prev};NET.result(res);UI.result(res);SND.finish();}
@@ -1334,10 +1442,27 @@ function rewind(){const ev=RUN.crashEv;let back=RUN.s-35;if(ev){evClean(ev);ev.s
 
 /* ---- 每一格：路線進度、規則、狀況 ---- */
 function junctionAt(x,z){const r=roadAt(x,z);if(!r)return null;for(const ni of [r.e.a,r.e.b]){const n=NODES[ni];if(isJunc(n)&&Math.hypot(n.x-x,n.z-z)<n.r+0.4)return n;}return null;}
+function reroute(){RUN.rrT=TR.T;const r=roadAt(ME.x,ME.z,e=>BIKE_OK(e.c)&&!e.elev);if(!r)return false;
+  const fwd=(Math.sin(ME.yaw)*r.tx+Math.cos(ME.yaw)*r.tz)>=0;const T=RUN.R.T;
+  let R=tripFrom({e:r.e,s:r.s},[fwd],T,null,RUN.dest);if(!R)R=tripFrom({e:r.e,s:r.s},[fwd,!fwd],T,null,RUN.dest);if(!R||R.len<5)return false;
+  /* 還沒發生、正在發生的狀況收起來；做過的不再出現 */
+  const skip=new Set();for(const v of RUN.evs){if(v.st!=='wait'&&v.st!=='done')evClean(v);if(v.st!=='wait')skip.add(v.type);}
+  for(const v of RUN.evs)if(v.st==='wait'){evClean(v);}
+  RUN.R=R;RUN.s=0;RUN.offT=0;RUN.revT=0;RUN.reroutes++;RUN.target=Math.max(RUN.target,RUN.t+R.len/3.0+60);
+  const old=new Set(EV_RESERVE.map(q=>tkey(Math.floor(q.x/TILE),Math.floor(q.z/TILE))));
+  RUN.evs=planEvents(RUN.seed+RUN.reroutes*7919,{minS:90,skip});
+  /* 新的狀況位置那幾塊重蓋（讓停的車、樹讓開） */
+  for(const q of EV_RESERVE){const K=tkey(Math.floor(q.x/TILE),Math.floor(q.z/TILE));if(TILES.has(K)&&Math.hypot(q.x-ME.x,q.z-ME.z)>60)tileFree(K);}
+  for(const v of RUN.evs)EVT[v.type].setup(v);guideBuild();
+  UI.toast(`🔄 你換了一條路：已經幫你重新找到去${POI[RUN.dest].name}的路（跟著藍色箭頭）`,'hint',5000);return true;}
 function runStep(dt){if(!RUN.on)return;if(!ME.frozen)RUN.t+=dt;
   if(!RUN.moved&&ME.v>0.6&&!ME.frozen){RUN.moved=true;if(RUN.R){if(looked(6))giveCard('start');else viol('startlook');}}
   if(RUN.R&&!ME.frozen){const pr=routeProject(RUN.R,ME.x,ME.z,RUN.s);if(pr.d<25&&pr.s>RUN.s-30)RUN.s=Math.max(RUN.s,Math.min(pr.s,RUN.s+12));RUN.off=pr.d;
-    const end=routeAt(RUN.R,RUN.R.len,{});if(RUN.s>RUN.R.len-4||Math.hypot(ME.x-end.x,ME.z-end.z)<6)tripFinish();}
+    const end=routeAt(RUN.R,RUN.R.len,{});if(RUN.s>RUN.R.len-4||Math.hypot(ME.x-end.x,ME.z-end.z)<6)tripFinish();
+    /* 自己換一條路：離開藍色路線，或掉頭往回騎 → 幫他重新找路（不扣分） */
+    else{const onRoad=ME.road&&ME.road.inside&&!junctionAt(ME.x,ME.z);RUN.offT=pr.d>12&&onRoad&&ME.v>0.5?RUN.offT+dt:Math.max(0,RUN.offT-dt);
+      const o=routeAt(RUN.R,RUN.s,{});const dot=Math.sin(ME.yaw)*o.tx+Math.cos(ME.yaw)*o.tz;RUN.revT=dot<-0.55&&ME.v>1&&onRoad?RUN.revT+dt:0;
+      if((RUN.offT>1.0||pr.d>40||RUN.revT>2.5)&&TR.T-RUN.rrT>3)reroute();}}
   if(ME.frozen)return;
   /* 撞到了沒 */
   const h=hitTest();if(h&&(h.fast||ME.v>0.8)){crash(h);return;}
@@ -1378,7 +1503,8 @@ function rules(dt){const r=ME.road;const T=TR.T;const spd=ME.v;
     if(!e.ow&&e.w>=4.8&&e.c>=3&&e.c<=10){if(lat<-0.35&&!nearJ)RUN.wrongT+=dt;else RUN.wrongT=0;if(RUN.wrongT>3.0&&!grace){viol('wrong');RUN.wrongT=-8;}
       if(lat>0.6&&RUN.t>12)giveCard('keepright');
       if(DBL_YEL(e)&&RUN.lat!=null&&RUN.latE===e&&RUN.lat>0.3&&lat<-0.3&&!nearJ&&!grace)viol('dbl');}
-    if(SLOW_LANE(e)&&lat>0&&lat<half-2.5-0.3){RUN.fastT+=dt;if(RUN.fastT>4){viol('fast');RUN.fastT=-10;}}else RUN.fastT=Math.min(RUN.fastT,0)+0;
+    /* 繞過臨停車、開門的車：一定要暫時騎出慢車道，不算 */const passing=RUN.evs.some(v=>(v.type==='parked'||v.type==='door')&&v.st!=='wait'&&RUN.s>v.s-22&&RUN.s<v.s+15);
+    if(SLOW_LANE(e)&&lat>0&&lat<half-2.5-0.3&&!passing){RUN.fastT+=dt;if(RUN.fastT>4){viol('fast');RUN.fastT=-10;}}else RUN.fastT=Math.min(RUN.fastT,0)+0;
     if(e.ow&&dirS<0){RUN.owT+=dt;if(RUN.owT>2){viol('oneway');RUN.owT=-8;}}else RUN.owT=0;
     RUN.lat=lat;RUN.latE=e;}
   /* 平交道 */
@@ -1418,18 +1544,31 @@ const UI=(()=>{const U={};const el=$;
   const show=(id,on)=>{el(id).hidden=!on;};
   U.screen=(name)=>{for(const id of ['title','check','pause','crash','result','album','lobby','setting'])show(id,id===name);document.body.classList.toggle('playing',name==='play');document.body.classList.toggle('menu',name!=='play');};
   /* ---- 標題 ---- */
-  let dest='jh',mode='day1';U.sel=()=>({dest,mode});
+  let dest='jh',mode='day1',ri=0;U.sel=()=>({dest,mode,ri});const RCOL=['#3aa0ff','#ff9a2a','#5ad07a'];
   const fmt=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};U.fmt=fmt;
   U.title=()=>{U.screen('title');let best={};try{best=JSON.parse(localStorage.getItem('home-bike-best')||'{}');}catch(_){}
     const b=(k)=>{const q=best[k];return q?`<span class="best">${'★'.repeat(q.stars)}${'☆'.repeat(3-q.stars)} ${q.sc} 分・${fmt(q.t)}</span>`:'';};
     el('tDest').innerHTML=`<button data-d="jh" class="${dest==='jh'?'on':''}">🏫 去大道國中<small>約 1.5 公里・平交道、紅綠燈</small>${b('jh-'+mode)}</button><button data-d="es" class="${dest==='es'?'on':''}">🏫 去永順國小<small>約 1.2 公里・巷子比較多</small>${b('es-'+mode)}</button><button data-d="free" class="${dest==='free'?'on':''}">🗺️ 自由騎<small>整個大肚區隨便騎</small></button>`;
     el('tMode').innerHTML=`<button data-m="day1" class="${mode==='day1'?'on':''}">🐣 第一天（有提示）</button><button data-m="hard" class="${mode==='hard'?'on':''}">🔥 挑戰（沒有提示）</button>`;
-    el('tMode').hidden=dest==='free';el('tCards').textContent=`📒 學習卡（${[...CARD_HAVE].filter(k=>CARDS[k]).length}／${Object.keys(CARDS).length}）`;
+    el('tMode').hidden=dest==='free';el('tRouteBox').hidden=dest==='free';
+    if(dest!=='free'){const O=routeOptions(dest);if(ri>=O.length)ri=0;
+      el('tRoute').innerHTML=O.map((o,i)=>`<button data-r="${i}" class="${i===ri?'on':''}"><i style="background:${RCOL[i]}"></i>${o.name}<small>${(o.info.len/1000).toFixed(1)} 公里・🚦${o.info.sig} 個${o.info.rail?'・平交道':''}</small></button>`).join('')+(O.length<3?'':'');
+      drawRoutes(O);}el('tCards').textContent=`📒 學習卡（${[...CARD_HAVE].filter(k=>CARDS[k]).length}／${Object.keys(CARDS).length}）`;
     el('tNet').textContent=NET.on?`👥 一起騎（連線中・${NET.count()+1} 人）`:'👥 一起騎（連線）';
     el('tGo').textContent=NET.on&&!NET.host?'等開房間的人按出發…':NET.on?'🚲 大家一起出發':'🚲 出發';el('tGo').disabled=NET.on&&!NET.host;};
-  el('tDest').onclick=e=>{const b=e.target.closest('button');if(!b)return;dest=b.dataset.d;SND.click();U.title();};
+  el('tDest').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(dest!==b.dataset.d)ri=0;dest=b.dataset.d;SND.click();U.title();};
+  el('tRoute').onclick=e=>{const b=e.target.closest('button');if(!b)return;ri=+b.dataset.r;SND.click();U.title();};
+  /* 路線預覽：北朝上，選的那條粗一點 */
+  function drawRoutes(O){const c=el('tRmap'),g=c.getContext('2d');const W=c.width,H=c.height;g.fillStyle='#20301e';g.fillRect(0,0,W,H);if(!O.length)return;
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const o of O)for(const p of o.R.pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}{const S=SCHOOL[dest];if(S)for(const p of [S,{cx:STORE.x,cz:STORE.z}]){x0=Math.min(x0,p.cx);x1=Math.max(x1,p.cx);z0=Math.min(z0,p.cz);z1=Math.max(z1,p.cz);}}
+    const pad=60;x0-=pad;x1+=pad;z0-=pad;z1+=pad;const s=Math.min(W/(x1-x0),H/(z1-z0));const ox=(W-(x1-x0)*s)/2,oz=(H-(z1-z0)*s)/2;const X=x=>ox+(x-x0)*s,Z=z=>oz+(z-z0)*s;
+    g.lineCap='round';g.lineJoin='round';for(const e of EDGES){if(e.elev||e.c>11)continue;const p0=e.pts[0];if(p0.x<x0-300||p0.x>x1+300||p0.z<z0-300||p0.z>z1+300)continue;g.strokeStyle=e.c<=6?'#8a8f86':'#5a6256';g.lineWidth=e.c<=6?3:1.6;g.beginPath();e.pts.forEach((p,k)=>k?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));g.stroke();}
+    O.forEach((o,i)=>{if(i===ri)return;g.strokeStyle=RCOL[i];g.globalAlpha=0.75;g.lineWidth=3.5;g.beginPath();o.R.pts.forEach((p,k)=>k?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));g.stroke();g.globalAlpha=1;});
+    const o=O[ri];g.strokeStyle='#fff';g.lineWidth=8;g.beginPath();o.R.pts.forEach((p,k)=>k?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));g.stroke();g.strokeStyle=RCOL[ri];g.lineWidth=5;g.stroke();
+    g.font=`20px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('🏪',X(STORE.x),Z(STORE.z));const S=SCHOOL[dest];if(S)g.fillText('🏫',X(S.cx),Z(S.cz));
+    g.font=`800 13px ${FONT}`;g.fillStyle='#fff';g.textAlign='right';g.fillText('↑ 北',W-8,14);}
   el('tMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;SND.click();U.title();};
-  el('tGo').onclick=()=>{SND.unlock();SND.click();const seed=(Math.random()*1e9)|0;const m=dest==='free'?'free':mode;if(NET.on&&NET.host)NET.go(dest,m,seed);tripStart(dest==='free'?'jh':dest,m,seed);};
+  el('tGo').onclick=()=>{SND.unlock();SND.click();const seed=(Math.random()*1e9)|0;const m=dest==='free'?'free':mode;if(NET.on&&NET.host)NET.go(dest,m,seed,ri);tripStart(dest==='free'?'jh':dest,m,seed,ri);};
   el('tCards').onclick=()=>{SND.click();U.album();};el('tNet').onclick=()=>{SND.unlock();SND.click();U.lobby();};el('tSet').onclick=()=>{SND.click();U.setting('title');};
   el('tHome').onclick=()=>{try{sessionStorage.setItem('bike-back','1');}catch(_){}NET.leave();location.href='../index.html';};
   /* ---- 出發前檢查 ---- */
@@ -1445,7 +1584,7 @@ const UI=(()=>{const U={};const el=$;
     if(R){const left=Math.max(0,R.len-RUN.s);h+=`<div class="row"><b>🏫 ${POI[RUN.dest].name}</b> 還有 ${left>=100?Math.round(left/10)*10:Math.round(left)} m</div>`;
       /* 下一個轉彎 */const nx=R.nodes.find(q=>q.s>RUN.s+2&&q.turn);if(nx&&nx.s-RUN.s<160){const d=Math.round(nx.s-RUN.s);const ex=nx.eout>=0?EDGES[nx.eout].name:'';h+=`<div class="row big">${nx.turn==='R'?'↱':'↰'} ${d} m ${nx.turn==='R'?'右轉':'左轉'}${ex?'　'+ex:''}</div>`;}
       else if(left<120)h+=`<div class="row big">🏁 前面就是學校了</div>`;
-      if(RUN.off>18)h+=`<div class="row warn">⚠️ 離開路線了：看右上的小地圖，跟著藍色線回去</div>`;}
+}
     h+=`<div class="row sm">⏱ ${fmt(RUN.t)}　⭐ ${Math.max(0,Math.round(RUN.score))} 分　🚲 ${Math.round(ME.v*3.6)} km/h${ME.boost?' ⚡':''}</div>`;
     const L=RUN.lastSig;if(L&&L.rem!=null&&RUN.A&&RUN.A.n===L.n&&L.rem<45){const st=sigState(L.n.sig,L.n.sig.grp[RUN.A.e.i]||0,TR.T);h+=`<div class="row sig ${st.c}">${st.c==='r'?'🔴 紅燈':st.c==='y'?'🟡 黃燈':'🟢 綠燈'} ${Math.ceil(st.left)}</div>`;}
     el('hud').innerHTML=h;
@@ -1515,12 +1654,12 @@ const UI=(()=>{const U={};const el=$;
     el('rsLog').innerHTML=r.log.length?r.log.map(q=>`<div class="${q.ok?'ok':'no'}">${q.ok?'✅':'❌'} ${q.t}${q.p?` <b>-${q.p}</b>`:''}</div>`).join(''):'<div class="ok">✅ 一路都很安全</div>';
     el('rsCards').innerHTML=r.cards.map(k=>`<span title="${CARDS[k].t}">${CARDS[k].e}</span>`).join('');U.friends();};
   U.friends=()=>{const L=NET.results();el('rsFriends').innerHTML=L.length?'<div class="fh">👥 朋友</div>'+L.map(q=>`<div>${q.name}：${q.res?`${'★'.repeat(q.res.stars)} ${q.res.sc} 分・${fmt(q.res.time)}`:'還在騎…'}</div>`).join(''):'';};
-  el('rsAgain').onclick=()=>{SND.click();const s=U.sel();if(NET.on&&!NET.host){U.title();return;}const seed=(Math.random()*1e9)|0;if(NET.on)NET.go(RUN.dest,RUN.mode,seed);tripStart(RUN.dest,RUN.mode,seed);};
+  el('rsAgain').onclick=()=>{SND.click();const s=U.sel();if(NET.on&&!NET.host){U.title();return;}const seed=(Math.random()*1e9)|0;if(NET.on)NET.go(RUN.dest,RUN.mode,seed,RUN.ri);tripStart(RUN.dest,RUN.mode,seed,RUN.ri);};
   el('rsTitle').onclick=()=>{SND.click();tripEnd();U.title();};
   /* ---- 選單 ---- */
   el('bPause').onclick=()=>{SND.click();if(!RUN.on)return;U.screen('pause');RUN.paused=true;};
   el('pContinue').onclick=()=>{SND.click();RUN.paused=false;U.screen('play');};
-  el('pRestart').onclick=()=>{SND.click();RUN.paused=false;tripStart(RUN.dest,RUN.mode,RUN.seed);};
+  el('pRestart').onclick=()=>{SND.click();RUN.paused=false;tripStart(RUN.dest,RUN.mode,RUN.seed,RUN.ri);};
   el('pTitle').onclick=()=>{SND.click();RUN.paused=false;tripEnd();U.title();};
   el('pSet').onclick=()=>{SND.click();U.setting('pause');};
   el('bSnd').onclick=()=>{SET.snd=!SET.snd;saveSet();el('bSnd').textContent=SET.snd?'🔊':'🔇';};el('bSnd').textContent=SET.snd?'🔊':'🔇';
@@ -1600,7 +1739,7 @@ const NET=(()=>{const PFX='hxbike-';const VER=document.querySelector('meta[name=
     switch(m.t){case 'wel':N.id=m.id;break;case 'full':st('房間滿了（最多 4 個人）');clean();break;
       case 'hi':q.name=String(m.name||'朋友').slice(0,8);q.ver=m.ver;if(q.tag){q.tag.material.map.dispose();q.tag.material.map=tagTex(q.name,(COLS[q.id]||COLS['1'])[0]);}if(m.ver&&m.ver!==VER)UI.toast(`⚠️ ${q.name} 的版本不一樣（${m.ver}），重新整理一下比較好`,'hint');if(!$('lobby').hidden)UI.lobbyRender();if(!$('title').hidden)UI.title();break;
       case 'p':if(!Array.isArray(m.a))break;body(q);[q.tx,q.tz,q.tyaw,q.v,q.st,q.lk]=m.a;if(!q.has){q.x=q.tx;q.z=q.tz;q.yaw=q.tyaw;}q.has=true;q.seen=now();break;
-      case 'go':if(N.host)break;for(const o of N.P.values())o.res=null;SND.unlock();UI.toast(`👥 ${q.name||'開房間的人'}按了出發！`,'good');tripStart(m.dest,m.mode,m.seed);break;
+      case 'go':if(N.host)break;for(const o of N.P.values())o.res=null;SND.unlock();UI.toast(`👥 ${q.name||'開房間的人'}按了出發！`,'good');tripStart(m.dest,m.mode,m.seed,m.ri||0);break;
       case 'res':q.res=m.r;UI.toast(`🏫 ${q.name} 到學校了！${'★'.repeat(m.r.stars)} ${m.r.sc} 分`,'good');if(!$('result').hidden)UI.friends();break;
       case 'fx':if(m.k==='b'&&q.has)SND.bell(clamp(1-Math.hypot(q.x-ME.x,q.z-ME.z)/40,0,1));if(m.k==='c'&&q.has)UI.toast(`💥 ${q.name} 撞到了，等等他`,'hint');break;
       case 'left':case 'bye':drop(String(from));break;}}
@@ -1609,7 +1748,7 @@ const NET=(()=>{const PFX='hxbike-';const VER=document.querySelector('meta[name=
       q.g.root.position.set(q.x,hAt(q.x,q.z)+0.07,q.z);q.g.root.rotation.y=q.yaw;q.g.lean.rotation.z=q.st*Math.min(1,q.v/3)*0.28;q.g.pose(q.st,q.v/0.34*0.55,q.v,dt,-q.lk*0.75);}}
   const myName=()=>NAME||'我';
   return {get on(){return N.on;},get host(){return N.host;},get code(){return N.code;},count:()=>N.P.size,list:()=>[...N.P.values()],status:()=>N.st,name:myName,setName:(v)=>{NAME=String(v||'').trim().slice(0,8);try{localStorage.setItem('home-netname',NAME);}catch(_){}if(N.on)bc({t:'hi',name:myName(),ver:VER});},
-    host_:host,join,leave,step,go:(dest,mode,seed)=>{for(const o of N.P.values())o.res=null;bc({t:'go',dest,mode,seed});},result:(r)=>{if(N.on)bc({t:'res',r:{sc:r.sc,stars:r.stars,time:Math.round(r.time)}});},fx:(k)=>{if(N.on)bc({t:'fx',k});},
+    host_:host,join,leave,step,go:(dest,mode,seed,ri)=>{for(const o of N.P.values())o.res=null;bc({t:'go',dest,mode,seed,ri:ri||0});},result:(r)=>{if(N.on)bc({t:'res',r:{sc:r.sc,stars:r.stars,time:Math.round(r.time)}});},fx:(k)=>{if(N.on)bc({t:'fx',k});},
     ghosts:()=>{const a=[];for(const q of N.P.values())if(q.has&&q.g&&q.g.root.visible)a.push({x:q.x,z:q.z,col:(COLS[q.id]||COLS['1'])[0]});return a;},
     results:()=>[...N.P.values()].map(q=>({name:q.name||'朋友',res:q.res}))};})();
 
