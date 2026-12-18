@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-18.1"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-18.3"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22641,6 +22641,63 @@ var KT=(()=>{const K={on:false,ph:'off'};
 
   // 聲音：遊戲音效包（GMUS）有就用，沒有就用大世界的 AUDIO
   const snd=(()=>{const last={};return (id,o,fb)=>{const t=performance.now()/1000;if(last[id]&&t-last[id]<0.06)return;last[id]=t;let ok=false;try{ok=typeof GMUS!=='undefined'&&GMUS.sfx&&GMUS.sfx(id,o||{});}catch(_){ok=false;}if(!ok&&fb){try{AUDIO.sfx(fb);}catch(_){}}};})();
+  /* 2026-12-18.2 聲音重點（使用者：「引擎聲音應該是超小聲的，這款遊戲就是甩尾跟加速器跟噴，這幾個聲音才是重點」）
+     引擎＝很小聲、悶悶的低音嗡嗡（背景）；甩尾＝高音輪胎尖叫（甩著就一直響、會抖，開始甩那一下「吱」一聲）；
+     小噴＝短促的「嘶—啵」（連噴越連越高音、完美多一聲叮）；加速器＝「轟」一聲＋往上衝的呼嘯，開著的時候噴射火焰一直「呼呼」響
+     全部自己合成、接在大世界音效那條 AUDIO.A.sfx（🔊 開關照樣管得到）；賽道、大世界開卡丁車、小孩模式都用這個
+     KSND.st：觸發次數和目前音量（我們聽不到，測試量數字用）；KSND.V：各種聲音的大小（量過的） */
+  const KSND=(()=>{
+    const V={eng:1,skid:1.3,chirp:1,jet:0.7,mini:0.75,nitro:0.75};   /* 量過（離線算 RMS）：引擎跑著約 -45 dB、甩尾約 -21、小噴約 -21（尖峰 -1）、加速器約 -19（尖峰 -1）、噴射火焰約 -19；舊的引擎 -29、甩尾 -37 → 引擎比甩尾大聲，所以聽不到重點 */
+    const st={mini:0,nitro:0,chirp:0,rig:0,now:{eng:0,skid:0,jet:0},max:{eng:0,skid:0,jet:0}};
+    const NB=new WeakMap();
+    const nb=c=>{let b=NB.get(c);if(!b){const n=c.sampleRate|0;b=c.createBuffer(1,n,c.sampleRate);const d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB.set(c,b);}return b;};
+    const AC=()=>{try{const A=AUDIO.A;return A&&A.ctx&&A.sfx?A:null;}catch(_){return null;}};
+    // 一次性的小零件：帶通噪音（頻率可以滑）、音（可以滑音、可以加低通）
+    function nz(c,o,t,dur,f0,f1,q,v,a){const s=c.createBufferSource();s.buffer=nb(c);s.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+      const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+(a||0.006));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(f);f.connect(g);g.connect(o);s.start(t,Math.random()*0.5);s.stop(t+dur+0.03);}
+    function tn(c,o,t,dur,f0,f1,v,type,a,lp){const s=c.createOscillator();s.type=type||'sine';s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(f1,t+dur);
+      const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+(a||0.005));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);let n=s;if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);n=f;}n.connect(g);g.connect(o);s.start(t);s.stop(t+dur+0.03);}
+    // 小噴（約 0.25 秒）：亮的「嘶」＋中間的氣＋低的「啵」＋往上一挑；ch＝連噴第幾下（越連越高）、pf＝完美
+    function miniAt(c,o,t,lv,pf,ch){const m=1+0.07*Math.min(6,Math.max(0,(ch||1)-1)),v=lv*V.mini;
+      nz(c,o,t,0.22,5200*m,2400*m,1.1,1.0*v,0.004);nz(c,o,t,0.13,1500*m,700*m,1.4,0.8*v);tn(c,o,t,0.13,190*m,55,0.95*v);tn(c,o,t+0.02,0.17,650*m,1500*m,0.22*v,'triangle');
+      if(pf){tn(c,o,t+0.06,0.3,2637*m,2637*m,0.2*v);tn(c,o,t+0.06,0.18,3951*m,3951*m,0.1*v);}}
+    // 加速器（約 1.3 秒）：點火「喀」＋低音「轟」＋越來越高的低吼＋噴射呼嘯（由低往高掃）＋火花沙沙；p＞1＝二段（比較高、比較短的轟）
+    function nitroAt(c,o,t,lv,p){p=p||1;const v=lv*V.nitro;
+      nz(c,o,t,0.05,3200,3200,1,0.9*v,0.002);tn(c,o,t,0.6/p,115*p,32,1.0*v);tn(c,o,t,0.95,62*p,220*p,0.5*v,'sawtooth',0.03,650);
+      nz(c,o,t,1.3/p,320*p,2300*p,0.9,1.0*v,0.06);nz(c,o,t+0.04,0.55,2600,6200,1.6,0.5*v,0.02);}
+    // 開始甩尾那一下「吱」
+    function chirpAt(c,o,t,lv){const v=lv*V.chirp;nz(c,o,t,0.3,2700,1900,6,2.2*v,0.012);tn(c,o,t,0.26,1550,1250,0.1*v,'triangle',0.012);}
+    function shot(f,...a){const A=AC();if(!A)return false;try{f(A.ctx,A.sfx,A.ctx.currentTime+0.005,...a);return true;}catch(_){return false;}}
+    // 一直響的那組：引擎、甩尾、噴射火焰（一進遊戲就建，音量 0；離開停掉、放掉）
+    function rigAt(c,o){const N=[],src=x=>{N.push(x);return x;},G=v=>{const g=c.createGain();g.gain.value=v;return g;};
+      // 引擎：鋸齒＋方波 → 低通（很低）→ 很小聲
+      const eo1=src(c.createOscillator()),eo2=src(c.createOscillator());eo1.type='sawtooth';eo2.type='square';eo1.frequency.value=60;eo2.frequency.value=30;
+      const ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=300;const eg2=G(0.35),eg=G(0);eo1.connect(ef);eo2.connect(eg2);eg2.connect(ef);ef.connect(eg);eg.connect(o);
+      // 甩尾：兩條窄帶通噪音（1.9k、3.3k）＋一個會抖的高音 → 抖動（8 Hz）→ 音量
+      const sg=G(0),sf=G(1),sn=src(c.createBufferSource());sn.buffer=nb(c);sn.loop=true;
+      const b1=c.createBiquadFilter();b1.type='bandpass';b1.frequency.value=1900;b1.Q.value=7;const b2=c.createBiquadFilter();b2.type='bandpass';b2.frequency.value=3300;b2.Q.value=10;const b2g=G(0.6);
+      sn.connect(b1);b1.connect(sf);sn.connect(b2);b2.connect(b2g);b2g.connect(sf);
+      const sq=src(c.createOscillator());sq.type='triangle';sq.frequency.value=1300;const vib=src(c.createOscillator());vib.frequency.value=11;const vg=G(35);vib.connect(vg);vg.connect(sq.frequency);const sqg=G(0.05);sq.connect(sqg);sqg.connect(sf);
+      const fl=src(c.createOscillator());fl.frequency.value=8;const flg=G(0.3);fl.connect(flg);flg.connect(sf.gain);sf.connect(sg);sg.connect(o);
+      // 噴射火焰：低的轟轟（低通 900）＋中間的呼（帶通 1.8k）→ 快速閃動（17 Hz）→ 音量
+      const jg=G(0),jf=G(1),jn=src(c.createBufferSource());jn.buffer=nb(c);jn.loop=true;const jl=c.createBiquadFilter();jl.type='lowpass';jl.frequency.value=900;const jb=c.createBiquadFilter();jb.type='bandpass';jb.frequency.value=1800;jb.Q.value=1.2;const jbg=G(0.5);
+      jn.connect(jl);jl.connect(jf);jn.connect(jb);jb.connect(jbg);jbg.connect(jf);const jfl=src(c.createOscillator());jfl.frequency.value=17;const jflg=G(0.25);jfl.connect(jflg);jflg.connect(jf.gain);jf.connect(jg);jg.connect(o);
+      const t0=c.currentTime;for(const x of N)x.start(t0,x.buffer?Math.random()*0.5:undefined);st.rig++;
+      return {c,o,eo1,eo2,ef,eg,sg,b1,b2,sq,jg,jl,pd:0,
+        stop(){const n=c.currentTime;for(const g of [eg,sg,jg])try{g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,0.04);}catch(_){}for(const x of N)try{x.stop(n+0.25);}catch(_){}setTimeout(()=>{for(const g of [eg,sg,jg])try{g.disconnect();}catch(_){}},500);}};}
+    // 每格：k＝自己那台車、run＝在跑（不是選單／暫停）；gS 設音量、順便排「0.35 秒後沒再叫就自己淡掉」（遊戲停住、大世界暫停時不會一直吱吱叫）
+    const gS=(g,v,t,tau)=>{const a=g.gain;a.cancelScheduledValues(t);a.setTargetAtTime(v,t,tau);if(v>0)a.setTargetAtTime(0,t+0.35,0.08);};
+    function step(H,k,run){if(!H)return;const c=H.c,t=c.currentTime,v=Math.min(1.3,Math.abs(k.sp)/(PH.top*(k.cm||1))),b=k.boostT>0?1:k.miniT>0?0.5:0;
+      const fq=55+v*95+b*25+(k.drift?8:0);H.eo1.frequency.setTargetAtTime(fq,t,0.08);H.eo2.frequency.setTargetAtTime(fq*0.5,t,0.08);H.ef.frequency.setTargetAtTime(260+v*420+b*200,t,0.1);
+      const eV=run?(0.007+v*0.006+b*0.003)*V.eng:0;gS(H.eg,eV,t,0.12);
+      const sk=run&&(k.drift||k.slipT>0)&&k.sp>8&&!k.air,sV=sk?(k.drift?0.75:0.55)*(0.6+0.4*Math.min(1,v))*V.skid:0;gS(H.sg,sV,t,sV>0?0.025:0.07);
+      H.b1.frequency.setTargetAtTime(1700+v*450,t,0.05);H.b2.frequency.setTargetAtTime(3000+v*600,t,0.05);H.sq.frequency.setTargetAtTime(1150+v*350,t,0.05);
+      if(run&&k.drift&&!H.pd&&k.sp>8&&!k.air){chirpAt(c,H.o,t+0.005,1);st.chirp++;}H.pd=k.drift;
+      const jV=run?(k.boostT>0?1:k.miniT>0?0.45:0)*V.jet:0;gS(H.jg,jV,t,jV>0?0.03:0.15);H.jl.frequency.setTargetAtTime(700+v*500,t,0.1);
+      const n=st.now;n.eng=eV;n.skid=sV;n.jet=jV;const m=st.max;if(eV>m.eng)m.eng=eV;if(sV>m.skid)m.skid=sV;if(jV>m.jet)m.jet=jV;}
+    return {V,st,nb,miniAt,nitroAt,chirpAt,rigAt,
+      rig(){const A=AC();if(!A)return null;try{return rigAt(A.ctx,A.sfx);}catch(_){return null;}},step,
+      mini(lv,pf,ch){if(shot(miniAt,lv,pf,ch))st.mini++;},nitro(lv,p){if(shot(nitroAt,lv,p))st.nitro++;}};})();
   // ================= 大世界的機台：懷舊遊戲角第二排（第一排四台後面，中間），螢幕朝北（巷子），上面有亮招牌 =================
   const P={x:31,z:17.35};K.P=P;
   {const g=new THREE.Group(),L=(c,e,i)=>new THREE.MeshLambertMaterial({color:c,emissive:e||'#000',emissiveIntensity:i||0});
@@ -24015,18 +24072,18 @@ var KT=(()=>{const K={on:false,ph:'off'};
   function wkFeed(t){if(!WK.feed)return;WK.feed.textContent=t;WK.feed.style.opacity=1;WK.feedT=1.4;}
   function wkScore(p){p=Math.round(p);if(p<=0)return;WK.score+=p;}
   function wkEv(c,k,a){
-    if(k==='mini'){const m=a.chain>=2?1+0.5*(a.chain-1):1;wkScore((a.perfect?60:30)*m);wkFeed(a.chain>=2?`💨 連噴 ×${a.chain}${a.perfect?'（完美）':''}`:a.assist?'⚡ 小噴（輔助）':a.perfect?'⚡ 完美小噴！':'⚡ 小噴');snd('RC-S03',{vol:a.perfect?0.5:0.35,rate:1.5},'whoosh');}
+    if(k==='mini'){const m=a.chain>=2?1+0.5*(a.chain-1):1;wkScore((a.perfect?60:30)*m);wkFeed(a.chain>=2?`💨 連噴 ×${a.chain}${a.perfect?'（完美）':''}`:a.assist?'⚡ 小噴（輔助）':a.perfect?'⚡ 完美小噴！':'⚡ 小噴');KSND.mini(a.perfect?1:0.85,a.perfect,a.chain);}
     else if(k==='drift'){if(a.t>=0.35&&a.why!=='wall')wkScore(a.t*Math.min(a.b,50)*1.2);}
     else if(k==='full'){wkFeed('🔥 加速器 +1');snd('RC-S06',{vol:0.5},'ding');}
-    else if(k==='nitro'){wkFeed('🔥 加速器！');snd('RC-S03',{vol:0.9},'takeoff');}
-    else if(k==='dual'){wkFeed('🔥🔥 二段加速！');wkScore(40);snd('RC-S03',{vol:0.7,rate:1.2},'takeoff');}
+    else if(k==='nitro'){wkFeed('🔥 加速器！');KSND.nitro(1);}
+    else if(k==='dual'){wkFeed('🔥🔥 二段加速！');wkScore(40);KSND.nitro(0.85,1.25);}
     else if(k==='early')wkFeed('早了一點（等車頭轉回來再噴）');
     else if(k==='slip'){wkFeed('💨 打滑！車頭還沒回正');snd('RC-S05',{vol:0.25,rate:1.6},'thud');}
     else if(k==='cut')wkFeed('✂️ 斷位！');
     else if(k==='double')wkFeed('🌀 雙甩');
     else if(k==='wall'){snd('RC-S05',{vol:cl(a.v/30,0.15,0.8)},'thud');}
     else if(k==='gLost')wkFeed(`💥 甩尾中撞到，這一甩的氣少一半`);
-    else if(k==='wallboost')wkFeed('⚡ 撞牆小噴');}
+    else if(k==='wallboost'){wkFeed('⚡ 撞牆小噴');KSND.mini(0.7);}}
   // ---- 手機按鈕＋上面的「小孩模式／換卡丁車」＋提示字（2026-12-09.39 使用者：「手機橫向都看不到甩尾、還有跑步切換按鈕」「要增加小孩模式的按鈕」「卡丁車更換的地方獨立出來」）----
   //   右下角一團（橫拿、直拿都放得下）：一般＝💨甩尾（最大顆、在最右下）、⚡小噴（左邊）、🔥加速器（上面）；小孩模式＝跟賽道一樣的招式按鈕。
   //   開卡丁車時「跳」「走路／跑步」鈕藏起來（卡丁車用不到）。右上兩顆小鈕：👶 小孩模式開關、🎨 換卡丁車（打開換車面板）。
@@ -24094,13 +24151,9 @@ var KT=(()=>{const K={on:false,ph:'off'};
   /* 電腦：小孩模式的數字鍵 1～7（跟賽道一樣） */
   addEventListener('keydown',e=>{if(!WK.on||!SAVE.kid||e.repeat)return;const m={Digit1:'light',Digit2:'single',Digit3:'chain',Digit4:'double',Digit5:'cut',Digit6:'opt',Digit7:'nitro',Numpad1:'light',Numpad2:'single',Numpad3:'chain',Numpad4:'double',Numpad5:'cut',Numpad6:'opt',Numpad7:'nitro'}[e.code];if(m)WK.kq=m;});
   // ---- 引擎聲（跟賽道一樣自己合成；接在音效音量上） ----
-  function wkEngStart(){if(WK.eng)return;try{const A=AUDIO.A,c=A&&A.ctx;if(!c)return;const out=A.sfx||A.master||c.destination;
-      const g=c.createGain();g.gain.value=0;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const o1=c.createOscillator(),o2=c.createOscillator();o1.type='sawtooth';o2.type='square';o1.frequency.value=60;o2.frequency.value=30;
-      const g2=c.createGain();g2.gain.value=0.35;o1.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.connect(out);o1.start();o2.start();WK.eng={c,g,f,o1,o2,g2};}catch(_){WK.eng=null;}}
-  function wkEngStep(k){const E=WK.eng;if(E){const v=Math.abs(k.sp)/(PH.top*k.cm),b=k.boostT>0?1:k.miniT>0?0.5:0,t=E.c.currentTime,fq=55+v*95+b*25+(k.drift?8:0);
-      E.o1.frequency.setTargetAtTime(fq,t,0.08);E.o2.frequency.setTargetAtTime(fq*0.5,t,0.08);E.f.frequency.setTargetAtTime(500+v*900+b*600,t,0.1);E.g.gain.setTargetAtTime(0.04+v*0.03+b*0.02,t,0.12);}
-    try{if(typeof GMUS!=='undefined'&&GMUS.fxLoop)GMUS.fxLoop('wkSk','RC-S04',(k.drift||k.slipT>0)&&k.sp>8&&!k.air?0.18:0);}catch(_){}}
-  function wkEngStop(){const E=WK.eng;if(E){try{E.g.gain.setTargetAtTime(0,E.c.currentTime,0.05);E.o1.stop(E.c.currentTime+0.2);E.o2.stop(E.c.currentTime+0.2);setTimeout(()=>{try{E.g.disconnect();}catch(_){}},400);}catch(_){}}WK.eng=null;try{GMUS.fxLoop('wkSk',null,0);}catch(_){}}
+  function wkEngStart(){if(WK.eng)return;WK.eng=KSND.rig();}   /* 2026-12-18.2 引擎很小聲、甩尾／小噴／加速器是主角（KSND） */
+  function wkEngStep(k){if(!WK.eng)wkEngStart();if(WK.eng)KSND.step(WK.eng,k,true);}
+  function wkEngStop(){const E=WK.eng;WK.eng=null;if(E)try{E.stop();}catch(_){}}
   // ---- 朋友開卡丁車坐可愛人物：他的大世界人物藏起來，名字牌、在玩什麼的牌子移到卡丁車上（每一格，在 remApply 之後） ----
   function wkRem(P){for(const q of P.values()){const R=q.rem;if(!R)continue;const on=!!(R.rd&&R.rd.o&&typeof R.rd.k==='string'&&R.rd.k.indexOf('kart@')===0&&wkDrv(R.rd.k));
       if(on&&R.A.root.visible){R.A.root.visible=false;R.rd.o.visible=true;}
@@ -24204,29 +24257,29 @@ var KT=(()=>{const K={on:false,ph:'off'};
 
   // 事件：提示、聲音、甩尾教室
   K.onEv=(c,k,a)=>{if(!R||!c.me)return;
-    if(k==='mini'){feed(a.assist?'⚡ 小噴（輔助）':a.perfect?'⚡ 完美小噴！':'⚡ 小噴',a.perfect?'y':'b');snd('RC-S03',{vol:a.perfect?0.5:0.35,rate:1.5},'whoosh');if(a.chain>=2){const e=$('ktCombo');e.innerHTML=`連噴 <b>×${a.chain}</b>`;e.style.opacity=1;comboT=1.6;}}
+    if(k==='mini'){feed(a.assist?'⚡ 小噴（輔助）':a.perfect?'⚡ 完美小噴！':'⚡ 小噴',a.perfect?'y':'b');KSND.mini(a.perfect?1:0.85,a.perfect,a.chain);if(a.chain>=2){const e=$('ktCombo');e.innerHTML=`連噴 <b>×${a.chain}</b>`;e.style.opacity=1;comboT=1.6;}}
     else if(k==='early')feed('早了一點（等車頭轉回來）','r');
     else if(k==='slip'){feed('💨 打滑！車頭還沒回正','r');snd('RC-S05',{vol:0.25,rate:1.6},'thud');}
     else if(k==='full'){feed('🔥 加速器 +1','y');snd('RC-S06',{vol:0.5},'ding');}
-    else if(k==='nitro'){snd('RC-S03',{vol:0.9},'takeoff');}
+    else if(k==='nitro'){KSND.nitro(1);}
     else if(k==='wall'){snd('RC-S05',{vol:cl(a.v/30,0.15,0.8)},'thud');}
     else if(k==='bump'){snd('RC-S05',{vol:0.2,rate:1.3},'thud');}
     else if(k==='draft')feed('🌬️ 尾流！','g');
     else if(k==='gLost')feed(`💥 甩尾中撞牆，這一甩的氣少一半 −${Math.round(a.v)}`,'r');
-    else if(k==='start'){feed(a.t||'🚀 起步加速！','y');}
+    else if(k==='start'){feed(a.t||'🚀 起步加速！','y');KSND.mini(1,false,3);}
     else if(k==='record'){if(R.mode!=='learn'){feed('🏆 最快一圈新紀錄！','y');R.newRec=true;}}
     else if(k==='lap'){if(R.laps){if(a.n<R.laps){feed(`第 ${a.n} 圈 ${fmt(a.lt)}`,'g');snd('RC-S06',{vol:0.6},'ding');if(a.n===R.laps-1)big('最後一圈！',1.2);}}else feed(`一圈 ${fmt(a.lt)}`,'g');}
     else if(k==='finish'){big(R.mode==='ta'?`🏁 ${fmt(c.finT)}`:`🏁 第 ${standings().indexOf(c)+1} 名！`,2.5);}
     else if(k==='reset')feed(c.kidMode?'🪄 幫你放回賽道了':'↩️ 回到賽道','b');
     else if(k==='item'){feed(`🎁 拿到 ${ITEMS[a.it].e} ${ITEMS[a.it].n}`,'y');snd('RC-S06',{vol:0.4,rate:1.4},'ding');hudDirty();}
-    else if(k==='useitem'){hudDirty();if(a.it==='bubble')feed('🫧 泡泡罩保護 6 秒','b');else if(a.it==='rocket')snd('RC-S03',{vol:0.8},'takeoff');else if(a.it==='magnet')feed('🧲 衝向前面那台！','b');else if(a.it==='bolt'){feed('⚡ 落雷！前面的車都變小了','y');}}
+    else if(k==='useitem'){hudDirty();if(a.it==='bubble')feed('🫧 泡泡罩保護 6 秒','b');else if(a.it==='rocket')KSND.nitro(0.85);else if(a.it==='magnet')feed('🧲 衝向前面那台！','b');else if(a.it==='bolt'){feed('⚡ 落雷！前面的車都變小了','y');}}
     else if(k==='hurt'){const n={balloon:'🎈 被水球打中！',honey:'🍯 黏到蜂蜜，變慢了',bolt:'⚡ 被落雷打到，變小了'}[a.kind];feed(n||'被打中','r');snd('RC-S05',{vol:0.5},'thud');if(R.drift){R.drift.pot=0;R.drift.mult=1;}}
     else if(k==='hitok')feed(`🎯 打中 ${a.who}！`,'g');
     else if(k==='shieldpop')feed('🫧 泡泡罩擋掉了攻擊','b');
-    else if(k==='teamboost'){big('🔋 隊伍加速器！',1.4);snd('RC-S03',{vol:1},'takeoff');}
+    else if(k==='teamboost'){big('🔋 隊伍加速器！',1.4);KSND.nitro(1);}
     else if(k==='teamboostE')feed('對手開了隊伍加速器！','r');
-    else if(k==='dual'){feed('🔥 二段加速！','y');snd('RC-S03',{vol:0.6,rate:1.2},'takeoff');}
-    else if(k==='wallboost')feed('🪶 撞牆反彈小噴！','b');
+    else if(k==='dual'){feed('🔥 二段加速！','y');KSND.nitro(0.85,1.25);}
+    else if(k==='wallboost'){feed('🪶 撞牆反彈小噴！','b');KSND.mini(0.7);}
     else if(k==='cut'||k==='double'){const nw=performance.now();if(nw-(hudC.tq||0)>2500){hudC.tq=nw;feed(k==='cut'?'✂️ 斷位甩':'🌀 雙甩','b');}}   /* 不要每甩一次就跳 */
     else if(k==='dscore')feed(`🌀 +${Math.round(a.v)} 分`,'y');
     if(R.drift){const D=R.drift;if(k==='mini'){D.mult=1+0.25*Math.min(8,a.chain);D.score+=(a.perfect?100:50)*D.mult;}else if(k==='wall'&&a.ang>8){if(D.pot>0)feed(`💥 撞牆！這一甩 ${Math.round(D.pot)} 分沒了`,'r');D.pot=0;D.mult=1;}else if(k==='slip'){D.mult=1;}}
@@ -24327,14 +24380,11 @@ var KT=(()=>{const K={on:false,ph:'off'};
     c.clearRect(0,0,W,H);c.drawImage(miniBg.cv,0,0);for(const k of R.karts){const [a,b]=P(k.x,k.z);c.fillStyle=k.col;c.beginPath();c.arc(a,b,k.me?5.5:4,0,7);c.fill();if(k.me){c.strokeStyle='#fff';c.lineWidth=2;c.stroke();}}}
 
   // ================= 引擎聲（自己合成：照速度變音高；接在音效音量上，🔊 關掉就沒聲音） =================
-  const ENG={on:false};
-  function engStart(){if(ENG.on)return;try{const A=AUDIO.A,c=A&&A.ctx;if(!c)return;const out=A.sfx||A.master||c.destination;
-      const g=c.createGain();g.gain.value=0;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const o1=c.createOscillator(),o2=c.createOscillator();o1.type='sawtooth';o2.type='square';o1.frequency.value=60;o2.frequency.value=30;
-      const g2=c.createGain();g2.gain.value=0.35;o1.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.connect(out);o1.start();o2.start();Object.assign(ENG,{on:true,c,g,f,o1,o2,g2});}catch(_){}}
-  function engStep(){if(!ENG.on||!R)return;const me=R.me,v=Math.abs(me.sp)/(PH.top*me.cm),b=me.boostT>0?1:me.miniT>0?0.5:0,t=ENG.c.currentTime,run=K.ph==='race'||K.ph==='res';
-    const fq=55+v*95+b*25+(me.drift?8:0);ENG.o1.frequency.setTargetAtTime(fq,t,0.08);ENG.o2.frequency.setTargetAtTime(fq*0.5,t,0.08);ENG.f.frequency.setTargetAtTime(500+v*900+b*600,t,0.1);ENG.g.gain.setTargetAtTime(run?0.045+v*0.03+b*0.02:0,t,0.12);
-    try{if(typeof GMUS!=='undefined'&&GMUS.fxLoop)GMUS.fxLoop('ktSk','RC-S04',run&&(me.drift||me.slipT>0)&&me.sp>8?0.18:0);}catch(_){}}
-  function engStop(){if(!ENG.on)return;try{ENG.o1.stop();ENG.o2.stop();ENG.g.disconnect();}catch(_){}ENG.on=false;try{GMUS.fxLoop('ktSk',null,0);}catch(_){}}
+  const ENG={on:false};   /* 2026-12-18.2 引擎很小聲、甩尾／小噴／加速器是主角：都在 KSND（kt1_data.js） */
+  K.KSND=KSND;   /* 測試量數字用 */
+  function engStart(){if(ENG.on)return;const H=KSND.rig();if(H)Object.assign(ENG,{on:true,H});}
+  function engStep(){if(!R)return;if(!ENG.on&&K.on)engStart();if(!ENG.on)return;KSND.step(ENG.H,R.me,K.ph==='race'||K.ph==='res');}   /* 還沒開聲音（手機要先點一下）就之後再建 */
+  function engStop(){if(!ENG.on)return;try{ENG.H.stop();}catch(_){}ENG.on=false;ENG.H=null;}
 
   // ================= 鍵盤 =================
   K.key=(e,down)=>{if(!K.on)return false;if(e.metaKey||e.altKey)return false;const c=e.code;
@@ -31177,7 +31227,7 @@ window.__lite={LITE,LTILE};   /* 除錯用 */
   {const e=document.getElementById('eco');if(e)e.checked=POWER.save;}renderer.setPixelRatio(pixelRatio());fitView(true);renderer.shadowMap.needsUpdate=true;liteView();
   toast(LITE.on?'🐢 輕量模式：只看近的地方、遠處起霧（重新整理後會再更順一點）':'輕量模式關掉：看得到遠方了');};
  /* 大世界裡連續 15 秒每秒不到 18 張：提示一次可以打開（每次打開網頁最多一次；自己關掉過就不提示） */
- let n0=0;setInterval(()=>{const n=LITE.fc-n0;n0=LITE.fc;if(LITE.on||LITE.tip||!started||document.hidden||mode!=='walk'||busyG()||PAINT.on||RB.on||SKI.on||SKI.ride||document.body.classList.contains('bwon'))return;   /* 2026-12-10 玩遊戲時不跳提示（會蓋到遊戲的資訊框） */let off=false;try{off=localStorage.getItem('home-lite')==='0';}catch(_){}if(off)return;
+ let n0=0;setInterval(()=>{const n=LITE.fc-n0;n0=LITE.fc;if(LITE.on||LITE.tip||!started||document.hidden||mode!=='walk'||(typeof PK!=='undefined'&&PK.busy&&PK.busy())||PAINT.on||RB.on||SKI.on||SKI.ride||document.body.classList.contains('bwon'))return;   /* 2026-12-10 玩遊戲時不跳提示（會蓋到遊戲的資訊框） *//* 2026-12-18.3 busyG 是滑雪那塊裡面的、這裡拿不到（一直丟 ReferenceError）→ 改用 PK.busy（所有遊戲、坐車都算） */let off=false;try{off=localStorage.getItem('home-lite')==='0';}catch(_){}if(off)return;
   LITE.slow=n/15<18?(LITE.slow||0)+1:0;if(LITE.slow>=1){LITE.tip=true;toast('畫面有點卡：可以到選單打開「🐢 輕量模式」');}},15000);}
 
 /* ---------------- 全螢幕、上一頁 ---------------- */
