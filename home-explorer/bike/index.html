@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-19.2">
+<meta name="app-version" content="2026-12-19.14">
 <meta name="theme-color" content="#1a3a5a">
 <title>騎腳踏車上學（大肚區）</title>
 <style>
@@ -96,6 +96,15 @@
   .jr{display:flex;gap:8px;align-items:center;margin-top:8px}.jr input{flex:1}.jr .bb{width:auto;margin:0;padding:10px 16px}
   @media (max-height:430px){#tVeh{margin-bottom:5px}#tVeh button{padding:4px 3px;font-size:14px}#tVeh small{display:none}#blk{bottom:calc(140px + var(--sab))}#blk button{width:46px;height:38px}.lkr{margin:3px 0}.lkr button.sw{width:26px;height:26px}.box{padding:10px 14px}.box h1{font-size:20px}#tDest button{padding:6px 4px;font-size:14px}.bb{padding:8px;margin-top:6px}#rsStars{font-size:32px}#rsScore{font-size:22px}#tRmap{max-height:90px}#tRoute button{padding:4px 3px;font-size:13px}
     #joy{width:116px;height:116px}#joyK{left:33px;top:33px}#bBrake{width:74px;height:74px}#bBell,#bLookL,#bLookR{width:50px;height:50px}#bBoost{width:60px;height:60px}#toasts{top:calc(96px + var(--sat));max-width:min(300px,44vw)}#toasts .t:nth-child(n+3){display:none}#toasts .t{font-size:13px;padding:5px 9px}#hud{max-width:min(300px,44vw)}}
+  /* 2026-12-19 手機橫拿（矮）：標題分兩欄，左邊選車、地點、路線，右邊出發和其他按鈕，不用往下捲才看到「出發」 */
+  .tcolL,.tcolR{display:contents}
+  /* 有畫面蓋著（標題、出發前檢查、暫停、結算…）的時候，騎車時的提示訊息先藏起來，不要從後面露出來、蓋到按鈕 */
+  body:has(.pan:not([hidden])) #toasts{display:none}
+  /* 關掉的按鈕黏在框的最下面（學習卡 39 張要捲很久才看到「回去」、手機橫拿看不到「好了」） */
+  #alBack,#setBack,#lkOk,#lbBack{position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 14px rgba(8,18,34,.85)}
+  @media (max-height:430px){#chkList{gap:5px;margin:5px 0}#chkList button{padding:5px 10px;font-size:15px}#chkList .ce{font-size:20px}#check .box h2{margin:0 0 2px}}
+  @media (max-height:500px) and (min-aspect-ratio:4/3){#title .box{width:min(920px,98vw);display:flex;gap:14px;align-items:flex-start}
+    #title .tcolL{display:block;flex:1.25;min-width:0}#title .tcolR{display:block;flex:1;min-width:0}#title .sub{display:none}#tRmap{max-height:110px}#title .note{font-size:10.5px;line-height:1.35}}
   @media (max-width:520px){#tDest{grid-template-columns:1fr}#toasts{top:calc(160px + var(--sat))}}
 </style>
 </head>
@@ -111,11 +120,11 @@
   <div id="rbt"><button id="bLookL">👀<br>左</button><button id="bLookR">👀<br>右</button><button id="bBell">🔔</button><button id="bBoost">⚡<br>加速</button><button id="bBrake">🛑<br>煞車</button></div></div>
 
 <div id="title" class="pan" hidden><div class="box">
-  <h1 id="tH1">🚲 騎腳踏車上學</h1><div class="sub">台中市大肚區・從便利商店（文昌路二段）出發，路上會遇到真的會發生的交通狀況。邊騎邊學怎麼保護自己。</div>
-  <div id="tVeh"></div><div id="tDest"></div><div id="tRouteBox"><div id="tRoute"></div><canvas id="tRmap" width="560" height="220"></canvas></div><div id="tMode"></div>
+  <div class="tcolL"><h1 id="tH1">🚲 騎腳踏車上學</h1><div class="sub">台中市大肚區・從便利商店（文昌路二段）出發，路上會遇到真的會發生的交通狀況。邊騎邊學怎麼保護自己。</div>
+  <div id="tVeh"></div><div id="tDest"></div><div id="tRouteBox"><div id="tRoute"></div><canvas id="tRmap" width="560" height="220"></canvas></div></div><div class="tcolR"><div id="tMode"></div>
   <button id="tGo" class="bb go">🚲 出發</button>
   <div class="two"><button id="tNet" class="bb">👥 一起騎（連線）</button><button id="tCards" class="bb">📒 學習卡</button><button id="tLook" class="bb">👕 換造型</button><button id="tSet" class="bb gray">⚙️ 設定、操作</button></div><button id="tHome" class="bb gray">🏠 回我家漫遊</button>
-  <div class="note">地圖資料 © OpenStreetMap 貢獻者（ODbL）・田、樹林、溝渠等土地使用：內政部國土測繪中心 國土利用現況調查（112 年，政府資料開放授權）・房子：臺中市政府 建物GIS圖資（114 年，政府資料開放授權）・商店、郵局、機關等地標：OpenStreetMap・高度 SRTM。房子的外框、樓層、每塊地是什麼是真的；牆面樣式、田裡種什麼是電腦配的。交通規則照《道路交通安全規則》。</div>
+  <div class="note">地圖資料 © OpenStreetMap 貢獻者（ODbL）・田、樹林、溝渠等土地使用：內政部國土測繪中心 國土利用現況調查（112 年，政府資料開放授權）・房子：臺中市政府 建物GIS圖資（114 年，政府資料開放授權）・商店、郵局、機關等地標：OpenStreetMap・高度：內政部地政司 20 公尺網格數值地形模型（2026 年版，政府資料開放授權）。房子的外框、樓層、每塊地是什麼是真的；牆面樣式、田裡種什麼是電腦配的。交通規則照《道路交通安全規則》。</div></div>
 </div></div>
 <div id="check" class="pan" hidden><div class="box"><h2 id="chkTitle"></h2><div class="sub" id="chkSub"></div><div style="font-weight:800">出發前檢查（點一下）</div><div id="chkList"></div><button id="chkGo" class="bb go">🚲 檢查好了，出發！</button></div></div>
 <div id="pause" class="pan" hidden><div class="box"><h2>⏸ 暫停</h2><button id="pContinue" class="bb go">▶️ 繼續騎</button><button id="pRestart" class="bb">🔁 從便利商店重新開始</button><button id="pSet" class="bb gray">⚙️ 設定、操作</button><button id="pTitle" class="bb gray">⏏️ 回標題</button></div></div>
@@ -656,7 +665,7 @@ function buildTile(ti,tj){const K=tkey(ti,tj);const grp=new THREE.Group();const 
     if(e.c>=3&&e.c<=11){if(!REALB)for(const side of [-1,1]){let s=s0+1.5+rnd()*2;while(s<s1-2){edgeAt(e,s,o);const r=rightOf(o.tx,o.tz);const px=o.x+r.x*side*(half+6),pz=o.z+r.z*side*(half+6);
         o.lt=landAt(px,pz);const town=o.lt===3||(o.lt===0&&townAt(px,pz)>=7);s+=house(e,s,side,town&&e.c!==11,o);}}
       /* 電線桿：一邊每 32 m */
-      if(e.c>=6&&e.c<=9){const side=hash(ei,5)<0.5?-1:1;let prev=null;for(let s=Math.ceil(s0/32)*32;s<s1;s+=32){edgeAt(e,s,o);const r=rightOf(o.tx,o.tz);const px=o.x+r.x*side*(half+0.6),pz=o.z+r.z*side*(half+0.6);if(osmBldAt(px,pz,0.3)){prev=null;continue;}const y=yOf(px,pz);
+      if(e.c>=6&&e.c<=9){const side=hash(ei,5)<0.5?-1:1;let prev=null;for(let s=Math.ceil(s0/32)*32;s<s1;s+=32){edgeAt(e,s,o);const r=rightOf(o.tx,o.tz);const px=o.x+r.x*side*(half+0.6),pz=o.z+r.z*side*(half+0.6);if(osmBldAt(px,pz,0.3)||roadClear(px,pz,'all')<0.3){prev=null;continue;}const y=yOf(px,pz);
         gP.cyl(px,y,pz,0.13,9,col('#9a9a94'),5);gP.box(px,y+8.3,pz,1.6,0.12,0.12,Math.atan2(o.tx,o.tz),col('#5a5a5a'));coll.push({x:px,z:pz,hw:0.2,hd:0.2,ang:0});
         const cur={x:px,y:y+8.4,z:pz,r};if(prev)for(const off of [-0.6,0,0.6])wires.push(prev.x+prev.r.x*off,prev.y,prev.z+prev.r.z*off,cur.x+r.x*off,cur.y,cur.z+r.z*off);prev=cur;}}
       /* 鄉下路邊的樹、檳榔樹 */
@@ -707,8 +716,10 @@ function buildTile(ti,tj){const K=tkey(ti,tj);const grp=new THREE.Group();const 
         /* 對面那條路有多寬 */
         let oppHalf=half;for(const L2 of legs){if(L2===L)continue;if(L2.d.x*tin.x+L2.d.z*tin.z>0.8)oppHalf=L2.half;}
         far.x=n.x+tin.x*(n.r+1.0)+rIn.x*(oppHalf+0.8);far.z=n.z+tin.z*(n.r+1.0)+rIn.z*(oppHalf+0.8);
+        /* 2026-12-19 桿子不能在路上（路歪、寬度不一樣時會落在路裡，機車騎過去撞到）：往外推到離每條路 0.5 m */{if(roadClear(far.x,far.z,'all')<0.5){let ok=null;for(let d=0.5;d<=10&&!ok;d+=0.5)for(const [ax,az] of [[rIn.x,rIn.z],[tin.x,tin.z],[-tin.x,-tin.z],[rIn.x+tin.x,rIn.z+tin.z],[rIn.x-tin.x,rIn.z-tin.z],[-rIn.x,-rIn.z]]){const L=Math.hypot(ax,az)||1;const x=far.x+ax/L*d,z=far.z+az/L*d;if(roadClear(x,z,'all')>=0.5){ok={x,z};break;}}
+          if(ok){far.x=ok.x;far.z=ok.z;}else far.noColl=true;}}
         const y=yOf(far.x,far.z);gP.cyl(far.x,y,far.z,0.14,6.2,C.pole,6);const armL=Math.min(oppHalf+0.6,6);gP.box(far.x-rIn.x*armL/2,y+5.9,far.z-rIn.z*armL/2,armL,0.16,0.16,Math.atan2(tin.x,tin.z),C.pole);
-        coll.push({x:far.x,z:far.z,hw:0.2,hd:0.2,ang:0});
+        if(!far.noColl)coll.push({x:far.x,z:far.z,hw:0.2,hd:0.2,ang:0});
         const hx=far.x-rIn.x*(armL-0.6),hz=far.z-rIn.z*(armL-0.6);const head=new THREE.Group();head.position.set(hx,y+5.4,hz);head.rotation.y=Math.atan2(-tin.x,-tin.z);
         const hb=new THREE.Mesh(PROTO.sigHead,PROTO.sigHeadMat);head.add(hb);const g=n.sig.grp[e.i]||0;const lamps={};
         for(const [cl,xo,hex] of [['r',-0.36,'#ff3a2a'],['y',0,'#ffc21a'],['g',0.36,'#2aff7a']]){const m=new THREE.MeshBasicMaterial({color:'#222'});const lp=new THREE.Mesh(PROTO.lamp,m);lp.position.set(-xo,0,0.13);head.add(lp);lamps[cl]={m,on:new THREE.Color(hex),off:new THREE.Color('#262626')};}
@@ -754,7 +765,7 @@ function buildTile(ti,tj){const K=tkey(ti,tj);const grp=new THREE.Group();const 
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,MAT.wire));}
   if(trees.length){for(const kind of [0,1]){const L=trees.filter(t=>t[3]===kind);if(!L.length)continue;const im=new THREE.InstancedMesh(kind?PROTO.palm:PROTO.tree,MAT.solid,L.length);const m4=new THREE.Matrix4(),q=new THREE.Quaternion();
     L.forEach((t,k)=>{q.setFromAxisAngle(new V3(0,1,0),hash(t[0]|0,t[2]|0)*TAU);m4.compose(new V3(t[0],t[1]-0.1,t[2]),q,new V3(t[4],t[4]*(kind?1.1:1),t[4]));im.setMatrixAt(k,m4);});im.computeBoundingSphere();grp.add(im);}}
-  scene.add(grp);return {grp,coll,live};}
+  scene.add(grp);return {grp,coll,live,park:coll.filter(c=>c.car)};}   /* park：路邊停的車（車流要繞過去） */
 /* 平交道兩邊的停止線 */
 function P2(e,s,d){const o=edgeAt(e,clamp(s+d,0,e.len),{});return {x:o.x,z:o.z};}
 function lineAcross2(gb,e,s,d,half,yOf){const o=edgeAt(e,clamp(s+d,0,e.len),{});const r=rightOf(o.tx,o.tz);const w=0.35;const sg=d>0?1:-1;
@@ -783,9 +794,9 @@ function realHouses(ti,tj,gW,gSh,gMet,gRoof,coll,gTf,gPl,gF){const list=TILE_BLD
     const pts=b.pts.map(p=>{const r=roadAt(p.x,p.z,ROAD_FIX);if(r&&r.dist<r.e.w/2+0.25){const rr=rightOf(r.tx,r.tz),sd=Math.sign(r.d)||1,k=r.e.w/2+0.25-r.dist;return {x:p.x+rr.x*sd*k,z:p.z+rr.z*sd*k};}return {x:p.x,z:p.z};});
     const ar=polyArea(pts);if(Math.abs(ar)<5)continue;const cw=ar>0;
     /* 推完還壓在路上（整面橫過路口、巷子穿過去）：不蓋，路要通 */
-    {let bad=false;for(let i=0;i<pts.length&&!bad;i++){const a=pts[i],c=pts[(i+1)%pts.length];const L=Math.hypot(c.x-a.x,c.z-a.z);for(let t=0;t<=L;t+=1){const x=a.x+(c.x-a.x)*t/L,z=a.z+(c.z-a.z)*t/L;if(roadClear(x,z,'all')<-1.5){bad=true;break;}}}
+    {let bad=false;for(let i=0;i<pts.length&&!bad;i++){const a=pts[i],c=pts[(i+1)%pts.length];const L=Math.hypot(c.x-a.x,c.z-a.z);for(let t=0;t<=L;t+=1){const x=a.x+(c.x-a.x)*t/L,z=a.z+(c.z-a.z)*t/L;if(deepInRoad(x,z)){bad=true;break;}}}
       if(!bad){let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;for(const p of pts){bx0=Math.min(bx0,p.x);bx1=Math.max(bx1,p.x);bz0=Math.min(bz0,p.z);bz1=Math.max(bz1,p.z);}
-        for(let x=bx0+1;x<bx1&&!bad;x+=2)for(let z=bz0+1;z<bz1;z+=2){if(inPoly(pts,x,z)&&roadClear(x,z,'all')<-1.5){bad=true;break;}}}
+        for(let x=bx0+1;x<bx1&&!bad;x+=2)for(let z=bz0+1;z<bz1;z+=2){if(inPoly(pts,x,z)&&deepInRoad(x,z)){bad=true;break;}}}
       if(bad)continue;}
     let ymin=1e9,ymax=-1e9;for(const p of pts){const y=hAt(p.x,p.z);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);}
     /* 外框的方向（最長的邊）＋長寬 */
@@ -841,9 +852,11 @@ function tilesUpdate(px,pz,force){const R=VIEW_R+TILE*0.5;const i0=Math.floor((p
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const d=Math.hypot((i+0.5)*TILE-px,(j+0.5)*TILE-pz);if(d<R)want.set(tkey(i,j),{i,j,d});}
   for(const [K,T] of TILES)if(!want.has(K)&&Math.hypot((T.i+0.5)*TILE-px,(T.j+0.5)*TILE-pz)>R+TILE*0.6)tileFree(K);
   _tq=[...want].filter(([K])=>!TILES.has(K)).map(([K,q])=>({K,...q})).sort((a,b)=>a.d-b.d);
-  let n=force?99:1;while(n-->0&&_tq.length){const q=_tq.shift();const T=buildTile(q.i,q.j);T.i=q.i;T.j=q.j;TILES.set(q.K,T);}}
+  let n=force?99:1;while(n-->0&&_tq.length){const q=_tq.shift();const T=buildTile(q.i,q.j);T.i=q.i;T.j=q.j;TILES.set(q.K,T);if(T.park.length&&typeof TR!=='undefined')for(const V of [...TR.veh]){if(V.script)continue;for(const C of T.park)if(pushOut(V.x,V.z,Math.max(V.hw,0.6),{x:C.x,z:C.z,hw:C.hw,hd:C.hd,ang:C.ang})){vFree(V);break;}}   /* 新載入的格子：停的車上面剛好有車流的車 → 拿掉 */}}
 function tileFree(K){const T=TILES.get(K);if(!T)return;scene.remove(T.grp);T.grp.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.isMesh&&o.material&&o.material.userData.ownMap&&o.material.map)o.material.map.dispose();if(o.isMesh&&o.material&&o.material!==PROTO.armMat&&o.material!==PROTO.sigHeadMat&&!o.material.userData.keep&&!Object.values(MAT).includes(o.material))o.material.dispose();});TILES.delete(K);}
 /* 碰撞：附近格子裡的東西＋全區的大東西 */
+/* 2026-12-19 壓在路面上多深算「擋路」：以前固定 1.5 m，3 m 的巷子（中心離邊 1.5 m）永遠不算 → 房子整棟橫過巷子也蓋，巷子騎不過去；改成路寬一半的一半（最多 1.5 m）；高架不算 */
+function deepInRoad(x,z){const r=roadAt(x,z,ROAD_FIX);if(!r||!r.inside||r.e.elev)return false;const h=r.e.w/2;return h-Math.abs(r.d)>Math.min(1.5,h*0.5);}
 function collNear(x,z,r){const out=[];for(const T of TILES.values())for(const c of T.coll)if(Math.abs(c.x-x)<r+Math.max(c.hw,c.hd)+0.5&&Math.abs(c.z-z)<r+Math.max(c.hw,c.hd)+0.5)out.push(c);
   for(const P of LU.patches.values())if(P.coll)for(const c of P.coll){const m=r+Math.max(c.hw,c.hd)+0.3;if(Math.abs(c.x-x)<m&&Math.abs(c.z-z)<m)out.push(c);}
   for(const c of GLOBAL_COLL)if(Math.abs(c.x-x)<r+Math.max(c.hw,c.hd)+0.5&&Math.abs(c.z-z)<r+Math.max(c.hw,c.hd)+0.5)out.push(c);return out;}
@@ -1448,8 +1461,13 @@ function obstacleLimit(V){const hx=Math.sin(V.yaw),hz=Math.cos(V.yaw),rx=-hz,rz=
     const gap=f-V.hl-ohl;const vv=gap<=0.6?0:Math.min(ov+0.7*gap,Math.sqrt(2*5*(gap-0.6))+ov*0.6);if(vv<lim){lim=vv;who=isMe?'me':O;}};
   for(const O of TR.veh){if(O===V)continue;if(V.ghostT>0)continue;   /* 互卡讓先走的那台：暫時不看別的車 */test(O,O.x,O.z,O.hw,O.hl,O.v*Math.max(0,Math.cos(O.yaw-V.yaw)),false,O.yaw,O.y);}
   for(const O of TR.extra){if(O.solid)test(O,O.x,O.z,O.hw,O.hl,O.v||0,false);}
+  /* 2026-12-19 路邊停的車：以前車流看不到，會直接穿過去 → 當成停著的車（後面會等、對向沒車就繞過去） */
+  {const ti=Math.floor(V.x/TILE),tj=Math.floor(V.z/TILE);for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const Tt=TILES.get(tkey(ti+di,tj+dj));if(Tt&&Tt.park)for(const C of Tt.park)test(C,C.x,C.z,C.hw,C.hd,0,false);}}
   for(const p of TR.peds)test(p,p.x,p.z,0.3,0.3,0,false);
-  if(!ME.frozen||ME.v!==0)test(null,ME.x,ME.z,PV.hw,PV.hl,Math.max(0,ME.v)*Math.max(0,Math.cos(ME.yaw-V.yaw)),true,PV.k==='bike'?null:ME.yaw,ME.y);
+  if(!ME.frozen||ME.v!==0){const mv=Math.max(0,ME.v)*Math.max(0,Math.cos(ME.yaw-V.yaw));
+    /* 2026-12-19 汽車（自己）橫在路口時，車頭會伸出去：用三個圓（每個方向都算對），以前只用車寬看左右，會擦撞停著的自己 */
+    if(PV.k==='car'){for(const C of meCircles(ME.x,ME.z,ME.yaw))test(null,C.x,C.z,C.r,C.r,mv,true,ME.yaw,ME.y);}
+    else test(null,ME.x,ME.z,PV.hw,PV.hl,mv,true,PV.k==='bike'?null:ME.yaw,ME.y);}
   for(const F of NET.ghosts())test(null,F.x,F.z,F.hw||0.38,F.hl||0.85,0,false);
   return {lim,who};}
 function junctionBusy(n,V){for(const O of TR.veh){if(O===V)continue;if(O.mode==='turn'&&O.bz.n===n.i)return true;if(O.mode==='edge'&&endNode(O.e,O.dir)===n&&O.v>1.5){const rem=O.e.len-endTrim(O.e,O.dir)-O.u;if(rem<14&&rem>-1&&approachType(n,O.e)!=='stop'&&approachType(n,O.e)!=='yield')return true;}}
@@ -1477,10 +1495,12 @@ function vStep(V,dt){const T=TR.T;if(V.ghostT>0)V.ghostT-=dt;let tgt=V.vmax;cons
       if(isJunc(n)&&!V.reckless&&rem<10){const dm=Math.hypot(ME.x-n.x,ME.z-n.z);/* 腳踏車停在路口裡不動 5 秒：車子照常走（會撞到的還是會停，wouldHit） */if(dm<n.r+1.5&&ME.v<0.3)V.yJT=(V.yJT||0)+dt;else V.yJT=0;if(dm<n.r+1.5&&V.yJT<5&&(ME.x-V.x)*Math.sin(V.yaw)+(ME.z-V.z)*Math.cos(V.yaw)>0){const d=Math.max(0,rem-1-V.hl);stopAt=stopAt==null?d:Math.min(stopAt,d);}}
       if(stopAt!=null){tgt=Math.min(tgt,stopAt<=0.3?0:Math.sqrt(2*4.5*stopAt));if(stopAt<1&&!V.why)V.why='stopAt:'+at;}
       /* 被腳踏車擋住：對向沒車就從左邊繞過去 */
-      const still=ob.who&&ob.who!=='me'&&TR.extra.includes(ob.who)&&(ob.who.v||0)<0.1;   /* 停著不動的車（臨停、開門的車）也繞過去 */
-      if(((ob.who==='me'&&PV.k!=='car')||still)&&!e.ow&&e.w>=5.5&&rem>(still?12:20)){V.blockT+=dt;if(V.blockT>1.2){let clear=true;for(const O of TR.veh){if(O.e===e&&O.dir!==V.dir&&Math.abs((e.len-O.u)-V.u)<50){clear=false;break;}}
-          if(clear){const ox=still?ob.who.x:ME.x,oz=still?ob.who.z:ME.z,ohw=still?ob.who.hw:0;const myLat=((ox-V.x)*-Math.cos(V.yaw)+(oz-V.z)*Math.sin(V.yaw))+V.lane;V.laneT=Math.min(V.lane,myLat-ohw-V.hw-(still?0.6:1.25));V.passT=still?5:3;}else if(V.blockT>3&&T-V.honkT>10&&Math.hypot(ME.x-V.x,ME.z-V.z)<9){V.honkT=T;SND.honk(V);}}}
-      else{V.blockT=0;}if(V.passT>0){V.passT-=dt;if(V.passT<=0)V.laneT=laneFor(V,e);}
+      const still=ob.who&&ob.who!=='me'&&(TR.extra.includes(ob.who)||ob.who.car)&&(ob.who.v||0)<0.1;   /* 停著不動的車（臨停、開門的車）也繞過去 */
+      if(((ob.who==='me'&&PV.k!=='car')||still)&&!e.ow&&e.w>=5.5&&rem>(still?12:20)){V.blockT+=dt;if(V.blockT>1.2){let clear=true;for(const O of TR.veh){if(O.e===e&&O.dir!==V.dir&&Math.abs((e.len-O.u)-V.u)<50){if(O.v<0.3&&(O.blockT||0)>1&&O.id>V.id&&!(O.passT>0))continue;   /* 2026-12-19 對向也停著在等繞（兩邊都有停的車）：編號小的先走，不然兩邊永遠互等 */clear=false;break;}}
+          if(clear){const ox=still?ob.who.x:ME.x,oz=still?ob.who.z:ME.z,ohw=still?ob.who.hw:PV.hw;const myLat=((ox-V.x)*-Math.cos(V.yaw)+(oz-V.z)*Math.sin(V.yaw))+V.lane;V.laneT=Math.min(V.lane,myLat-ohw-V.hw-(still?0.6:1.25));V.passT=still?5:3;V.passMe=!still;}else if(V.blockT>3&&T-V.honkT>10&&Math.hypot(ME.x-V.x,ME.z-V.z)<9){V.honkT=T;SND.honk(V);}}}
+      else{V.blockT=0;}if(V.passT>0){V.passT-=dt;if(V.passT<=0){
+        /* 2026-12-19 超過自己的時候，還在旁邊（被前面的車擋住、自己騎很慢）就先不要切回來，不然會撞到人 */
+        const fme=(ME.x-V.x)*Math.sin(V.yaw)+(ME.z-V.z)*Math.cos(V.yaw);if(V.passMe&&fme>-(V.hl+PV.hl+2.5)&&Math.hypot(ME.x-V.x,ME.z-V.z)<14)V.passT=0.4;else{V.laneT=laneFor(V,e);V.passMe=false;}}}
       V.lane+=clamp(V.laneT-V.lane,-1.2*dt,1.2*dt);
       V.v+=clamp(tgt-V.v,-(tgt<V.v-3?8:5)*dt,2.2*dt);if(V.v<0)V.v=0;{const o=vAt(V,e,V.dir,Math.min(e.len,V.u+V.v*dt+0.05),V.lane,{});if(V.v>0&&wouldHit(V,o.x,o.z,Math.atan2(o.tx,o.tz))){V.v=0;V.why='wouldHit';}}V.u+=V.v*dt;
       if(V.u>=e.len-endTrim(e,V.dir)){if(!isJunc(n)){/* 一般節點：直接接到下一條 */const nx=pickNext(V);if(!nx){V.dead=true;return;}V.u=V.u-(e.len)+startTrim(nx.e,nx.dir);V.e=nx.e;V.dir=nx.dir;V.nx=null;V.wait=0;V.laneT=laneFor(V,V.e);}
@@ -1513,7 +1533,9 @@ function lxStep(dt){for(const L of LXS){let warn=false;for(const tr of TR.trains
 function trafficSpawnSpot(type,minD,maxD){for(let tries=0;tries<12;tries++){const keys=[...TILES.keys()];if(!keys.length)return null;const K=keys[Math.floor(Math.random()*keys.length)];const L=TILE_E.get(K);if(!L||!L.length)continue;
   const [ei,s0,s1]=L[Math.floor(Math.random()*L.length)];const e=EDGES[ei];const V={type};if(!vOk(V,e))continue;if(type!=='scooter'&&e.c>=9&&Math.random()<0.7)continue;if(type==='bus'&&!BUS_BY_EDGE.has(e.i)&&Math.random()<0.92)continue;   /* 公車大多出現在有站牌的路 */if(e.c>=8&&Math.random()<0.4)continue;
   const s=s0+Math.random()*(s1-s0);const o=edgeAt(e,s,{});const d=Math.hypot(o.x-ME.x,o.z-ME.z);if(d<minD||d>maxD)continue;let dir=e.ow?1:Math.random()<0.5?1:-1;const u=dir>0?s:e.len-s;
-  if(TR.veh.some(q=>q.e===e&&Math.abs(q.u-u)<14))continue;return {e,dir,u};}return null;}
+  if(TR.veh.some(q=>q.e===e&&Math.abs(q.u-u)<14))continue;if(!TILES.has(tkey(Math.floor(o.x/TILE),Math.floor(o.z/TILE)))||parkedNear(o.x,o.z,7))continue;return {e,dir,u};}return null;}
+/* 2026-12-19 附近 r 公尺內有路邊停的車（車流不要生在停的車上） */
+function parkedNear(x,z,r){const ti=Math.floor(x/TILE),tj=Math.floor(z/TILE);for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const Tt=TILES.get(tkey(ti+di,tj+dj));if(Tt&&Tt.park)for(const C of Tt.park)if(Math.hypot(C.x-x,C.z-z)<r)return true;}return false;}
 function trafficStep(dt){TR.T+=dt;if(!TR.on)return;
   const cnt={car:0,scooter:0,truck:0,bus:0};for(const V of TR.veh)if(!V.script)cnt[V.type]++;
   for(const type of ['car','scooter','truck','bus'])if(cnt[type]<TR.want[type]&&Math.random()<dt*2){const sp=trafficSpawnSpot(type,70,VIEW_R-10);if(sp)vSpawn(type,sp.e,sp.dir,sp.u);}
@@ -1615,7 +1637,7 @@ function laneLat(e){const half=e.w/2;
   if(PV.k==='car'){if(e.ow)return 0;if(SLOW_LANE(e)){const car=half-2.5;return car>=6.2?car*0.75:car*0.5;}return Math.max(0.9,Math.min(half*0.5,half-1.2));}
   if(PV.k==='scooter'){if(SLOW_LANE(e))return half-1.25;if(e.ow)return half*0.55;return Math.max(0.6,half-1.3);}
   return SLOW_LANE(e)?half-1.25:e.ow?half*0.55:Math.max(0.5,half-0.95);}
-const TSPD={bike:[3.0,90],scooter:[7.0,60],car:[7.5,60]};
+const TSPD={bike:[3.0,90],scooter:[5.5,90],car:[5.8,90]};   /* 2026-12-19 機車、汽車平均約 20 km/h（以前 25，等兩三個紅燈守規矩也會遲到） */
 let CARD_HAVE=new Set();try{CARD_HAVE=new Set(JSON.parse(localStorage.getItem('home-bike-cards')||'[]'));}catch(_){}
 const RUN={on:false,mode:'day1',dest:'jh',R:null,s:0,t:0,score:100,log:[],evs:[],got:new Set(),cool:{},A:null,Z:null,wrongT:0,fastT:0,ow:0,lat:null,startLooked:false,moved:false,guide:null,done:false,seed:1,crashes:0,pauseT:0,dbl:null,lastSig:null};
 const EV={};
@@ -1845,7 +1867,7 @@ function tripStart(dest,mode,seed,ri){tripEnd(true);RUN.dest=dest;RUN.mode=mode;
   /* 重新蓋附近的格子（避開狀況的位置） */
   for(const K of [...TILES.keys()])tileFree(K);
   const p=RUN.R?rpos(0,0):{x:STORE.x,z:STORE.z,yaw:Math.atan2(STORE.road.tx,STORE.road.tz)};
-  riderPlace(STORE.x+(STORE.toRoad.x*0.6),STORE.z+(STORE.toRoad.z*0.6),p.yaw);
+  {/* 2026-12-19 一起騎：大家沿著便利商店門口排開（以前全部疊在同一個位置） */const o=[0,-2.4,2.4,-4.8][NET.idx?NET.idx()%4:0];riderPlace(STORE.x+(STORE.toRoad.x*0.6)+Math.sin(p.yaw)*o,STORE.z+(STORE.toRoad.z*0.6)+Math.cos(p.yaw)*o,p.yaw);}
   tilesUpdate(ME.x,ME.z,true);
   for(const v of RUN.evs)EVT[v.type].setup(v);
   if(RUN.R)guideBuild();
@@ -1870,7 +1892,7 @@ function crash(h){if(RUN.crashT>TR.T)return;RUN.crashT=TR.T+3;ME.frozen=true;ME.
 /* 倒回去的位置：不要在路口裡（路口裡算出來的寬度會錯，可能放進房子） */
 function safeSpot(s){const R=RUN.R;let best=s;for(let k=0;k<=30;k+=2){const t=Math.max(0,s-k);if(!R.nodes.some(q=>isJunc(NODES[q.n])&&Math.abs(q.s-t)<NODES[q.n].r+4)){best=t;break;}}
   const c=rpos(best,0);const r=roadAt(c.x,c.z);const p=rpos(best,PV.k==='bike'?Math.max(0.6,(r?r.e.w/2:c.half)-1.1):laneLat(r?r.e:c.e));p.s=best;return p;}
-function rewind(){const ev=RUN.crashEv;let back=RUN.s-35;if(ev){evClean(ev);ev.st='wait';ev.ok=null;ev.go=ev.fin=ev.bad=ev.V=ev.gT=ev.enter=ev.hk=ev.judged=ev.out=ev.waited=undefined;EVT[ev.type].setup(ev);back=(ev.q?ev.q.s:ev.s)-48;}
+function rewind(){const ev=RUN.crashEv;let back=RUN.s-35;if(RUN.target)RUN.target+=20;   /* 撞到重來花的時間不算遲到 */if(ev){evClean(ev);ev.st='wait';ev.ok=null;ev.go=ev.fin=ev.bad=ev.V=ev.gT=ev.enter=ev.hk=ev.judged=ev.out=ev.waited=undefined;EVT[ev.type].setup(ev);back=(ev.q?ev.q.s:ev.s)-48;}
   if(!RUN.R){trafficClear(40);ME.frozen=false;return;}back=Math.max(0,back);const p=safeSpot(back);back=p.s;for(const V of [...TR.veh])if(!V.script&&Math.hypot(V.x-p.x,V.z-p.z)<35)vFree(V);
   riderPlace(p.x,p.z,p.yaw);RUN.s=back;RUN.A=null;RUN.Z=null;RUN.wrongT=0;ME.frozen=false;}
 
@@ -1925,7 +1947,7 @@ function rules(dt){const r=ME.road;const T=TR.T;const spd=ME.v;
         if(two&&turn<-0.6&&Z.A.at==='sig'&&SLOW_LANE(Z.A.e)&&!Z.waited)viol('twostage');else if(two&&turn<-0.6&&Z.waited)good('兩段式左轉做得很好','twostage');
         else if(two&&turn<-0.6&&Z.A.at!=='sig'&&SLOW_LANE(Z.A.e)){if(Z.A.stopped&&Z.lk)good('大路左轉：有停下來、看左右','twostage');else viol('leftcross');}
         /* 機車、汽車：轉彎要打方向燈 */
-        if(PV.k!=='bike'&&Math.abs(turn)>0.6&&!Z.waited){const want=turn<0?'L':'R';const had=Z.blk||Z.A.blk;if(had===want)giveCard('blinker');else viol('blinker');ME.blink='';}}}}}
+        if(PV.k!=='bike'&&Math.abs(turn)>0.6&&!Z.waited&&!(ex.name&&ex.name===Z.A.e.name)){   /* 同一條路順著彎過去不用打方向燈 */const want=turn<0?'L':'R';const had=Z.blk||Z.A.blk;if(had===want)giveCard('blinker');else viol('blinker');ME.blink='';}}}}}
   else{if(!RUN.Z||RUN.Z.n!==jn){const A=RUN.A&&RUN.A.n===jn?RUN.A:null;RUN.Z={n:jn,A,t:T,waited:false,wt:0,blk:ME.blink||(A&&A.blk)||''};
       if(A){if(A.at==='sig'){const st=sigState(jn.sig,jn.sig.grp[A.e.i]||0,T);if(st.c==='r'&&T-A.t>0.3){viol('red');RUN.Z.red=true;}}
         else if(A.at==='stop'){if(!A.stopped)viol('stop');else if(!looked(7))viol('look');else good('停車再開：有停、有看左右','stopsign');}
@@ -2292,7 +2314,8 @@ const UI=(()=>{const U={};const el=$;
     const vk=PV.k==='bike'?'':'-'+PV.k;const go=PV.k==='bike'?'騎':PV.k==='scooter'?'騎機車':'開車';
     el('tH1').textContent=PV.k==='bike'?'🚲 騎腳踏車上學':PV.k==='scooter'?'🛵 騎機車送小孩上學':'🚗 開車送小孩上學';
     el('tVeh').innerHTML=Object.values(VEHS).map(v=>`<button data-v="${v.k}" class="${PV.k===v.k?'on':''}">${v.e} ${v.n}<small>${v.k==='bike'?'小朋友':'大人'}</small></button>`).join('');
-    el('tDest').innerHTML=`<button data-d="jh" class="${dest==='jh'?'on':''}">🏫 去大道國中<small>約 1.5 公里・平交道、紅綠燈</small>${b('jh-'+mode+vk)}</button><button data-d="es" class="${dest==='es'?'on':''}">🏫 去永順國小<small>約 1.2 公里・巷子比較多</small>${b('es-'+mode+vk)}</button><button data-d="st" class="${dest==='st'?'on':''}">🚉 去大肚車站<small>約 1.1 公里・公車站牌、火車站</small>${b('st-'+mode+vk)}</button><button data-d="free" class="${dest==='free'?'on':''}">🗺️ 自由${go}<small>整個大肚區隨便${go==='騎'?'騎':go}</small></button>`;
+    const km=(d,def)=>{try{const O=routeOptions(d);return O&&O.length?'約 '+(Math.min(...O.map(o=>o.info.len))/1000).toFixed(1)+' 公里':def;}catch(_){return def;}};   /* 2026-12-19 距離照現在選的車（汽車不走窄巷，比較遠） */
+    el('tDest').innerHTML=`<button data-d="jh" class="${dest==='jh'?'on':''}">🏫 去大道國中<small>${km('jh','約 1.5 公里')}・平交道、紅綠燈</small>${b('jh-'+mode+vk)}</button><button data-d="es" class="${dest==='es'?'on':''}">🏫 去永順國小<small>${km('es','約 1.2 公里')}・巷子比較多</small>${b('es-'+mode+vk)}</button><button data-d="st" class="${dest==='st'?'on':''}">🚉 去大肚車站<small>${km('st','約 1.1 公里')}・公車站牌、火車站</small>${b('st-'+mode+vk)}</button><button data-d="free" class="${dest==='free'?'on':''}">🗺️ 自由${go}<small>整個大肚區隨便${go==='騎'?'騎':go}</small></button>`;
     el('tMode').innerHTML=`<button data-m="day1" class="${mode==='day1'?'on':''}">🐣 第一天（有提示）</button><button data-m="hard" class="${mode==='hard'?'on':''}">🔥 挑戰（沒有提示）</button>`;
     el('tMode').hidden=dest==='free';el('tRouteBox').hidden=dest==='free';
     if(dest!=='free'){const O=routeOptions(dest);if(ri>=O.length)ri=0;
@@ -2403,7 +2426,7 @@ const UI=(()=>{const U={};const el=$;
     el('rsMsg').textContent=r.stars===3?'超棒！安全又守規矩！':r.stars===2?'很好！再注意幾個地方就完美了':r.stars===1?(RUN.dest==='st'?'有到車站！':'有到學校！')+'看看下面哪裡要小心':'要再多練習，安全最重要喔';
     el('rsLog').innerHTML=r.log.length?r.log.map(q=>`<div class="${q.ok?'ok':'no'}">${q.ok?'✅':'❌'} ${q.t}${q.p?` <b>-${q.p}</b>`:''}</div>`).join(''):'<div class="ok">✅ 一路都很安全</div>';
     el('rsCards').innerHTML=r.cards.map(k=>`<span title="${CARDS[k].t}">${CARDS[k].e}</span>`).join('');U.friends();};
-  U.friends=()=>{const L=NET.results();el('rsFriends').innerHTML=L.length?'<div class="fh">👥 朋友</div>'+L.map(q=>`<div>${q.name}：${q.res?`${'★'.repeat(q.res.stars)} ${q.res.sc} 分・${fmt(q.res.time)}`:'還在騎…'}</div>`).join(''):'';};
+  U.friends=()=>{const L=NET.results();el('rsFriends').innerHTML=L.length?'<div class="fh">👥 朋友</div>'+L.map(q=>`<div>${q.name}：${q.res?`${'★'.repeat(q.res.stars)}${'☆'.repeat(3-q.res.stars)} ${q.res.sc} 分・${fmt(q.res.time)}`:'還在騎…'}</div>`).join(''):'';};
   el('rsAgain').onclick=()=>{SND.click();const s=U.sel();if(NET.on&&!NET.host){U.title();return;}const seed=(Math.random()*1e9)|0;if(NET.on)NET.go(RUN.dest,RUN.mode,seed,RUN.ri);tripStart(RUN.dest,RUN.mode,seed,RUN.ri);};
   el('rsTitle').onclick=()=>{SND.click();tripEnd();U.title();};
   /* ---- 選單 ---- */
@@ -2510,7 +2533,7 @@ const NET=(()=>{const PFX='hxbike-';const VER=document.querySelector('meta[name=
       q.g.root.position.set(q.x,(typeof q.ty==='number'?q.ty:hAt(q.x,q.z)+0.07),q.z);q.g.root.rotation.y=q.yaw;q.g.lean.rotation.z=q.st*Math.min(1,Math.abs(q.v)/3)*((VEHS[q.veh]||VEHS.bike).lean);q.g.pose(q.st,q.v/0.34*0.55,q.v,dt,-q.lk*0.75);}}
   const myName=()=>NAME||'我';
   const hiMsg=()=>({t:'hi',name:myName(),ver:VER,veh:SET.veh,look:SET.look});
-  return {get on(){return N.on;},get host(){return N.host;},get code(){return N.code;},count:()=>N.P.size,list:()=>[...N.P.values()],status:()=>N.st,name:myName,setName:(v)=>{NAME=String(v||'').trim().slice(0,8);try{localStorage.setItem('home-netname',NAME);}catch(_){}if(N.on)bc(hiMsg());},hello:()=>{if(N.on)bc(hiMsg());},
+  return {get on(){return N.on;},get host(){return N.host;},get code(){return N.code;},count:()=>N.P.size,list:()=>[...N.P.values()],idx:()=>N.on?((+N.id)||0):0,status:()=>N.st,name:myName,setName:(v)=>{NAME=String(v||'').trim().slice(0,8);try{localStorage.setItem('home-netname',NAME);}catch(_){}if(N.on)bc(hiMsg());},hello:()=>{if(N.on)bc(hiMsg());},
     host_:host,join,leave,step,go:(dest,mode,seed,ri)=>{for(const o of N.P.values())o.res=null;bc({t:'go',dest,mode,seed,ri:ri||0});},result:(r)=>{if(N.on)bc({t:'res',r:{sc:r.sc,stars:r.stars,time:Math.round(r.time)}});},fx:(k)=>{if(N.on)bc({t:'fx',k});},
     ghosts:()=>{const a=[];for(const q of N.P.values())if(q.has&&q.g&&q.g.root.visible){const V=VEHS[q.veh]||VEHS.bike;a.push({x:q.x,z:q.z,col:(COLS[q.id]||COLS['1'])[0],hw:V.hw,hl:V.hl});}return a;},
     results:()=>[...N.P.values()].map(q=>({name:q.name||'朋友',res:q.res}))};})();
