@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-19.14">
+<meta name="app-version" content="2026-12-20.17">
 <meta name="theme-color" content="#1a3a5a">
 <title>騎腳踏車上學（大肚區）</title>
 <style>
@@ -58,6 +58,14 @@
   #blk{position:fixed;left:calc(16px + var(--sal));bottom:calc(158px + var(--sab));z-index:12;display:none;gap:10px}body.motor #blk{display:flex}
   #blk button{width:52px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.55);background:rgba(200,120,10,.7);font-size:20px;touch-action:none}
   body.motor #joy::before{content:'油門 ↑'}
+  /* 🔥 大肚狂飆 */
+  #bDoor{display:none;width:58px;height:58px;background:rgba(150,60,200,.75);font-size:24px;grid-column:1;grid-row:1}body.chaos #bDoor{display:block}body.chaos #blk{display:none!important}#bDoor.near{background:rgba(220,80,255,.95);box-shadow:0 0 12px #e8a0ff}
+  body.chfoot #joy::before{content:'走 ↑'}body.chfoot #joy::after{content:'↓ 後退'}body.chfoot #bBell{visibility:hidden}
+  .chst{font-size:24px!important;letter-spacing:2px;color:rgba(255,255,255,.45)}.chst .on{color:#ffd23a;text-shadow:0 0 6px rgba(255,180,0,.8)}.chst.blink .on{animation:chbl .6s steps(2) infinite}@keyframes chbl{50%{opacity:.35}}
+  #chBan{position:fixed;left:0;right:0;top:32%;z-index:30;text-align:center;pointer-events:none;background:rgba(10,10,30,.78);padding:16px 10px}#chBan b{display:block;font-size:34px;color:#ffd23a;text-shadow:0 2px 6px #000}#chBan span{display:block;font-size:16px;margin-top:6px}
+  #pCh{display:none}body.chaos #pCh{display:block}
+  .chlist button{display:block;width:100%;text-align:left;margin:6px 0;padding:8px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);font-size:15px;font-weight:800;line-height:1.3}.chlist button:disabled{opacity:.45}.chlist button.gray{background:rgba(120,120,120,.25)}.chlist small{display:block;font-weight:500;font-size:12px;opacity:.85}.chlist .ce{margin-right:6px}#chResL div{font-size:17px;margin:7px 0}
+  #tDest .chaosB{grid-column:1/-1;border-color:rgba(255,120,60,.5);background:rgba(255,90,40,.14)}#tDest .chaosB.on{border-color:#ff8a3a;background:rgba(255,110,40,.3)}
   #tVeh{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:7px}#tVeh button{border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);border-radius:12px;padding:7px 4px;font-size:15px;font-weight:800;line-height:1.25}#tVeh button.on{border-color:#ffd23a;background:rgba(255,210,58,.18)}#tVeh small{display:block;font-size:11px;font-weight:500;opacity:.8}
   .pan.lookpan{justify-content:flex-start;background:linear-gradient(90deg,rgba(8,16,30,.55),rgba(8,16,30,0) 60%)}.lookbox{width:min(420px,56vw)}
   .lkr{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.lkr>span{width:84px;flex:none;opacity:.9}.lkr>div{display:flex;flex-wrap:wrap;gap:5px}
@@ -101,7 +109,7 @@
   /* 有畫面蓋著（標題、出發前檢查、暫停、結算…）的時候，騎車時的提示訊息先藏起來，不要從後面露出來、蓋到按鈕 */
   body:has(.pan:not([hidden])) #toasts{display:none}
   /* 關掉的按鈕黏在框的最下面（學習卡 39 張要捲很久才看到「回去」、手機橫拿看不到「好了」） */
-  #alBack,#setBack,#lkOk,#lbBack{position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 14px rgba(8,18,34,.85)}
+  #alBack,#setBack,#lkOk,#lbBack,#chChBack,#chGarBack{position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 14px rgba(8,18,34,.85)}
   @media (max-height:430px){#chkList{gap:5px;margin:5px 0}#chkList button{padding:5px 10px;font-size:15px}#chkList .ce{font-size:20px}#check .box h2{margin:0 0 2px}}
   @media (max-height:500px) and (min-aspect-ratio:4/3){#title .box{width:min(920px,98vw);display:flex;gap:14px;align-items:flex-start}
     #title .tcolL{display:block;flex:1.25;min-width:0}#title .tcolR{display:block;flex:1;min-width:0}#title .sub{display:none}#tRmap{max-height:110px}#title .note{font-size:10.5px;line-height:1.35}}
@@ -115,9 +123,10 @@
 <div id="bigmap" hidden><canvas id="bmC"></canvas><div id="bmBt"><button id="bmMe">📍 我在這</button><button id="bmAll">🗺️ 全區</button><button id="bmIn">＋</button><button id="bmOut">－</button><button id="bmX">✕ 關閉</button></div><div id="bmTip">🔺 我　🏪 便利商店　🏫 學校　<span style="color:#5ab8ff">━</span> 要騎的路線<br>拖曳移動、滾輪或兩指縮放　（地圖打開時遊戲暫停）<br><small style="opacity:.8">土地使用：內政部國土測繪中心 國土利用調查　路名：OpenStreetMap</small></div></div>
 <div id="topR"><canvas id="mini" width="130" height="130" title="點一下看全圖（M）"></canvas><div id="topBt"><button id="bSnd">🔊</button><button id="bPause">⏸ 選單</button></div></div>
 <div id="toasts"></div>
+<div id="chBan" hidden><b></b><span></span></div>
 <div id="ctl"><div id="joy"><div id="joyK"></div></div>
   <div id="blk"><button id="bBlkL">⬅️</button><button id="bBlkR">➡️</button></div>
-  <div id="rbt"><button id="bLookL">👀<br>左</button><button id="bLookR">👀<br>右</button><button id="bBell">🔔</button><button id="bBoost">⚡<br>加速</button><button id="bBrake">🛑<br>煞車</button></div></div>
+  <div id="rbt"><button id="bDoor">🚪</button><button id="bLookL">👀<br>左</button><button id="bLookR">👀<br>右</button><button id="bBell">🔔</button><button id="bBoost">⚡<br>加速</button><button id="bBrake">🛑<br>煞車</button></div></div>
 
 <div id="title" class="pan" hidden><div class="box">
   <div class="tcolL"><h1 id="tH1">🚲 騎腳踏車上學</h1><div class="sub">台中市大肚區・從便利商店（文昌路二段）出發，路上會遇到真的會發生的交通狀況。邊騎邊學怎麼保護自己。</div>
@@ -127,13 +136,16 @@
   <div class="note">地圖資料 © OpenStreetMap 貢獻者（ODbL）・田、樹林、溝渠等土地使用：內政部國土測繪中心 國土利用現況調查（112 年，政府資料開放授權）・房子：臺中市政府 建物GIS圖資（114 年，政府資料開放授權）・商店、郵局、機關等地標：OpenStreetMap・高度：內政部地政司 20 公尺網格數值地形模型（2026 年版，政府資料開放授權）。房子的外框、樓層、每塊地是什麼是真的；牆面樣式、田裡種什麼是電腦配的。交通規則照《道路交通安全規則》。</div></div>
 </div></div>
 <div id="check" class="pan" hidden><div class="box"><h2 id="chkTitle"></h2><div class="sub" id="chkSub"></div><div style="font-weight:800">出發前檢查（點一下）</div><div id="chkList"></div><button id="chkGo" class="bb go">🚲 檢查好了，出發！</button></div></div>
-<div id="pause" class="pan" hidden><div class="box"><h2>⏸ 暫停</h2><button id="pContinue" class="bb go">▶️ 繼續騎</button><button id="pRestart" class="bb">🔁 從便利商店重新開始</button><button id="pSet" class="bb gray">⚙️ 設定、操作</button><button id="pTitle" class="bb gray">⏏️ 回標題</button></div></div>
+<div id="pause" class="pan" hidden><div class="box"><h2>⏸ 暫停</h2><button id="pContinue" class="bb go">▶️ 繼續騎</button><button id="pCh" class="bb">🎯 挑戰（大肚狂飆）</button><button id="pRestart" class="bb">🔁 從便利商店重新開始</button><button id="pSet" class="bb gray">⚙️ 設定、操作</button><button id="pTitle" class="bb gray">⏏️ 回標題</button></div></div>
 <div id="crash" class="pan" hidden><div class="box"><h2 id="crTitle"></h2><div class="sub" id="crWhy" style="font-size:16px;opacity:1"></div><button id="crBack" class="bb go"></button><button id="crQuit" class="bb gray">⏏️ 回標題</button></div></div>
 <div id="result" class="pan" hidden><div class="box"><div id="rsStars"></div><div id="rsScore"></div><div id="rsTime"></div><div id="rsMsg"></div><div id="rsLog"></div><div id="rsCards"></div><div id="rsFriends"></div>
   <div class="two"><button id="rsAgain" class="bb go">🔁 再騎一次</button><button id="rsTitle" class="bb gray">⏏️ 回標題</button></div></div></div>
 <div id="album" class="pan" hidden><div class="box" style="width:min(760px,100%)"><h2>📒 學習卡</h2><div class="sub">騎車遇到、做對做錯，都會拿到卡片。</div><div id="alGrid"></div><button id="alBack" class="bb gray">⬅️ 回去</button></div></div>
 <div id="setting" class="pan" hidden><div class="box"><h2>⚙️ 設定、操作</h2><div id="setList"></div><button id="setBack" class="bb gray">⬅️ 回去</button></div></div>
 <div id="look" class="pan lookpan" hidden><div class="box lookbox"><h2>👕 換造型</h2><div id="lkList"></div><button id="lkOk" class="bb go">✅ 好了</button></div></div>
+<div id="chCh" class="pan" hidden><div class="box"><h2>🎯 挑戰</h2><div class="sub">從現在的位置開始，成功拿錢和獎章 🏅</div><div id="chChList" class="chlist"></div><button id="chChBack" class="bb gray">⬅️ 回去</button></div></div>
+<div id="chGar" class="pan" hidden><div class="box"><h2>🏠 我的車庫</h2><div class="sub">搶來的車開進便利商店旁邊的藍色格子停一下，就會收藏起來（最多 6 台）。點一台開出來。</div><div id="chGarList" class="chlist"></div><button id="chGarBack" class="bb gray">⬅️ 回去</button></div></div>
+<div id="chRes" class="pan" hidden><div class="box"><h2 id="chResT"></h2><div id="chResL"></div><div class="sub" id="chResWait">等開房間的人按「再玩一次」…</div><div class="two"><button id="chResAgain" class="bb go">🔁 再玩一次</button><button id="chResTitle" class="bb gray">⏏️ 回標題</button></div></div></div>
 <div id="lobby" class="pan" hidden><div class="box"><h2>👥 一起騎（最多 4 個人）</h2><div class="sub">一個人「開房間」，其他人輸入代號加入。開房間的人選好學校按出發，大家一起從便利商店出發。</div>
   <div style="font-weight:800">我的名字</div><input id="lbName" maxlength="8" placeholder="名字（8 個字以內）">
   <button id="lbHost" class="bb">🏠 開房間</button><div class="jr" id="lbJoinRow"><input id="lbIn" inputmode="numeric" maxlength="4" placeholder="房間代號（4 個數字）"><button id="lbJoin" class="bb">加入</button></div>
@@ -1332,10 +1344,10 @@ const KEY={};
 const VEHS={
   bike:{k:'bike',e:'🚲',n:'腳踏車',vmax:8.25,vboost:11.8,acc:4.2,accB:5.2,brk:5.8,drag:0.008,roll:0.1,rev:1.2,cap:13,slope:1,turn:[2.2,0.9],spin:0.9,hw:0.38,hl:0.85,lean:0.28,cam:[4.4,2.15,1.05,3.2],eye:[0,1.55,0.05]},
   scooter:{k:'scooter',e:'🛵',n:'機車',vmax:15.3,vboost:18.1,acc:3.4,accB:4.4,brk:6.8,drag:0.003,roll:0.15,rev:0.9,cap:20,slope:0.3,turn:[2.4,0.72],spin:0.45,hw:0.4,hl:0.95,lean:0.32,cam:[4.9,2.35,1.15,3.4],eye:[0,1.72,0.0]},
-  car:{k:'car',e:'🚗',n:'汽車',vmax:19.4,vboost:22.2,acc:3.0,accB:3.8,brk:7.6,drag:0.0025,roll:0.2,rev:2.6,cap:24,slope:0.25,turn:[3.0,0.95],spin:0,hw:0.9,hl:2.2,lean:0,cam:[7.6,3.1,1.3,5.0],eye:[0.4,1.35,0.0]}};
+  car:{k:'car',e:'🚗',n:'汽車',vmax:19.4,vboost:22.2,acc:3.0,accB:3.8,brk:7.6,drag:0.0025,roll:0.2,rev:2.6,cap:24,slope:0.25,turn:[3.0,0.95],spin:0,hw:0.9,hl:2.2,lean:0,multi:1,cam:[7.6,3.1,1.3,5.0],eye:[0.4,1.35,0.0]}};
 let PV=VEHS[SET.veh];
 /* 自己佔的地方：腳踏車、機車＝一個圓；汽車＝前中後三個圓 */
-function meCircles(x,z,yaw){if(PV.k!=='car')return [{x,z,r:PV.k==='bike'?0.42:0.45}];const fx=Math.sin(yaw),fz=Math.cos(yaw);return [-1.35,0,1.35].map(o=>({x:x+fx*o,z:z+fz*o,r:0.9}));}
+function meCircles(x,z,yaw){if(!PV.multi)return [{x,z,r:PV.k==='bike'?0.42:PV.k==='foot'?0.3:0.45}];const fx=Math.sin(yaw),fz=Math.cos(yaw);return (PV.offs||[-1.35,0,1.35]).map(o=>({x:x+fx*o,z:z+fz*o,r:PV.cr||0.9}));}   /* 狂飆模式搶來的砂石車、公車：更多圈 */
 /* 觸控：左下搖桿（左右轉、往上踩、往下煞車；停住再往下拉＝倒退），右邊大按鈕 */
 const TOUCH={jx:0,jy:0,brk:false,lookL:false,lookR:false,boost:false};
 function riderBuild(){if(ME.rider){scene.remove(ME.rider.root);disposeModel(ME.rider);}PV=VEHS[SET.veh]||VEHS.bike;const R=makePlayer(PV.k,SET.look);ME.rider=R;scene.add(R.root);R.root.position.set(ME.x,ME.y,ME.z);R.root.rotation.set(0,ME.yaw,0);document.body.classList.toggle('motor',PV.k!=='bike');const bb=$('bBell');if(bb)bb.textContent=PV.k==='bike'?'🔔':'📢';}
@@ -1362,7 +1374,8 @@ const looked=(sec)=>{const t=now();return t-ME.lookAt.L<sec&&t-ME.lookAt.R<sec;}
 const lookedBack=(sec)=>now()-ME.lookAt.B<sec;
 /* 某一點有沒有卡在東西裡（推出去以後還在裡面） */
 function stuckAt(x,z,yaw){for(const C of meCircles(x,z,yaw))for(const c of collNear(C.x,C.z,C.r))if(pushOut(C.x,C.z,C.r*0.6,c))return true;return false;}
-function riderStep(dt){if(ME.frozen){ME.v=ME.v>0?Math.max(0,ME.v-6*dt):Math.min(0,ME.v+6*dt);}
+function riderStep(dt){if(PV.k==='foot'){CH.footStep(dt);return;}   /* 狂飆模式：下車走路 */
+  if(ME.frozen){ME.v=ME.v>0?Math.max(0,ME.v-6*dt):Math.min(0,ME.v+6*dt);}
   else{const fx=Math.sin(ME.yaw),fz=Math.cos(ME.yaw);const rb=ME.road&&ME.road.inside&&ME.road.e.rb?ME.road.e:null;const sY=(x,z)=>rb?bridgeYxz(rb,x,z):hAt(x,z);const h0=sY(ME.x,ME.z),h1=sY(ME.x+fx*1.2,ME.z+fz*1.2);const slope=(h1-h0)/1.2;
     const onBridge=rb&&ME.y-hAt(ME.x,ME.z)>1.0;   /* 在橋上（離地面 1 m 以上）：橋下的東西不管、欄杆擋住 */
     const r=ME.road;const off=!(r&&r.inside);
@@ -1382,7 +1395,7 @@ function riderStep(dt){if(ME.frozen){ME.v=ME.v>0?Math.max(0,ME.v-6*dt):Math.min(
     nx=clamp(nx,HG.x0+20,HG.x0+(HG.nx-1)*HG.st-20);nz=clamp(nz,HG.z0+20,HG.z0+(HG.nz-1)*HG.st-20);
     /* 撞到房子、桿子、停的車、水溝：推出去、停下來 */
     let hit=null,opp=false;const was=onBridge?false:stuckAt(ME.x,ME.z,ME.yaw);const mvx=nx-ME.x,mvz=nz-ME.z,mv=Math.hypot(mvx,mvz)||1e-6;
-    if(onBridge){/* 橋的欄杆：不能騎出橋面 */const r2=roadAtY(nx,nz,null,ME.y);const lim=(r2?r2.e.w/2:rb.w/2)-(PV.k==='car'?1.0:0.45);
+    if(onBridge){/* 橋的欄杆：不能騎出橋面 */const r2=roadAtY(nx,nz,null,ME.y);const lim=(r2?r2.e.w/2:rb.w/2)-(PV.multi?PV.hw+0.1:0.45);
       if(!r2||!r2.e.rb){const r3=roadAtY(ME.x,ME.z,null,ME.y);if(!r3||!r3.e.rb){nx=ME.x;nz=ME.z;}else{nx=ME.x;nz=ME.z;}hit={};opp=true;}
       else if(Math.abs(r2.d)>lim){const k=Math.sign(r2.d)*(Math.abs(r2.d)-lim);nx-=(-r2.tz)*k;nz-=r2.tx*k;hit={};const dd=Math.abs(Math.sin(ME.yaw)*-r2.tz+Math.cos(ME.yaw)*r2.tx);if(dd>0.5)opp=true;}}
     else if(was&&ME.v<0){/* 夾在兩棟房子中間：往後退一定出得來 */}
@@ -1390,11 +1403,11 @@ function riderStep(dt){if(ME.frozen){ME.v=ME.v>0?Math.max(0,ME.v-6*dt):Math.min(
       /* 推完還卡在裡面（兩個東西夾住）：本來沒卡就不要動 */
       if(hit&&!was&&stuckAt(nx,nz,ME.yaw)){nx=ME.x;nz=ME.z;opp=true;}}
     /* 撞上去才減速；往後退、沿著牆滑不會黏住 */
-    if(hit&&opp){const sp=Math.abs(ME.v);ME.v*=0.25;if(sp>1.6&&now()-ME.bump>1){ME.bump=now();SND.bump();if(hit.car)EV.onBumpCar&&EV.onBumpCar(sp);
+    if(hit&&opp){const sp=Math.abs(ME.v);ME.v*=CH.on&&PV.mass?0.5:0.25;if(sp>1.6&&now()-ME.bump>1&&CH.on){ME.bump=now();CH.wall(sp,hit);}else if(sp>1.6&&now()-ME.bump>1){ME.bump=now();SND.bump();if(hit.car)EV.onBumpCar&&EV.onBumpCar(sp);
       /* 機車、汽車撞到牆、房子：算撞車 */if(PV.k!=='bike'&&sp>4.5&&RUN.on&&!ME.frozen)crash({who:hit.car?'car':'wall',fast:true});}}
     ME.x=nx;ME.z=nz;}
   ME.road=roadAtY(ME.x,ME.z,e=>BIKE_OK(e.c)||e.c===4,ME.y);
-  const onRoad=ME.road&&ME.road.inside;const ty=(onRoad&&ME.road.e.rb?bridgeY(ME.road.e,ME.road.s,ME.x,ME.z):hAt(ME.x,ME.z))+(onRoad?0.07:0);ME.y+=(ty-ME.y)*Math.min(1,dt*14);
+  const onRoad=ME.road&&ME.road.inside;const ty=(onRoad&&ME.road.e.rb?bridgeY(ME.road.e,ME.road.s,ME.x,ME.z):hAt(ME.x,ME.z))+(onRoad?0.07:0);if(!ME.air&&!ME.ramp)ME.y+=(ty-ME.y)*Math.min(1,dt*14);   /* 狂飆模式：跳台上、飛在空中時高度由 chaos.js 管 */
   const fx=Math.sin(ME.yaw),fz=Math.cos(ME.yaw);const pl=PV.k==='car'?2:1;const rbe=onRoad&&ME.road.e.rb?ME.road.e:null;const sy=(x,z)=>rbe?bridgeYxz(rbe,x,z):hAt(x,z);ME.pitch+=(-Math.atan((sy(ME.x+fx*pl,ME.z+fz*pl)-sy(ME.x-fx*pl,ME.z-fz*pl))/(2*pl))-ME.pitch)*Math.min(1,dt*6);
   const lt=ME.steer*Math.min(1,Math.abs(ME.v)/3)*PV.lean*Math.sign(ME.v||1);ME.lean+=(lt-ME.lean)*Math.min(1,dt*6);
   ME.still=Math.abs(ME.v)<0.25?ME.still+dt:0;
@@ -1443,7 +1456,7 @@ const endTrim=(e,dir)=>dir>0?e.tb:e.ta,startTrim=(e,dir)=>dir>0?e.ta:e.tb,endNod
 function vSpawn(type,e,dir,u,opt){const sz=SIZE[type];const V={id:TR.id++,type,e,dir,u,v:0,vmax:0,lane:0,laneT:0,hl:sz.hl,hw:sz.hw,mode:'edge',bz:null,stopT:0,honkT:0,blockT:0,x:0,z:0,yaw:0,inner:Math.random()<0.5,mesh:vehMesh(type),wait:0,...(opt||{})};
   V.vmax=V.vmax||speedFor(V,e);V.lane=V.laneT=laneFor(V,e);V.v=V.v||V.vmax*0.8;const o=vAt(V,e,dir,u,V.lane,{});V.x=o.x;V.z=o.z;V.yaw=Math.atan2(o.tx,o.tz);TR.veh.push(V);return V;}
 function speedFor(V,e){const base=e.c<=3?13:e.c<=6?11:e.c===7?9:e.c<=10?6.5:5;return base*(V.type==='scooter'?1.0:V.type==='truck'||V.type==='bus'?0.85:1)*(0.85+Math.random()*0.3);}
-function vFree(V){scene.remove(V.mesh);for(const c of V.mesh.children){if(c.geometry&&!c.geometry.userData.shared)c.geometry.dispose();if(c.material&&c.material!==MAT.solid)c.material.dispose();}const i=TR.veh.indexOf(V);if(i>=0)TR.veh.splice(i,1);}
+function vFree(V){scene.remove(V.mesh);for(const c of V.mesh.children){if(c.geometry&&!c.geometry.userData.shared)c.geometry.dispose();if(c.material&&c.material!==MAT.solid&&!c.material.userData.shared)c.material.dispose();}const i=TR.veh.indexOf(V);if(i>=0)TR.veh.splice(i,1);}
 /* 下一條路：不迴轉、照單行道、比較喜歡直走跟大路 */
 function pickNext(V){const n=endNode(V.e,V.dir);const hin={x:Math.sin(V.yaw),z:Math.cos(V.yaw)};const c=[];
   for(const ei of n.e){if(ei===V.e.i&&n.e.length>1)continue;const e=EDGES[ei];if((e.elev&&!e.rb)||!vOk(V,e))continue;let dir;if(e.a===n.i)dir=1;else if(!e.ow)dir=-1;else continue;
@@ -1466,7 +1479,7 @@ function obstacleLimit(V){const hx=Math.sin(V.yaw),hz=Math.cos(V.yaw),rx=-hz,rz=
   for(const p of TR.peds)test(p,p.x,p.z,0.3,0.3,0,false);
   if(!ME.frozen||ME.v!==0){const mv=Math.max(0,ME.v)*Math.max(0,Math.cos(ME.yaw-V.yaw));
     /* 2026-12-19 汽車（自己）橫在路口時，車頭會伸出去：用三個圓（每個方向都算對），以前只用車寬看左右，會擦撞停著的自己 */
-    if(PV.k==='car'){for(const C of meCircles(ME.x,ME.z,ME.yaw))test(null,C.x,C.z,C.r,C.r,mv,true,ME.yaw,ME.y);}
+    if(PV.multi){for(const C of meCircles(ME.x,ME.z,ME.yaw))test(null,C.x,C.z,C.r,C.r,mv,true,ME.yaw,ME.y);}
     else test(null,ME.x,ME.z,PV.hw,PV.hl,mv,true,PV.k==='bike'?null:ME.yaw,ME.y);}
   for(const F of NET.ghosts())test(null,F.x,F.z,F.hw||0.38,F.hl||0.85,0,false);
   return {lim,who};}
@@ -1495,7 +1508,7 @@ function vStep(V,dt){const T=TR.T;if(V.ghostT>0)V.ghostT-=dt;let tgt=V.vmax;cons
       if(isJunc(n)&&!V.reckless&&rem<10){const dm=Math.hypot(ME.x-n.x,ME.z-n.z);/* 腳踏車停在路口裡不動 5 秒：車子照常走（會撞到的還是會停，wouldHit） */if(dm<n.r+1.5&&ME.v<0.3)V.yJT=(V.yJT||0)+dt;else V.yJT=0;if(dm<n.r+1.5&&V.yJT<5&&(ME.x-V.x)*Math.sin(V.yaw)+(ME.z-V.z)*Math.cos(V.yaw)>0){const d=Math.max(0,rem-1-V.hl);stopAt=stopAt==null?d:Math.min(stopAt,d);}}
       if(stopAt!=null){tgt=Math.min(tgt,stopAt<=0.3?0:Math.sqrt(2*4.5*stopAt));if(stopAt<1&&!V.why)V.why='stopAt:'+at;}
       /* 被腳踏車擋住：對向沒車就從左邊繞過去 */
-      const still=ob.who&&ob.who!=='me'&&(TR.extra.includes(ob.who)||ob.who.car)&&(ob.who.v||0)<0.1;   /* 停著不動的車（臨停、開門的車）也繞過去 */
+      const still=ob.who&&ob.who!=='me'&&(TR.extra.includes(ob.who)||ob.who.car||ob.who.wreck)&&(ob.who.v||0)<0.1;   /* 停著不動的車（臨停、開門的車）也繞過去 */
       if(((ob.who==='me'&&PV.k!=='car')||still)&&!e.ow&&e.w>=5.5&&rem>(still?12:20)){V.blockT+=dt;if(V.blockT>1.2){let clear=true;for(const O of TR.veh){if(O.e===e&&O.dir!==V.dir&&Math.abs((e.len-O.u)-V.u)<50){if(O.v<0.3&&(O.blockT||0)>1&&O.id>V.id&&!(O.passT>0))continue;   /* 2026-12-19 對向也停著在等繞（兩邊都有停的車）：編號小的先走，不然兩邊永遠互等 */clear=false;break;}}
           if(clear){const ox=still?ob.who.x:ME.x,oz=still?ob.who.z:ME.z,ohw=still?ob.who.hw:PV.hw;const myLat=((ox-V.x)*-Math.cos(V.yaw)+(oz-V.z)*Math.sin(V.yaw))+V.lane;V.laneT=Math.min(V.lane,myLat-ohw-V.hw-(still?0.6:1.25));V.passT=still?5:3;V.passMe=!still;}else if(V.blockT>3&&T-V.honkT>10&&Math.hypot(ME.x-V.x,ME.z-V.z)<9){V.honkT=T;SND.honk(V);}}}
       else{V.blockT=0;}if(V.passT>0){V.passT-=dt;if(V.passT<=0){
@@ -1516,7 +1529,7 @@ function vStep(V,dt){const T=TR.T;if(V.ghostT>0)V.ghostT-=dt;let tgt=V.vmax;cons
 function pedSpawn(e,u,dir){const cols=[['#d84a4a','#2a2a3a'],['#4a7ad8','#3a3a3a'],['#e8c84a','#4a4a6a'],['#f0f0f0','#2a3a5a'],['#7a4a9a','#3a3a3a']];const c=cols[Math.floor(Math.random()*cols.length)];
   const g=PROTO.ped(c[0],c[1]);scene.add(g);const P={e,u,dir,side:Math.random()<0.5?1:-1,v:1.1+Math.random()*0.4,g,x:0,z:0,ph:Math.random()*6};TR.peds.push(P);return P;}
 function pedStep(P,dt){P.u+=P.v*dt;const e=P.e;if(P.u>e.len){const n=endNode(e,P.dir);const c=n.e.map(i=>EDGES[i]).filter(q=>q!==e&&q.c>=6&&q.c<=12&&!q.elev);if(!c.length){P.dir=-P.dir;P.u=0;}else{const q=c[Math.floor(Math.random()*c.length)];P.e=q;P.dir=q.a===n.i?1:-1;P.u=0;}}
-  const o=vAt(P,P.e,P.dir,P.u,P.side*(P.e.w/2+0.25),{});P.x=o.x;P.z=o.z;P.ph+=dt*P.v*5.5;P.g.position.set(o.x,hAt(o.x,o.z),o.z);P.g.rotation.y=Math.atan2(o.tx,o.tz);const L=P.g.userData.legs;L[0].rotation.x=Math.sin(P.ph)*0.5;L[1].rotation.x=-Math.sin(P.ph)*0.5;}
+  const o=vAt(P,P.e,P.dir,P.u,P.side*(P.e.w/2+0.25),{});P.x=o.x+(P.ox||0);P.z=o.z+(P.oz||0);P.ph+=dt*P.v*5.5;P.g.position.set(P.x,hAt(P.x,P.z),P.z);   /* ox、oz：狂飆模式被車子嚇到跳開 */P.g.rotation.y=Math.atan2(o.tx,o.tz);const L=P.g.userData.legs;L[0].rotation.x=Math.sin(P.ph)*0.5;L[1].rotation.x=-Math.sin(P.ph)*0.5;}
 /* ---- 火車 ---- */
 function trainRun(L,fromSide,dist){const ch=L.chain;if(!ch)return null;let dir=fromSide||(Math.random()<0.5?1:-1);const D=dist||520;if(ch.s-dir*D<0||ch.s-dir*D>ch.C.len)dir=-dir;const s0=clamp(ch.s-dir*D,0,ch.C.len);const cars=[];
   for(let k=0;k<4;k++){const m=new THREE.Mesh(k===0?PROTO.trainHead:PROTO.trainCar,MAT.solid);scene.add(m);cars.push(m);}
@@ -1641,7 +1654,7 @@ const TSPD={bike:[3.0,90],scooter:[5.5,90],car:[5.8,90]};   /* 2026-12-19 機車
 let CARD_HAVE=new Set();try{CARD_HAVE=new Set(JSON.parse(localStorage.getItem('home-bike-cards')||'[]'));}catch(_){}
 const RUN={on:false,mode:'day1',dest:'jh',R:null,s:0,t:0,score:100,log:[],evs:[],got:new Set(),cool:{},A:null,Z:null,wrongT:0,fastT:0,ow:0,lat:null,startLooked:false,moved:false,guide:null,done:false,seed:1,crashes:0,pauseT:0,dbl:null,lastSig:null};
 const EV={};
-function giveCard(id){if(!CARDS[id])return;if(!RUN.got.has(id)){RUN.got.add(id);if(!CARD_HAVE.has(id)){CARD_HAVE.add(id);try{localStorage.setItem('home-bike-cards',JSON.stringify([...CARD_HAVE]));}catch(_){}UI.toast(`${CARDS[id].e} 新的學習卡：${CARDS[id].t}`,'card');SND.card();}}}
+function giveCard(id){if(typeof CH!=='undefined'&&CH.on)return;   /* 狂飆模式不給學習卡 */if(!CARDS[id])return;if(!RUN.got.has(id)){RUN.got.add(id);if(!CARD_HAVE.has(id)){CARD_HAVE.add(id);try{localStorage.setItem('home-bike-cards',JSON.stringify([...CARD_HAVE]));}catch(_){}UI.toast(`${CARDS[id].e} 新的學習卡：${CARDS[id].t}`,'card');SND.card();}}}
 function viol(k,extra){const V=VIOL[k];const t=RUN.t;if(RUN.cool[k]>t)return;RUN.cool[k]=t+(k==='red'||k==='rail'?8:12);RUN.score-=V.p;RUN.log.push({ok:false,k,t:V.t+(extra?'（'+extra+'）':''),p:V.p});
   UI.toast(`❌ ${V.t}　-${V.p}<br><small>${V.d}</small>`,'bad');SND.warn();if(V.card)giveCard(V.card);NET.fx('v');}
 function good(t,card){RUN.log.push({ok:true,t});UI.toast(`✅ ${t}`,'good');SND.good();if(card)giveCard(card);}
@@ -1860,31 +1873,33 @@ function v_half(v){return rpos(v.s,0).half;}
 
 /* ---- 開始、結束 ---- */
 function tripStart(dest,mode,seed,ri){tripEnd(true);RUN.dest=dest;RUN.mode=mode;RUN.seed=seed||((Math.random()*1e9)|0);RUN.ri=ri||0;
-  if(mode==='free')RUN.R=null;else{const O=routeOptions(dest);RUN.R=(O[RUN.ri]||O[0]||{}).R||makeTrip(dest);}RUN.target=RUN.R?RUN.R.len/TSPD[PV.k][0]+TSPD[PV.k][1]:0;RUN.veh=PV.k;RUN.spdT=0;RUN.cslT=0;RUN.inT=0;RUN.lim=0;schoolReset();RUN.offT=0;RUN.revT=0;RUN.rrT=-99;RUN.reroutes=0;
+  if(mode==='free'||mode==='chaos')RUN.R=null;else{const O=routeOptions(dest);RUN.R=(O[RUN.ri]||O[0]||{}).R||makeTrip(dest);}RUN.target=RUN.R?RUN.R.len/TSPD[PV.k][0]+TSPD[PV.k][1]:0;RUN.veh=PV.k;RUN.spdT=0;RUN.cslT=0;RUN.inT=0;RUN.lim=0;schoolReset();RUN.offT=0;RUN.revT=0;RUN.rrT=-99;RUN.reroutes=0;
   RUN.s=0;RUN.t=0;RUN.score=100;RUN.log=[];RUN.got=new Set();RUN.cool={};RUN.A=null;RUN.Z=null;RUN.wrongT=0;RUN.fastT=0;RUN.owT=0;RUN.crashes=0;RUN.done=false;RUN.moved=false;RUN.evs=[];RUN.lat=null;RUN.sbs=0;
   trafficClear();for(const tr of [...TR.trains])trainFree(tr);for(const L of LXS){L.bell=false;L.arm=1;}
-  if(RUN.R){RUN.evs=planEvents(RUN.seed);}else EV_RESERVE.length=0;
+  if(RUN.R){RUN.evs=planEvents(RUN.seed);}else EV_RESERVE.length=0;if(mode==='chaos')CH.reserve();   /* 狂飆：跳台前後不要停車 */
   /* 重新蓋附近的格子（避開狀況的位置） */
   for(const K of [...TILES.keys()])tileFree(K);
   const p=RUN.R?rpos(0,0):{x:STORE.x,z:STORE.z,yaw:Math.atan2(STORE.road.tx,STORE.road.tz)};
-  {/* 2026-12-19 一起騎：大家沿著便利商店門口排開（以前全部疊在同一個位置） */const o=[0,-2.4,2.4,-4.8][NET.idx?NET.idx()%4:0];riderPlace(STORE.x+(STORE.toRoad.x*0.6)+Math.sin(p.yaw)*o,STORE.z+(STORE.toRoad.z*0.6)+Math.cos(p.yaw)*o,p.yaw);}
+  {/* 2026-12-19 一起騎：大家沿著便利商店門口排開（以前全部疊在同一個位置） */const o=[0,-2.4,2.4,-4.8][NET.idx?NET.idx()%4:0]*(mode==='chaos'||PV.multi?2.6:1);   /* 2026-12-20 汽車、狂飆：間隔 6 m 以上（以前 2.4 m 兩台車疊在一起） */const tr=!RUN.R&&PV.multi?1.6:0.6;   /* 2026-12-20 自由騎、狂飆的汽車：店門口左前方有一根桿子（地上那層，出發時還沒載入）會卡住 → 多站到路上 1 m */riderPlace(STORE.x+(STORE.toRoad.x*tr)+Math.sin(p.yaw)*o,STORE.z+(STORE.toRoad.z*tr)+Math.cos(p.yaw)*o,p.yaw);}
   tilesUpdate(ME.x,ME.z,true);
+  if(!RUN.R){/* 2026-12-20 自由騎、狂飆：汽車起點左前角會卡到店門口的桿子（一直開不動）→ 往路上挪到不碰東西 */for(let k=0;k<10;k++){const cs=meCircles(ME.x,ME.z,ME.yaw);if(!cs.some(c=>collNear(c.x,c.z,c.r+0.4).some(q=>pushOut(c.x,c.z,c.r+0.2,q))))break;riderPlace(ME.x+STORE.toRoad.x*0.25,ME.z+STORE.toRoad.z*0.25,ME.yaw);}}
   for(const v of RUN.evs)EVT[v.type].setup(v);
   if(RUN.R)guideBuild();
   RUN.on=true;ME.frozen=true;RUN.startT=TR.T;
+  if(mode==='chaos'){CH.begin();return;}   /* 🔥 大肚狂飆：不用出發前檢查 */
   /* 店在路的哪一邊 */
   if(RUN.R){const p0=rpos(0,0);const side=(STORE.x-p0.x)*p0.rx+(STORE.z-p0.z)*p0.rz;RUN.storeLeft=side<0;}
   UI.tripStarted();}
 function tripGo(){ME.frozen=false;RUN.t0=TR.T;if(RUN.R){if(RUN.storeLeft)hint('🏪 便利商店在路的左邊：先看前後左右，沒有車再過到對面「靠右騎」','store');else hint('👀 出發前先看前後左右（Q、E 或 👀），沒有車再出發。跟著藍色箭頭騎','start');}
   else hint('🗺️ 自由騎：整個大肚區都可以騎，一樣要守交通規則','free');}
-function tripEnd(quiet){for(const v of RUN.evs)evClean(v);RUN.evs=[];guideFree();RUN.on=false;}
+function tripEnd(quiet){CH.end();for(const v of RUN.evs)evClean(v);RUN.evs=[];guideFree();RUN.on=false;}
 function tripFinish(){if(RUN.done)return;RUN.done=true;ME.frozen=true;const time=RUN.t;const R=RUN.R;const target=RUN.target||R.len/3.0+90;const late=time>target;void target;if(late){RUN.score-=5;RUN.log.push({ok:false,t:'遲到了（慢慢騎沒關係，但要早一點出門）',p:5});}
   if(SCHOOL[RUN.dest])giveCard('school');if(RUN.dest==='st')giveCard('station');const sc=Math.max(0,Math.round(RUN.score));const stars=sc>=90?3:sc>=75?2:sc>=50?1:0;
   let best={};try{best=JSON.parse(localStorage.getItem('home-bike-best')||'{}');}catch(_){}const k=RUN.dest+'-'+RUN.mode+(PV.k==='bike'?'':'-'+PV.k);const prev=best[k];if(!prev||sc>prev.sc||(sc===prev.sc&&time<prev.t)){best[k]={sc,t:Math.round(time),stars};try{localStorage.setItem('home-bike-best',JSON.stringify(best));}catch(_){}}
   const res={sc,stars,time,late,log:RUN.log.slice(),cards:[...RUN.got],crashes:RUN.crashes,best:prev};NET.result(res);UI.result(res);SND.finish();}
 
 /* ---- 撞到了 ---- */
-function crash(h){if(RUN.crashT>TR.T)return;RUN.crashT=TR.T+3;ME.frozen=true;ME.v=0;RUN.crashes++;RUN.score-=VIOL.crash.p;SND.crash();NET.fx('c');
+function crash(h){if(CH.on)return;if(RUN.crashT>TR.T)return;RUN.crashT=TR.T+3;ME.frozen=true;ME.v=0;RUN.crashes++;RUN.score-=VIOL.crash.p;SND.crash();NET.fx('c');
   const ev=RUN.evs.find(v=>v.st!=='wait'&&v.st!=='done'&&Math.abs(RUN.s-v.s)<50);const what={car:'汽車',truck:'大卡車',scooter:'機車',door:'車門',dog:'狗',ped:'行人',train:'火車',kid:'上學的同學',guard:'導護老師',wall:'牆壁、房子'}[h.who]||'東西';
   let why='';if(h.who==='kid'||h.who==='guard')why=CARDS.guard.d;else if(h.who==='wall')why='開太快、太靠邊了。轉彎前先慢下來，看清楚再轉。';else if(ev)why=CARDS[EVT[ev.type].card].d;else if(RUN.Z&&RUN.Z.red)why='闖紅燈很危險：紅燈一定要停。';else if(RUN.wrongT>0.5)why='騎到路的左邊（逆向）很容易被撞，要靠右騎。';else why='注意前後左右的車子，速度放慢、保持距離。';
   RUN.log.push({ok:false,t:'撞到'+what,p:VIOL.crash.p});
@@ -1912,7 +1927,7 @@ function reroute(){RUN.rrT=TR.T;const ok=VEH_OK[PV.k];const r=ME.road&&ME.road.i
   for(const q of EV_RESERVE){const K=tkey(Math.floor(q.x/TILE),Math.floor(q.z/TILE));if(TILES.has(K)&&Math.hypot(q.x-ME.x,q.z-ME.z)>60)tileFree(K);}
   for(const v of RUN.evs)EVT[v.type].setup(v);guideBuild();
   UI.toast(`🔄 你換了一條路：已經幫你重新找到去${POI[RUN.dest].name}的路（跟著藍色箭頭）`,'hint',5000);return true;}
-function runStep(dt){if(!RUN.on)return;if(!ME.frozen)RUN.t+=dt;
+function runStep(dt){if(!RUN.on)return;if(!ME.frozen)RUN.t+=dt;if(CH.on){CH.step(dt);return;}
   if(!RUN.moved&&ME.v>0.6&&!ME.frozen){RUN.moved=true;if(RUN.R){if(looked(6))giveCard('start');else viol('startlook');}}
   if(RUN.R&&!ME.frozen){const pr=routeProject(RUN.R,ME.x,ME.z,RUN.s);if(pr.d<25&&pr.s>RUN.s-30)RUN.s=Math.max(RUN.s,Math.min(pr.s,RUN.s+12));RUN.off=pr.d;
     const end=routeAt(RUN.R,RUN.R.len,{});if(RUN.s>RUN.R.len-4||Math.hypot(ME.x-end.x,ME.z-end.z)<6)tripFinish();
@@ -2297,6 +2312,7 @@ const SND=(()=>{let ac=null,master=null;const S={lastBell:-9};
     rum.g.gain.setTargetAtTime(0.5*k*k,ac.currentTime,0.25);
     clT-=dt||0;if(k>0.15&&clT<=0){clT=0.55;const t=ac.currentTime;for(const q of [0,0.11]){tone(95,t+q,0.12,'triangle',0.22*k);noise(t+q,0.06,0.25*k,1400,2);}}};
   S.train=(v)=>{if(!ok()||v<0.02)return;const t=ac.currentTime;tone(330,t,1.1,'sawtooth',0.07*v);tone(415,t,1.1,'sawtooth',0.06*v);};
+  S._ac=()=>ok()?ac:null;S._out=()=>master;S._noise=noise;S._tone=tone;   /* 狂飆模式（chaos.js）的聲音用 */
   return S;})();
 
 const UI=(()=>{const U={};const el=$;
@@ -2305,24 +2321,24 @@ const UI=(()=>{const U={};const el=$;
   const bubs=[];U.bubble=(text,A)=>{const d=document.createElement('div');d.className='bub';d.textContent=text;document.body.appendChild(d);bubs.push({d,A,t:1.6});};
   U.bubTick=(dt)=>{for(let i=bubs.length-1;i>=0;i--){const b=bubs[i];b.t-=dt;const v=new V3(b.A.x,hAt(b.A.x,b.A.z)+1.4,b.A.z).project(camera);if(b.t<=0||v.z>1){b.d.remove();bubs.splice(i,1);continue;}b.d.style.left=((v.x+1)/2*innerWidth)+'px';b.d.style.top=((1-v.y)/2*innerHeight)+'px';}};
   const show=(id,on)=>{el(id).hidden=!on;};
-  U.screen=(name)=>{for(const id of ['title','check','pause','crash','result','album','lobby','setting','look'])show(id,id===name);document.body.classList.toggle('playing',name==='play');document.body.classList.toggle('menu',name!=='play');};
+  U.screen=(name)=>{for(const id of ['title','check','pause','crash','result','album','lobby','setting','look','chCh','chGar','chRes'])show(id,id===name);document.body.classList.toggle('playing',name==='play');document.body.classList.toggle('menu',name!=='play');};
   /* ---- 標題 ---- */
-  let dest='jh',mode='day1',ri=0;U.sel=()=>({dest,mode,ri});const RCOL=['#3aa0ff','#ff9a2a','#5ad07a'];
+  let dest='jh',mode='day1',ri=0,chaosCm='free';U.sel=()=>({dest,mode,ri});const RCOL=['#3aa0ff','#ff9a2a','#5ad07a'];
   const fmt=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};U.fmt=fmt;
   U.title=()=>{U.screen('title');lookOn=false;let best={};try{best=JSON.parse(localStorage.getItem('home-bike-best')||'{}');}catch(_){}
     const b=(k)=>{const q=best[k];return q?`<span class="best">${'★'.repeat(q.stars)}${'☆'.repeat(3-q.stars)} ${q.sc} 分・${fmt(q.t)}</span>`:'';};
     const vk=PV.k==='bike'?'':'-'+PV.k;const go=PV.k==='bike'?'騎':PV.k==='scooter'?'騎機車':'開車';
     el('tH1').textContent=PV.k==='bike'?'🚲 騎腳踏車上學':PV.k==='scooter'?'🛵 騎機車送小孩上學':'🚗 開車送小孩上學';
-    el('tVeh').innerHTML=Object.values(VEHS).map(v=>`<button data-v="${v.k}" class="${PV.k===v.k?'on':''}">${v.e} ${v.n}<small>${v.k==='bike'?'小朋友':'大人'}</small></button>`).join('');
+    el('tVeh').innerHTML=['bike','scooter','car'].map(k=>VEHS[k]).map(v=>`<button data-v="${v.k}" class="${PV.k===v.k?'on':''}">${v.e} ${v.n}<small>${v.k==='bike'?'小朋友':'大人'}</small></button>`).join('');
     const km=(d,def)=>{try{const O=routeOptions(d);return O&&O.length?'約 '+(Math.min(...O.map(o=>o.info.len))/1000).toFixed(1)+' 公里':def;}catch(_){return def;}};   /* 2026-12-19 距離照現在選的車（汽車不走窄巷，比較遠） */
-    el('tDest').innerHTML=`<button data-d="jh" class="${dest==='jh'?'on':''}">🏫 去大道國中<small>${km('jh','約 1.5 公里')}・平交道、紅綠燈</small>${b('jh-'+mode+vk)}</button><button data-d="es" class="${dest==='es'?'on':''}">🏫 去永順國小<small>${km('es','約 1.2 公里')}・巷子比較多</small>${b('es-'+mode+vk)}</button><button data-d="st" class="${dest==='st'?'on':''}">🚉 去大肚車站<small>${km('st','約 1.1 公里')}・公車站牌、火車站</small>${b('st-'+mode+vk)}</button><button data-d="free" class="${dest==='free'?'on':''}">🗺️ 自由${go}<small>整個大肚區隨便${go==='騎'?'騎':go}</small></button>`;
+    el('tDest').innerHTML=`<button data-d="jh" class="${dest==='jh'?'on':''}">🏫 去大道國中<small>${km('jh','約 1.5 公里')}・平交道、紅綠燈</small>${b('jh-'+mode+vk)}</button><button data-d="es" class="${dest==='es'?'on':''}">🏫 去永順國小<small>${km('es','約 1.2 公里')}・巷子比較多</small>${b('es-'+mode+vk)}</button><button data-d="st" class="${dest==='st'?'on':''}">🚉 去大肚車站<small>${km('st','約 1.1 公里')}・公車站牌、火車站</small>${b('st-'+mode+vk)}</button><button data-d="free" class="${dest==='free'?'on':''}">🗺️ 自由${go}<small>整個大肚區隨便${go==='騎'?'騎':go}</small></button><button data-d="chaos" class="chaosB ${dest==='chaos'?'on':''}">🔥 大肚狂飆（亂開模式）<small>搶車、警察追、亂撞・不算分　${CH.titleInfo()}</small></button>`;
     el('tMode').innerHTML=`<button data-m="day1" class="${mode==='day1'?'on':''}">🐣 第一天（有提示）</button><button data-m="hard" class="${mode==='hard'?'on':''}">🔥 挑戰（沒有提示）</button>`;
-    el('tMode').hidden=dest==='free';el('tRouteBox').hidden=dest==='free';
-    if(dest!=='free'){const O=routeOptions(dest);if(ri>=O.length)ri=0;
+    el('tMode').hidden=dest==='free'||(dest==='chaos'&&!NET.on);el('tRouteBox').hidden=dest==='free'||dest==='chaos';if(dest==='chaos'){el('tH1').textContent='🔥 大肚狂飆';if(NET.on){/* 第 3 階段：連線時選玩法（開房間的人選） */const dis=NET.host?'':' disabled';el('tMode').innerHTML=[['free','👥 一起亂開'],['cnr','🚓 警察抓小偷'],['surv','⭐ 誰撐最久']].map(([k,t])=>`<button data-cm="${k}" class="${chaosCm===k?'on':''}"${dis}>${t}</button>`).join('');}}
+    if(dest!=='free'&&dest!=='chaos'){const O=routeOptions(dest);if(ri>=O.length)ri=0;
       el('tRoute').innerHTML=O.map((o,i)=>`<button data-r="${i}" class="${i===ri?'on':''}"><i style="background:${RCOL[i]}"></i>${o.name}<small>${(o.info.len/1000).toFixed(1)} 公里・🚦${o.info.sig} 個${o.info.rail?'・平交道':''}</small></button>`).join('')+(O.length<3?'':'');
       drawRoutes(O);}el('tCards').textContent=`📒 學習卡（${[...CARD_HAVE].filter(k=>CARDS[k]).length}／${Object.keys(CARDS).length}）`;
     el('tNet').textContent=NET.on?`👥 一起騎（連線中・${NET.count()+1} 人）`:'👥 一起騎（連線）';
-    el('tGo').textContent=NET.on&&!NET.host?'等開房間的人按出發…':NET.on?PV.e+' 大家一起出發':PV.e+' 出發';el('tGo').disabled=NET.on&&!NET.host;};
+    el('tGo').textContent=NET.on&&!NET.host?'等開房間的人按出發…':NET.on?PV.e+' 大家一起出發':PV.e+' 出發';el('tGo').disabled=NET.on&&!NET.host;if(dest==='chaos'){el('tGo').textContent=NET.on&&!NET.host?'等開房間的人按開始…':NET.on?'🔥 大家一起開始':'🔥 開始狂飆';el('tGo').disabled=NET.on&&!NET.host;}};
   el('tDest').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(dest!==b.dataset.d)ri=0;dest=b.dataset.d;SND.click();U.title();};
   el('tVeh').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===PV.k)return;SET.veh=b.dataset.v;saveSet();riderBuild();ri=0;SND.click();NET.hello();U.title();};
   el('tLook').onclick=()=>{SND.click();U.look();};
@@ -2336,8 +2352,8 @@ const UI=(()=>{const U={};const el=$;
     const o=O[ri];g.strokeStyle='#fff';g.lineWidth=8;g.beginPath();o.R.pts.forEach((p,k)=>k?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));g.stroke();g.strokeStyle=RCOL[ri];g.lineWidth=5;g.stroke();
     g.font=`20px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('🏪',X(STORE.x),Z(STORE.z));const S=SCHOOL[dest];if(S)g.fillText('🏫',X(S.cx),Z(S.cz));
     g.font=`800 13px ${FONT}`;g.fillStyle='#fff';g.textAlign='right';g.fillText('↑ 北',W-8,14);}
-  el('tMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;SND.click();U.title();};
-  el('tGo').onclick=()=>{SND.unlock();SND.click();const seed=(Math.random()*1e9)|0;const m=dest==='free'?'free':mode;if(NET.on&&NET.host)NET.go(dest,m,seed,ri);tripStart(dest==='free'?'jh':dest,m,seed,ri);};
+  el('tMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cm){if(NET.on&&!NET.host)return;chaosCm=b.dataset.cm;SND.click();U.title();return;}mode=b.dataset.m;SND.click();U.title();};
+  el('tGo').onclick=()=>{SND.unlock();SND.click();const seed=(Math.random()*1e9)|0;if(dest==='chaos'){if(NET.on&&!NET.host)return;let ext={cm:'solo'};if(NET.on){ext={cm:chaosCm};if(chaosCm==='cnr'){const ids=['0',...NET.list().map(q=>q.id)];ext.cop=ids[Math.floor(Math.random()*ids.length)];}NET.go('jh','chaos',seed,0,ext);}CH.setMp(ext);tripStart('jh','chaos',seed);return;}const m=dest==='free'?'free':mode;if(NET.on&&NET.host)NET.go(dest,m,seed,ri);tripStart(dest==='free'?'jh':dest,m,seed,ri);};
   el('tCards').onclick=()=>{SND.click();U.album();};el('tNet').onclick=()=>{SND.unlock();SND.click();U.lobby();};el('tSet').onclick=()=>{SND.click();U.setting('title');};
   el('tHome').onclick=()=>{try{sessionStorage.setItem('bike-back','1');}catch(_){}NET.leave();location.href='../index.html';};
   /* ---- 出發前檢查 ---- */
@@ -2349,7 +2365,7 @@ const UI=(()=>{const U={};const el=$;
     el('chkGo').onclick=()=>{SND.unlock();if(done.size<3)UI.toast('還有沒檢查的喔（點一下就好）','hint');U.screen('play');tripGo();};};
   /* ---- 儀表、小地圖 ---- */
   const mini=el('mini'),mg=mini.getContext('2d');let miniT=0;
-  U.hud=(dt)=>{if(!RUN.on)return;const R=RUN.R;let h='';
+  U.hud=(dt)=>{if(!RUN.on)return;if(CH.on){el('hud').innerHTML=CH.hud();miniT-=dt;if(miniT<=0){miniT=0.1;drawMini();}return;}const R=RUN.R;let h='';
     if(R){const left=Math.max(0,R.len-RUN.s);h+=`<div class="row"><b>${RUN.dest==='st'?'🚉':'🏫'} ${POI[RUN.dest].name}</b> 還有 ${left>=100?Math.round(left/10)*10:Math.round(left)} m</div>`;
       /* 下一個轉彎 */const nx=R.nodes.find(q=>q.s>RUN.s+2&&q.turn);if(nx&&nx.s-RUN.s<160){const d=Math.round(nx.s-RUN.s);const ex=nx.eout>=0?EDGES[nx.eout].name:'';h+=`<div class="row big">${nx.turn==='R'?'↱':'↰'} ${d} m ${nx.turn==='R'?'右轉':'左轉'}${ex?'　'+ex:''}</div>`;}
       else if(left<120)h+=`<div class="row big">🏁 前面就是${RUN.dest==='st'?'車站':'學校'}了</div>`;
@@ -2366,7 +2382,7 @@ const UI=(()=>{const U={};const el=$;
     for(const ei of near){const e=EDGES[ei];if(e.elev&&!e.rb)continue;mg.strokeStyle=e.c<=6?'#d8d8d0':e.c<=10?'#a8aaa0':'#7a7a6a';mg.lineWidth=Math.max(2.2,e.w*0.9);mg.beginPath();e.pts.forEach((p,k)=>k?mg.lineTo(p.x,p.z):mg.moveTo(p.x,p.z));mg.stroke();}
     if(RUN.R){mg.strokeStyle='#3aa0ff';mg.lineWidth=3.2;mg.beginPath();let st=false;for(const p of RUN.R.pts){if(p.s<RUN.s-30)continue;st?mg.lineTo(p.x,p.z):mg.moveTo(p.x,p.z);st=true;}mg.stroke();
       const end=RUN.R.pts[RUN.R.pts.length-1];mg.fillStyle='#ff4a3a';mg.beginPath();mg.arc(end.x,end.z,5,0,TAU);mg.fill();}
-    for(const F of NET.ghosts()){mg.fillStyle=F.col||'#ffcf3a';mg.beginPath();mg.arc(F.x,F.z,4.5,0,TAU);mg.fill();}
+    if(!CH.hideFriendDots())for(const F of NET.ghosts()){mg.fillStyle=F.col||'#ffcf3a';mg.beginPath();mg.arc(F.x,F.z,4.5,0,TAU);mg.fill();}if(CH.on)CH.mini(mg);   /* 警察抓小偷：朋友的位置交給 CH.mini（警察每 8 秒才看得到小偷） */
     const mt=mg.getTransform();mg.restore();
     /* 地標圖示（不跟著轉） */lmIcons(mg,(x,z)=>{const p=new DOMPoint(x,z).matrixTransform(mt);return [p.x,p.y,p.x>8&&p.y>8&&p.x<W-8&&p.y<H-8];},W/220*0.9,1.3,false);mg.fillStyle='#ffe23a';mg.strokeStyle='#000';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(W/2,H*0.6-9);mg.lineTo(W/2-6,H*0.6+6);mg.lineTo(W/2+6,H*0.6+6);mg.closePath();mg.fill();mg.stroke();
     /* 終點在畫面外：邊上畫箭頭 */
@@ -2397,7 +2413,8 @@ const UI=(()=>{const U={};const el=$;
       const icon=(x,z,t,lab)=>{const [px,py]=P(x,z);g.font=`${Math.round(24*dpr)}px ${FONT}`;g.fillText(t,px,py);if(lab){g.font=`900 ${Math.round(14*dpr)}px ${FONT}`;g.lineWidth=4*dpr;g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(lab,px,py+20*dpr);g.fillStyle='#fff';g.fillText(lab,px,py+20*dpr);}};
       lmIcons(g,(x,z)=>{const q=P(x,z);return [q[0],q[1],q[0]>-20&&q[1]>-20&&q[0]<W+20&&q[1]<H+20];},dpr,V.s,true);if(STATION.x!=null)icon(STATION.front.x,STATION.front.z,'🚉','大肚車站');
       icon(STORE.x,STORE.z,'🏪','便利商店');for(const k of ['jh','es'])if(SCHOOL[k])icon(SCHOOL[k].cx,SCHOOL[k].cz,'🏫',POI[k].name);
-      for(const F of NET.ghosts()){const [px,py]=P(F.x,F.z);g.fillStyle=F.col||'#ffcf3a';g.beginPath();g.arc(px,py,6*dpr,0,TAU);g.fill();g.strokeStyle='#000';g.lineWidth=1.5*dpr;g.stroke();if(F.name){g.font=`800 ${Math.round(12*dpr)}px ${FONT}`;g.fillStyle='#fff';g.fillText(F.name,px,py-13*dpr);}}
+      if(!CH.hideFriendDots())for(const F of NET.ghosts()){const [px,py]=P(F.x,F.z);g.fillStyle=F.col||'#ffcf3a';g.beginPath();g.arc(px,py,6*dpr,0,TAU);g.fill();g.strokeStyle='#000';g.lineWidth=1.5*dpr;g.stroke();if(F.name){g.font=`800 ${Math.round(12*dpr)}px ${FONT}`;g.fillStyle='#fff';g.fillText(F.name,px,py-13*dpr);}}
+      if(CH.on)CH.map(g,P,dpr);
       {const [px,py]=P(ME.x,ME.z);g.save();g.translate(px,py);g.rotate(-ME.yaw+Math.PI);g.fillStyle='#ffe23a';g.strokeStyle='#000';g.lineWidth=2*dpr;const k=dpr;g.beginPath();g.moveTo(0,-13*k);g.lineTo(-8*k,8*k);g.lineTo(0,4*k);g.lineTo(8*k,8*k);g.closePath();g.fill();g.stroke();g.restore();}
       /* 指北 */
       g.font=`900 ${Math.round(15*dpr)}px ${FONT}`;g.fillStyle='#fff';g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=4*dpr;g.strokeText('↑ 北',W-44*dpr,H-22*dpr);g.fillText('↑ 北',W-44*dpr,H-22*dpr);
@@ -2432,6 +2449,7 @@ const UI=(()=>{const U={};const el=$;
   /* ---- 選單 ---- */
   el('bPause').onclick=()=>{SND.click();if(!RUN.on)return;U.screen('pause');RUN.paused=true;};
   el('pContinue').onclick=()=>{SND.click();RUN.paused=false;U.screen('play');};
+  el('pCh').onclick=()=>{SND.click();CH.openChal();};   /* 狂飆模式：挑戰 */
   el('pRestart').onclick=()=>{SND.click();RUN.paused=false;tripStart(RUN.dest,RUN.mode,RUN.seed,RUN.ri);};
   el('pTitle').onclick=()=>{SND.click();RUN.paused=false;tripEnd();U.title();};
   el('pSet').onclick=()=>{SND.click();U.setting('pause');};
@@ -2442,7 +2460,7 @@ const UI=(()=>{const U={};const el=$;
       <div class="srow"><span>🎥 鏡頭</span><button data-k="cam" data-v="third" class="${SET.cam!=='first'?'on':''}">後面看</button><button data-k="cam" data-v="first" class="${SET.cam==='first'?'on':''}">自己的眼睛</button></div>
       <div class="srow"><span>🔊 聲音</span><button data-k="snd" data-v="0" class="${!SET.snd?'on':''}">關</button><button data-k="snd" data-v="1" class="${SET.snd?'on':''}">開</button></div>
       <div class="srow"><span>💡 第一天的提示</span><button data-k="hint" data-v="0" class="${!SET.hint?'on':''}">關</button><button data-k="hint" data-v="1" class="${SET.hint?'on':''}">開</button></div>
-      <div class="kbd">${IS_TOUCH?'左下搖桿：左右轉、往上推騎快一點、往下拉煞車（停住再往下拉＝倒退）　右邊：⚡ 按住加速、🛑 煞車、🔔 鈴（機車、汽車是 📢 喇叭）、點右上小地圖看全圖、👀 看左右（按住久一點＝回頭看）　機車、汽車：⬅️ ➡️ 方向燈':'W／↑ 踩、油門　Shift 按住加速　M 或點小地圖＝全圖　S／↓ 煞車（停住再按住＝倒退）　空白鍵 煞車　A D／← → 轉彎　Q E 看左右（按住久一點＝回頭看）　B 按鈴、喇叭　Z、C 方向燈（機車、汽車）　Esc 選單'}</div>`;};
+      <div class="kbd">${IS_TOUCH?'左下搖桿：左右轉、往上推騎快一點、往下拉煞車（停住再往下拉＝倒退）　右邊：⚡ 按住加速、🛑 煞車、🔔 鈴（機車、汽車是 📢 喇叭）、點右上小地圖看全圖、👀 看左右（按住久一點＝回頭看）　機車、汽車：⬅️ ➡️ 方向燈　🔥 大肚狂飆：🚪 上車、下車（走到路上的車旁邊按＝搶車），走路時 ⚡ 按住＝跑、開警車時 📢＝警笛、⏸ 選單裡有 🎯 挑戰、便利商店旁邊藍色格子是 🏠 車庫':'W／↑ 踩、油門　Shift 按住加速　M 或點小地圖＝全圖　S／↓ 煞車（停住再按住＝倒退）　空白鍵 煞車　A D／← → 轉彎　Q E 看左右（按住久一點＝回頭看）　B 按鈴、喇叭　Z、C 方向燈（機車、汽車）　Esc 選單　🔥 大肚狂飆：F 上車、下車（走到路上的車旁邊按＝搶車），走路時 Shift＝跑、B＝警笛（開警車時）、Esc 選單裡有 🎯 挑戰、便利商店旁邊藍色格子是 🏠 車庫'}</div>`;};
   el('setList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,v=b.dataset.v;SET[k]=k==='cam'?v:v==='1';saveSet();el('bSnd').textContent=SET.snd?'🔊':'🔇';SND.click();U.setting(setBack);};
   el('setBack').onclick=()=>{SND.click();if(setBack==='pause')U.screen('pause');else U.title();};
   /* ---- 換造型（左邊選、右邊看 3D 的自己） ---- */
@@ -2476,10 +2494,11 @@ const UI=(()=>{const U={};const el=$;
     const up=e=>{if(e.pointerId!==id)return;id=null;K.style.transform='';TOUCH.jx=0;TOUCH.jy=0;};J.addEventListener('pointerup',up);J.addEventListener('pointercancel',up);}
   const hold=(id,k)=>{const b=el(id);b.addEventListener('pointerdown',e=>{e.preventDefault();SND.unlock();TOUCH[k]=true;b.classList.add('on');b.setPointerCapture(e.pointerId);});const up=()=>{TOUCH[k]=false;b.classList.remove('on');};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);};
   hold('bBrake','brk');hold('bBoost','boost');hold('bLookL','lookL');hold('bLookR','lookR');
-  el('bBell').addEventListener('pointerdown',e=>{e.preventDefault();SND.unlock();if(PV.k==='bike'){SND.bell();giveCard('bell');}else SND.horn();NET.fx('b');});
+  el('bDoor').addEventListener('pointerdown',e=>{e.preventDefault();SND.unlock();CH.door();});   /* 狂飆模式：上車、下車 */
+  el('bBell').addEventListener('pointerdown',e=>{e.preventDefault();SND.unlock();if(PV.k==='foot'||CH.horn())return;if(PV.k==='bike'){SND.bell();giveCard('bell');}else SND.horn();NET.fx('b');});
   for(const [id,sd] of [['bBlkL','L'],['bBlkR','R']])el(id).addEventListener('pointerdown',e=>{e.preventDefault();SND.unlock();if(RUN.on)setBlink(sd);});
   /* ---- 鍵盤 ---- */
-  addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(U.mapIsOpen()){if(e.code==='Escape'||e.code==='KeyM')U.mapClose();return;}if(e.code==='KeyM'&&!e.repeat&&RUN.on&&!RUN.done&&el('pause').hidden&&el('crash').hidden){U.mapOpen();return;}KEY[e.code]=true;if(e.code==='KeyB'&&!e.repeat&&RUN.on){if(PV.k==='bike')SND.bell();else SND.horn();NET.fx('b');}if((e.code==='KeyZ'||e.code==='KeyC')&&!e.repeat&&RUN.on&&PV.k!=='bike')setBlink(e.code==='KeyZ'?'L':'R');if(e.code==='Escape'&&RUN.on&&!RUN.done){if(el('pause').hidden&&el('crash').hidden){el('bPause').onclick();}else if(!el('pause').hidden)el('pContinue').onclick();}
+  addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(U.mapIsOpen()){if(e.code==='Escape'||e.code==='KeyM')U.mapClose();return;}if(e.code==='KeyM'&&!e.repeat&&RUN.on&&!RUN.done&&el('pause').hidden&&el('crash').hidden){U.mapOpen();return;}KEY[e.code]=true;if(e.code==='KeyF'&&!e.repeat&&RUN.on&&CH.on)CH.door();if(e.code==='KeyB'&&!e.repeat&&RUN.on&&PV.k!=='foot'&&!CH.horn()){if(PV.k==='bike')SND.bell();else SND.horn();NET.fx('b');}if((e.code==='KeyZ'||e.code==='KeyC')&&!e.repeat&&RUN.on&&PV.k!=='bike'&&!CH.on)setBlink(e.code==='KeyZ'?'L':'R');if(e.code==='Escape'&&RUN.on&&!RUN.done){if(el('pause').hidden&&el('crash').hidden){el('bPause').onclick();}else if(!el('pause').hidden)el('pContinue').onclick();}
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();SND.unlock();});
   addEventListener('keyup',e=>{KEY[e.code]=false;});addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;});
   return U;})();
@@ -2517,26 +2536,568 @@ const NET=(()=>{const PFX='hxbike-';const VER=document.querySelector('meta[name=
   /* ---- 朋友的腳踏車 ---- */
   function tagTex(t,colr){const [c,g]=cvs(256,64);g.font=`900 34px ${FONT}`;g.textAlign='center';g.textBaseline='middle';const w=Math.min(250,g.measureText(t).width+28);g.fillStyle=colr;g.globalAlpha=0.9;g.beginPath();g.roundRect(128-w/2,6,w,52,24);g.fill();g.globalAlpha=1;g.fillStyle='#111';g.fillText(t,128,33);const x=new THREE.CanvasTexture(c);x.colorSpace=THREE.SRGBColorSpace;return x;}
   function peer(id){let q=N.P.get(id);if(!q){q={id,name:'',x:0,z:0,yaw:0,v:0,st:0,lk:0,has:false,g:null,tag:null,res:null,tx:0,tz:0,tyaw:0};N.P.set(id,q);}return q;}
-  function body(q){if(q.g)return;const c=COLS[q.id]||COLS['1'];q.gk=(q.veh||'bike')+JSON.stringify(q.look||0);q.g=makePlayer(q.veh||'bike',q.look||{...LOOK_DEF.b,helm:c[1],bike:c[1],top:c[0]});scene.add(q.g.root);q.g.root.visible=false;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex(q.name||'朋友',c[0]),depthTest:false,transparent:true}));s.scale.set(1.6,0.4,1);s.position.y=2.2;s.renderOrder=9;q.g.root.add(s);q.tag=s;}
-  function unbody(q){if(!q.g)return;scene.remove(q.g.root);disposeModel(q.g);q.g=null;q.tag=null;}
+  function body(q){if(q.g)return;const c=COLS[q.id]||COLS['1'];q.gk=(q.veh||'bike')+JSON.stringify(q.look||0);const lk=q.look||{...LOOK_DEF.b,helm:c[1],bike:c[1],top:c[0]};if(q.ck&&CH.on){q.g=CH.ghost(q.ck,lk);q.dims=CH.dims(q.ck);}else{q.g=makePlayer(q.veh||'bike',lk);q.dims=null;}   /* 狂飆模式：照朋友現在開的車、走路 */scene.add(q.g.root);q.g.root.visible=false;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex(q.name||'朋友',c[0]),depthTest:false,transparent:true}));s.scale.set(1.6,0.4,1);s.position.y=2.2;s.renderOrder=9;q.g.root.add(s);q.tag=s;}
+  function unbody(q){if(!q.g)return;scene.remove(q.g.root);if(q.g.noDispose){if(q.tag){q.tag.material.map.dispose();q.tag.material.dispose();}}else disposeModel(q.g);q.g=null;q.tag=null;}   /* noDispose：狂飆模式的車（共用的形狀、材質，不能丟） */
   function drop(id,quiet){const q=N.P.get(id);if(!q)return;unbody(q);N.P.delete(id);if(!quiet)UI.toast(`👥 ${q.name||'朋友'} 離開了`,'hint');}
   function rx(m,from){if(!m||typeof m!=='object')return;const q=from!=null?peer(String(from)):null;
     switch(m.t){case 'wel':N.id=m.id;break;case 'full':st('房間滿了（最多 4 個人）');clean();break;
       case 'hi':q.name=String(m.name||'朋友').slice(0,8);q.ver=m.ver;{const vh=['bike','scooter','car'].includes(m.veh)?m.veh:'bike';const lk=m.look?normLook(m.look):null;const gk=vh+JSON.stringify(lk||0);q.veh=vh;q.look=lk;if(q.g&&q.gk!==gk){unbody(q);body(q);}}if(q.tag){q.tag.material.map.dispose();q.tag.material.map=tagTex(q.name,(COLS[q.id]||COLS['1'])[0]);}if(m.ver&&m.ver!==VER)UI.toast(`⚠️ ${q.name} 的版本不一樣（${m.ver}），重新整理一下比較好`,'hint');if(!$('lobby').hidden)UI.lobbyRender();if(!$('title').hidden)UI.title();break;
-      case 'p':if(!Array.isArray(m.a))break;body(q);[q.tx,q.tz,q.tyaw,q.v,q.st,q.lk,q.ty]=m.a;if(!q.has){q.x=q.tx;q.z=q.tz;q.yaw=q.tyaw;}q.has=true;q.seen=now();break;
-      case 'go':if(N.host)break;for(const o of N.P.values())o.res=null;SND.unlock();UI.toast(`👥 ${q.name||'開房間的人'}按了出發！`,'good');tripStart(m.dest,m.mode,m.seed,m.ri||0);break;
+      case 'p':if(!Array.isArray(m.a))break;{const ck=m.a.length>7&&typeof m.a[7]==='string'?m.a[7].slice(0,10):null;if(ck!==(q.ck||null)){q.ck=ck;unbody(q);}q.cs=+m.a[8]||0;q.cr=+m.a[9]||0;q.sir=+m.a[10]||0;}body(q);[q.tx,q.tz,q.tyaw,q.v,q.st,q.lk,q.ty]=m.a;if(!q.has){q.x=q.tx;q.z=q.tz;q.yaw=q.tyaw;}q.has=true;q.seen=now();break;
+      case 'go':if(N.host)break;for(const o of N.P.values())o.res=null;SND.unlock();if(m.mode==='chaos'){const x=m.ext&&typeof m.ext==='object'?m.ext:{};CH.setMp({cm:['free','cnr','surv'].includes(x.cm)?x.cm:'free',cop:String(x.cop==null?'0':x.cop).slice(0,2)});}UI.toast(`👥 ${q.name||'開房間的人'}按了出發！`,'good');tripStart(m.dest,m.mode,m.seed,m.ri||0);break;
       case 'res':q.res=m.r;UI.toast(`${RUN.dest==='st'?'🚉':'🏫'} ${q.name} 到${RUN.dest==='st'?'車站':'學校'}了！${'★'.repeat(m.r.stars)} ${m.r.sc} 分`,'good');if(!$('result').hidden)UI.friends();break;
       case 'fx':if(m.k==='b'&&q.has)SND.bell(clamp(1-Math.hypot(q.x-ME.x,q.z-ME.z)/40,0,1));if(m.k==='c'&&q.has)UI.toast(`💥 ${q.name} 撞到了，等等他`,'hint');break;
+      case 'cx':CH.rx(m,String(from));break;
       case 'left':case 'bye':drop(String(from));break;}}
-  function step(dt){if(!N.on)return;N.sendT-=dt;if(N.sendT<=0&&RUN.on){N.sendT=0.1;const r=v=>Math.round(v*100)/100;bc({t:'p',a:[r(ME.x),r(ME.z),r(ME.yaw),r(ME.v),r(ME.steer),r(ME.look),r(ME.y)]});}
+  function step(dt){if(!N.on)return;N.sendT-=dt;if(N.sendT<=0&&RUN.on){N.sendT=0.1;const r=v=>Math.round(v*100)/100;const a=[r(ME.x),r(ME.z),r(ME.yaw),r(ME.v),r(ME.steer),r(ME.look),r(ME.y)];if(CH.on)a.push(...CH.netState());bc({t:'p',a});}
     const k=Math.min(1,dt*10);for(const q of N.P.values()){if(!q.g||!q.has)continue;q.x+=(q.tx-q.x)*k;q.z+=(q.tz-q.z)*k;q.yaw+=angWrap(q.tyaw-q.yaw)*k;const vis=now()-q.seen<4&&RUN.on;q.g.root.visible=vis;
-      q.g.root.position.set(q.x,(typeof q.ty==='number'?q.ty:hAt(q.x,q.z)+0.07),q.z);q.g.root.rotation.y=q.yaw;q.g.lean.rotation.z=q.st*Math.min(1,Math.abs(q.v)/3)*((VEHS[q.veh]||VEHS.bike).lean);q.g.pose(q.st,q.v/0.34*0.55,q.v,dt,-q.lk*0.75);}}
+      q.g.root.position.set(q.x,(typeof q.ty==='number'?q.ty:hAt(q.x,q.z)+0.07),q.z);q.g.root.rotation.y=q.yaw;q.g.lean.rotation.z=q.st*Math.min(1,Math.abs(q.v)/3)*(q.ck?(q.ck==='bike'||q.ck==='scooter'?VEHS[q.ck].lean:0):(VEHS[q.veh]||VEHS.bike).lean);q.g.pose(q.st,q.v/0.34*0.55,q.v,dt,-q.lk*0.75);}}
   const myName=()=>NAME||'我';
   const hiMsg=()=>({t:'hi',name:myName(),ver:VER,veh:SET.veh,look:SET.look});
-  return {get on(){return N.on;},get host(){return N.host;},get code(){return N.code;},count:()=>N.P.size,list:()=>[...N.P.values()],idx:()=>N.on?((+N.id)||0):0,status:()=>N.st,name:myName,setName:(v)=>{NAME=String(v||'').trim().slice(0,8);try{localStorage.setItem('home-netname',NAME);}catch(_){}if(N.on)bc(hiMsg());},hello:()=>{if(N.on)bc(hiMsg());},
-    host_:host,join,leave,step,go:(dest,mode,seed,ri)=>{for(const o of N.P.values())o.res=null;bc({t:'go',dest,mode,seed,ri:ri||0});},result:(r)=>{if(N.on)bc({t:'res',r:{sc:r.sc,stars:r.stars,time:Math.round(r.time)}});},fx:(k)=>{if(N.on)bc({t:'fx',k});},
-    ghosts:()=>{const a=[];for(const q of N.P.values())if(q.has&&q.g&&q.g.root.visible){const V=VEHS[q.veh]||VEHS.bike;a.push({x:q.x,z:q.z,col:(COLS[q.id]||COLS['1'])[0],hw:V.hw,hl:V.hl});}return a;},
+  return {get on(){return N.on;},get host(){return N.host;},get code(){return N.code;},count:()=>N.P.size,list:()=>[...N.P.values()],idx:()=>N.on?((+N.id)||0):0,myId:()=>N.id||'0',cx:(m)=>{if(N.on)bc({t:'cx',...m});},status:()=>N.st,name:myName,setName:(v)=>{NAME=String(v||'').trim().slice(0,8);try{localStorage.setItem('home-netname',NAME);}catch(_){}if(N.on)bc(hiMsg());},hello:()=>{if(N.on)bc(hiMsg());},
+    host_:host,join,leave,step,go:(dest,mode,seed,ri,ext)=>{for(const o of N.P.values())o.res=null;bc({t:'go',dest,mode,seed,ri:ri||0,ext:ext||null});},result:(r)=>{if(N.on)bc({t:'res',r:{sc:r.sc,stars:r.stars,time:Math.round(r.time)}});},fx:(k)=>{if(N.on)bc({t:'fx',k});},
+    ghosts:()=>{const a=[];for(const q of N.P.values())if(q.has&&q.g&&q.g.root.visible){const V=q.dims||VEHS[q.veh]||VEHS.bike;a.push({x:q.x,z:q.z,col:(COLS[q.id]||COLS['1'])[0],hw:V.hw,hl:V.hl});}return a;},
     results:()=>[...N.P.values()].map(q=>({name:q.name||'朋友',res:q.res}))};})();
+
+/* ======== chaos.js ======== */
+/* ======== chaos.js：🔥 大肚狂飆（亂開模式）
+   2026-12-19 使用者：「增加 GTA 模式」→ 只做同類型玩法、原創名字，不用 GTA 的名字、角色、畫面。使用者選：搶車、警察追、亂撞特效；不要武器；先單人。
+   地圖上有真的學校、便利商店 → 路人一定跳開不會被撞、車子爆炸人一定沒事（跳出來）、沒有受傷流血。
+   規劃：home-explorer/大肚狂飆模式規劃.md ======== */
+/* 走路、搶來的大車（自己的三種車在 rider.js） */
+VEHS.foot={k:'foot',e:'🚶',n:'走路',vmax:3,vboost:5.8,acc:9,accB:9,brk:12,drag:0,roll:0,rev:1.4,cap:6,slope:0,turn:[1,0],spin:2.6,hw:0.3,hl:0.3,lean:0,cam:[3.6,1.85,1.3,2.4],eye:[0,1.62,0.12]};
+VEHS.truck={k:'truck',e:'🚚',n:'砂石車',vmax:14.5,vboost:17,acc:2.2,accB:2.9,brk:5.6,drag:0.003,roll:0.25,rev:2.0,cap:19,slope:0.35,turn:[4.6,1.25],spin:0,hw:1.25,hl:4.5,lean:0,cam:[12.5,4.6,1.9,7],eye:[0.55,2.7,3.7],multi:1,offs:[-3.4,-1.7,0,1.7,3.4],cr:1.25,mass:4};
+VEHS.bus={k:'bus',e:'🚌',n:'公車',vmax:15,vboost:17,acc:2.1,accB:2.7,brk:5.4,drag:0.003,roll:0.25,rev:2.0,cap:19,slope:0.35,turn:[5.4,1.35],spin:0,hw:1.25,hl:6,lean:0,cam:[14.5,5,1.9,8],eye:[0.6,2.5,5.5],multi:1,offs:[-4.9,-3.27,-1.63,0,1.63,3.27,4.9],cr:1.25,mass:4};
+VEHS.police={k:'police',e:'🚓',n:'警車',vmax:20.5,vboost:24,acc:3.4,accB:4.2,brk:8,drag:0.0025,roll:0.2,rev:2.6,cap:26,slope:0.25,turn:[3.0,0.95],spin:0,hw:0.9,hl:2.25,lean:0,cam:[7.6,3.1,1.3,5.0],eye:[0.4,1.35,0.0],multi:1};   /* 第 2 階段：偷來的警車 */
+const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:[],unseen:0,seen:false,arrest:0,banT:0,shake:0,cur:null,best:{stars:0,esc:0}};
+  const STAR_H=[0,100,250,450,700,1000];
+  try{const s=JSON.parse(localStorage.getItem('home-bike-chaos')||'{}');if(typeof s.money==='number')C.money=Math.max(0,Math.round(s.money));if(s.best)C.best=Object.assign(C.best,s.best);}catch(_){}
+  const save=()=>{try{localStorage.setItem('home-bike-chaos',JSON.stringify({money:Math.round(C.money),best:C.best}));}catch(_){}};
+  const MOTOR=k=>k==='scooter'||k==='car'||k==='truck'||k==='bus'||k==='police';
+  /* ---- 共用的模型、材質（只做一次，不會越玩越多） ---- */
+  const shared=g=>{g.userData.shared=true;return g;};
+  const mkG=fn=>{const gb=new GB(false);fn(gb);return shared(gb.geo());};
+  const dk=col('#1e1e20');
+  const wheelBox=(gb,x,z,r,w)=>gb.box(x,0.33-r,z,w,r*2,r*2,0,dk);
+  /* 警車（原創：白色車身、藍色腰線、車頂燈） */
+  const COP_G=mkG(gb=>{const w=col('#f4f4f2'),b=col('#1f4aa8'),gl=col('#2e3e4e');const L=4.5,W=1.8;gb.box(0,0.28,0,W,L,0.72,0,w);gb.box(0,0.52,0,W+0.03,L*0.97,0.2,0,b);
+    gb.box(0,1.0,-0.25,W*0.92,2.3,0.62,0,gl,w);gb.box(0,1.58,-0.25,W*0.88,2.0,0.05,0,w);gb.box(0,1.63,-0.15,1.2,0.32,0.08,0,dk);
+    for(const sx of [-1,1]){for(const z of [1.4,-1.4])wheelBox(gb,sx*0.8,z,0.33,0.26);gb.box(sx*0.62,0.62,L/2,0.32,0.04,0.14,0,col('#fffbe0'));gb.box(sx*0.62,0.66,-L/2,0.3,0.04,0.16,0,col('#d0202a'));}});
+  const LAMP_G=shared(new THREE.BoxGeometry(0.5,0.13,0.26));
+  const mR=new THREE.MeshBasicMaterial({color:'#ff2020'}),mB=new THREE.MeshBasicMaterial({color:'#2050ff'}),mOff=new THREE.MeshBasicMaterial({color:'#3a3a44'});for(const m of [mR,mB,mOff])m.userData.shared=true;
+  const lampsOn=(mesh,on)=>{for(const c of mesh.children)if(c.userData.lamp)c.material=on?(c.userData.lamp<0?mR:mB):mOff;};
+  function copMesh(){const m=new THREE.Mesh(COP_G,MAT.solid);for(const sx of [-1,1]){const l=new THREE.Mesh(LAMP_G,mOff);l.position.set(sx*0.3,1.78,-0.15);l.userData.lamp=sx;m.add(l);}scene.add(m);return m;}
+  /* 停在路邊、沒人騎的腳踏車 */
+  const BIKE_G=mkG(gb=>{const f=col('#2a8ad8');for(const z of [0.55,-0.5])gb.box(0,0.02,z,0.06,0.62,0.62,0,dk);gb.box(0,0.5,0.02,0.05,1.05,0.05,0,f);gb.box(0,0.5,0.25,0.05,0.05,0.42,0,f);gb.box(0,0.9,-0.18,0.2,0.26,0.06,0,dk);gb.box(0,1.02,0.48,0.56,0.04,0.04,0,dk);});
+  const carGeo=new Map();const ownCarG=hex=>{if(!carGeo.has(hex))carGeo.set(hex,PROTO.car(hex,'sedan'));return carGeo.get(hex);};
+  const BURNT=new THREE.MeshLambertMaterial({vertexColors:true,color:'#2c2a28'});BURNT.userData.shared=true;
+  /* 路邊的東西：交通錐、垃圾桶、紙箱 */
+  const PROP_G={cone:mkG(gb=>{const o=col('#ff6a1a'),w=col('#f4f4f4');gb.box(0,0,0,0.42,0.42,0.05,0,o);gb.box(0,0.05,0,0.3,0.3,0.22,0,o);gb.box(0,0.27,0,0.24,0.24,0.12,0,w);gb.box(0,0.39,0,0.18,0.18,0.18,0,o);gb.box(0,0.57,0,0.1,0.1,0.12,0,o);}),
+    bin:mkG(gb=>{const g2=col('#2a7a4a');gb.box(0,0,0,0.55,0.55,0.85,0,g2);gb.box(0,0.85,0,0.6,0.6,0.08,0,col('#1e5a36'));gb.box(0,0.45,0.28,0.3,0.02,0.2,0,col('#f4f4f4'));}),
+    box:mkG(gb=>{const b=col('#b8864a');gb.box(0,0,0,0.6,0.5,0.45,0,b,col('#c89a5a'));gb.box(0,0.44,0,0.62,0.06,0.02,0,col('#e8d8a0'));})};
+  const PROP_H={cone:0.69,bin:0.93,box:0.45};
+  /* 走路的自己（大人，照造型的衣服顏色） */
+  function makeWalker(Lk){const L=normLook(Lk);const root=new THREE.Group(),lean=new THREE.Group();root.add(lean);const M_=new THREE.MeshLambertMaterial({vertexColors:true});
+    const mesh=fn=>{const gb=new GB(false);fn(gb);return new THREE.Mesh(gb.geo(),M_);};const tc=col(L.top),sk=col(L.skin),hc=col(L.hair),bc=col(L.bot);
+    lean.add(mesh(gb=>{gb.box(0,0.9,0,0.44,0.26,0.62,0,tc);gb.box(0,1.52,0,0.26,0.27,0.28,0,sk);gb.box(0,1.74,-0.01,0.28,0.29,0.1,0,hc);gb.box(0,1.62,-0.13,0.27,0.04,0.2,0,hc);gb.box(-0.07,1.62,0.14,0.04,0.01,0.04,0,dk);gb.box(0.07,1.62,0.14,0.04,0.01,0.04,0,dk);}));
+    const arms=[],legs=[];for(const sx of [-1,1]){const a=new THREE.Group();a.position.set(sx*0.28,1.46,0);lean.add(a);a.add(mesh(gb=>{gb.box(0,-0.55,0,0.11,0.13,0.55,0,tc);gb.box(0,-0.62,0,0.1,0.11,0.1,0,sk);}));arms.push(a);
+      const g=new THREE.Group();g.position.set(sx*0.11,0.9,0);lean.add(g);g.add(mesh(gb=>{gb.box(0,-0.9,0,0.15,0.17,0.9,0,bc);gb.box(0,-0.9,0.05,0.15,0.26,0.08,0,dk);}));legs.push(g);}
+    const R={kind:'foot',root,lean,ph:0,blink(){},rev(){},pose(st,pd,v,dt,look){R.ph+=dt*Math.abs(v)*(Math.abs(v)>3.5?2.2:3.4);const a=Math.sin(R.ph)*Math.min(0.8,Math.abs(v)*0.32);legs[0].rotation.x=a;legs[1].rotation.x=-a;arms[0].rotation.x=-a*0.8;arms[1].rotation.x=a*0.8;lean.rotation.x=Math.min(0.18,Math.abs(v)*0.03);}};
+    root.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});scene.add(root);return R;}
+  /* 搶來的車：把路上那台的模型包起來（自己的造型不用） */
+  function wrap(mesh){const root=new THREE.Group(),lean=new THREE.Group();root.add(lean);lean.add(mesh);mesh.position.set(0,0.06,0);mesh.rotation.set(0,0,0);scene.add(root);return {kind:'wrap',root,lean,mesh,blink(){},rev(){},pose(){}};}
+  function unwrap(R){R.lean.remove(R.mesh);scene.remove(R.root);return R.mesh;}
+
+  /* ---- 粒子：煙、火（一個 Points，每顆自己的大小、顏色、透明） ---- */
+  function PS(n,add){const g=new THREE.BufferGeometry();const pos=new Float32Array(n*3),sz=new Float32Array(n),cl=new Float32Array(n*4);
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aSize',new THREE.BufferAttribute(sz,1));g.setAttribute('aCol',new THREE.BufferAttribute(cl,4));
+    const m=new THREE.ShaderMaterial({uniforms:{uS:{value:500}},transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,
+      vertexShader:'attribute float aSize;attribute vec4 aCol;varying vec4 vC;uniform float uS;void main(){vC=aCol;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=aSize*uS/max(0.5,-mv.z);gl_Position=projectionMatrix*mv;}',
+      fragmentShader:'varying vec4 vC;void main(){vec2 d=gl_PointCoord-0.5;float r=dot(d,d)*4.0;if(r>1.0)discard;gl_FragColor=vec4(vC.rgb,vC.a*(1.0-r));}'});
+    const P=new THREE.Points(g,m);P.frustumCulled=false;P.renderOrder=3;scene.add(P);
+    const S={P,g,m,n,k:0,x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),vx:new Float32Array(n),vy:new Float32Array(n),vz:new Float32Array(n),t:new Float32Array(n),T:new Float32Array(n),s0:new Float32Array(n),s1:new Float32Array(n),r:new Float32Array(n),gg:new Float32Array(n),b:new Float32Array(n),a:new Float32Array(n),up:new Float32Array(n)};
+    S.emit=(x,y,z,vx,vy,vz,T,s0,s1,r,g2,b,a,up)=>{const i=S.k;S.k=(S.k+1)%n;S.x[i]=x;S.y[i]=y;S.z[i]=z;S.vx[i]=vx;S.vy[i]=vy;S.vz[i]=vz;S.t[i]=0;S.T[i]=T;S.s0[i]=s0;S.s1[i]=s1;S.r[i]=r;S.gg[i]=g2;S.b[i]=b;S.a[i]=a;S.up[i]=up||0;};
+    S.step=dt=>{m.uniforms.uS.value=renderer.domElement.height*0.5/Math.tan(camera.fov*Math.PI/360);for(let i=0;i<n;i++){if(S.T[i]<=0||S.t[i]>=S.T[i]){sz[i]=0;cl[i*4+3]=0;continue;}S.t[i]+=dt;const k=Math.min(1,S.t[i]/S.T[i]);
+      S.vy[i]+=S.up[i]*dt;const dr=Math.exp(-dt*1.6);S.vx[i]*=dr;S.vz[i]*=dr;S.vy[i]*=Math.exp(-dt*0.8);S.x[i]+=S.vx[i]*dt;S.y[i]+=S.vy[i]*dt;S.z[i]+=S.vz[i]*dt;
+      pos[i*3]=S.x[i];pos[i*3+1]=S.y[i];pos[i*3+2]=S.z[i];sz[i]=S.s0[i]+(S.s1[i]-S.s0[i])*k;cl[i*4]=S.r[i];cl[i*4+1]=S.gg[i]*(add?1-k*0.6:1);cl[i*4+2]=S.b[i]*(add?1-k:1);cl[i*4+3]=S.a[i]*(1-k)*(k<0.08?k/0.08:1);}
+      g.attributes.position.needsUpdate=true;g.attributes.aSize.needsUpdate=true;g.attributes.aCol.needsUpdate=true;};
+    S.clear=()=>{S.T.fill(0);};S.free=()=>{scene.remove(P);g.dispose();m.dispose();};return S;}
+  let SMOKE=null,FIRE=null,FLASH=null;
+  const smoke=(x,y,z,dark,k)=>{const d=dark?0.1:0.42;   /* 2026-12-20 淺灰半透明看不出來 → 深一點、大一點 */SMOKE.emit(x+(Math.random()-0.5)*0.4,y,z+(Math.random()-0.5)*0.4,(Math.random()-0.5)*0.8,1.2+Math.random(),(Math.random()-0.5)*0.8,2.2+Math.random(),0.9*(k||1),3.6*(k||1),d,d,d+0.02,dark?0.9:0.8,0.4);};
+  const fire=(x,y,z,k)=>{FIRE.emit(x+(Math.random()-0.5)*0.5,y,z+(Math.random()-0.5)*0.5,(Math.random()-0.5)*0.6,1.5+Math.random()*1.5,(Math.random()-0.5)*0.6,0.5+Math.random()*0.4,0.7*(k||1),0.2,1.0,0.55,0.12,0.9,1.5);};
+  /* 爆炸：一團大火球＋火花＋黑煙，附近的東西被推開 */
+  function boom(x,y,z,remote){   /* remote：朋友那邊爆炸（只有畫面，不扣自己的血） */SND.boom&&SND.boom(clamp(1-Math.hypot(x-ME.x,z-ME.z)/90,0.1,1));C.shake=Math.max(C.shake,clamp(1.2-Math.hypot(x-ME.x,z-ME.z)/30,0,1.2));
+    for(let k=0;k<46;k++){const a=Math.random()*TAU,u=Math.random(),sp=4+Math.random()*9;FIRE.emit(x,y+0.6,z,Math.cos(a)*sp*(1-u*0.5),2+u*8,Math.sin(a)*sp*(1-u*0.5),0.5+Math.random()*0.6,1.6,0.5,1.0,0.6,0.15,1,-6);}
+    for(let k=0;k<30;k++){const a=Math.random()*TAU,sp=1+Math.random()*4;SMOKE.emit(x,y+1,z,Math.cos(a)*sp,1+Math.random()*3,Math.sin(a)*sp,3+Math.random()*2,2,6,0.12,0.11,0.1,0.75,0.3);}
+    FLASH.position.set(x,y+1,z);FLASH.userData.t=0;FLASH.visible=true;
+    /* 附近被推開 */
+    for(const V of TR.veh){const d=Math.hypot(V.x-x,V.z-z);if(d<9&&d>0.1)knock(V,(V.x-x)/d*(10-d)*1.2,(V.z-z)/d*(10-d)*1.2,(Math.random()-0.5)*3,false);}
+    for(const P of C.props){const d=Math.hypot(P.x-x,P.z-z);if(d<10&&d>0.1)launch(P,(P.x-x)/d*(11-d),(P.z-z)/d*(11-d));}
+    for(const c of C.cops){const d=Math.hypot(c.x-x,c.z-z);if(d<8){c.hp-=40*(1-d/8);c.v*=0.3;}}
+    if(!remote&&!C.foot&&C.cur&&Math.hypot(ME.x-x,ME.z-z)<7&&MOTOR(PV.k)){C.cur.hp-=35*(1-Math.hypot(ME.x-x,ME.z-z)/7);}}
+
+  /* ---- 被撞飛的車（路上的車、沒人開的車都用這個） ---- */
+  function slide(o,dt,hl,hw){const K=o.kv;if(!K)return;const sp=Math.hypot(K.vx,K.vz);const dec=Math.max(0,sp-6*dt)/(sp||1);K.vx*=dec;K.vz*=dec;K.w*=Math.exp(-dt*2.2);
+    let nx=o.x+K.vx*dt,nz=o.z+K.vz*dt;o.yaw+=K.w*dt;
+    /* 房子、桿子：推出來、反彈一點 */
+    const fx=Math.sin(o.yaw),fz=Math.cos(o.yaw);const offs=hl>1.5?[-hl*0.6,0,hl*0.6]:[0];for(const of of offs){const cx=nx+fx*of,cz=nz+fz*of;for(const c of collNear(cx,cz,hw+0.2)){const p=pushOut(cx,cz,hw,c);if(p){nx+=p.x;nz+=p.z;const pl=Math.hypot(p.x,p.z)||1;const dn=(K.vx*p.x+K.vz*p.z)/pl;if(dn<0){K.vx-=1.4*dn*p.x/pl;K.vz-=1.4*dn*p.z/pl;K.w*=0.6;}}}}
+    o.x=nx;o.z=nz;if(sp<0.15&&Math.abs(K.w)<0.1)o.kv=null;}
+  /* 路上的車被撞：變成「被撞的車」（自己滑、停在路上變障礙，車流會等、會繞），40 秒或離很遠才收掉 */
+  function knock(V,vx,vz,w,byMe){if(V.cop)return;if(!V.script){V.script=knockedStep;V.wreck=true;V.kt=0;V.mode='edge';V.bz=null;const f={x:Math.sin(V.yaw)*V.v,z:Math.cos(V.yaw)*V.v};V.kv={vx:f.x,vz:f.z,w:0};V.v=0;
+      if(byMe){if(Math.random()<0.7)UI.bubble(['喂！','我的車！','搞什麼！','欸欸欸！'][Math.floor(Math.random()*4)],V);SND.honk(V);}}
+    V.kv=V.kv||{vx:0,vz:0,w:0};V.kv.vx+=vx;V.kv.vz+=vz;V.kv.w+=w;V.kt=0;}
+  function knockedStep(V,dt){V.kt+=dt;slide(V,dt,V.hl,V.hw);V.y=hAt(V.x,V.z);V.mesh.position.set(V.x,V.y+0.06,V.z);V.mesh.rotation.y=V.yaw;V.v=0;
+    if(V.burn>0){V.burn-=dt;if(Math.random()<dt*8)smoke(V.x,V.y+1.4,V.z,true,1.2);}
+    const d=Math.hypot(V.x-ME.x,V.z-ME.z);if(d>VIEW_R+30||(V.kt>45&&d>40))vFree(V);}
+
+  /* ---- 路邊的東西 ---- */
+  function launch(P,vx,vz){const sp=Math.hypot(vx,vz);P.vx=vx;P.vz=vz;P.vy=2+sp*0.35;P.wx=(Math.random()-0.5)*14;P.wz=(Math.random()-0.5)*14;P.air=true;P.rest=false;}
+  function propsStep(dt){const want=LITE?12:IS_TOUCH?18:26;
+    /* 補：離自己 55～120 m 的路邊（看不到的地方才放） */
+    C.propT-=dt;if(C.propT<=0&&C.props.filter(p=>p.on).length<want){C.propT=0.35;const near=[...edgesNear(ME.x,ME.z,120)].map(i=>EDGES[i]).filter(e=>e.c>=3&&e.c<=10&&!e.elev&&e.w>=4.5&&e.len>30);
+      if(near.length){const e=near[Math.floor(Math.random()*near.length)];const s=e.ta+6+Math.random()*Math.max(0,e.len-e.ta-e.tb-12);const o=edgeAt(e,s,{});const r=rightOf(o.tx,o.tz);const sd=Math.random()<0.5?1:-1;const lat=e.w/2-0.4;
+        const kind=Math.random()<0.45?'cone':Math.random()<0.55?'bin':'box';const n=kind==='cone'?3:1;
+        for(let q=0;q<n;q++){const x=o.x+r.x*sd*lat+o.tx*q*1.6,z=o.z+r.z*sd*lat+o.tz*q*1.6;const d=Math.hypot(x-ME.x,z-ME.z);if(d<55||d>125)continue;
+          if(collNear(x,z,0.5).some(c=>pushOut(x,z,0.4,c))||parkedNear(x,z,3.5)||C.props.some(p=>p.on&&Math.hypot(p.x-x,p.z-z)<1.2))continue;
+          let P=C.props.find(p=>!p.on&&p.kind===kind);if(!P){if(C.props.length>=want+6)break;P={kind,mesh:new THREE.Mesh(PROP_G[kind],MAT.solid)};scene.add(P.mesh);C.props.push(P);}
+          Object.assign(P,{on:true,x,z,y:hAt(x,z),yaw:Math.random()*TAU,rx:0,rz:0,air:false,rest:true,vx:0,vy:0,vz:0,wx:0,wz:0,hitT:0});P.mesh.visible=true;P.mesh.rotation.set(0,P.yaw,0);P.mesh.position.set(x,P.y,z);}}}
+    const movers=[];if(!C.foot&&Math.abs(ME.v)>1.2)for(const c of meCircles(ME.x,ME.z,ME.yaw))movers.push({x:c.x,z:c.z,r:c.r,vx:Math.sin(ME.yaw)*ME.v,vz:Math.cos(ME.yaw)*ME.v,me:true});
+    for(const c of C.cops)if(Math.abs(c.v)>2)movers.push({x:c.x,z:c.z,r:1.3,vx:Math.sin(c.yaw)*c.v,vz:Math.cos(c.yaw)*c.v});
+    for(const V of TR.veh)if(V.kv&&Math.hypot(V.kv.vx,V.kv.vz)>2)movers.push({x:V.x,z:V.z,r:V.hw+0.3,vx:V.kv.vx,vz:V.kv.vz});
+    for(const P of C.props){if(!P.on)continue;const d=Math.hypot(P.x-ME.x,P.z-ME.z);if(d>140){P.on=false;P.mesh.visible=false;continue;}P.hitT-=dt;
+      if(P.hitT<=0)for(const M of movers){if(Math.hypot(M.x-P.x,M.z-P.z)<M.r+0.32){const sp=Math.hypot(M.vx,M.vz);const jx=(Math.random()-0.5)*0.5*sp,jz=(Math.random()-0.5)*0.5*sp;launch(P,M.vx*1.15+jx+(P.x-M.x)*1.5,M.vz*1.15+jz+(P.z-M.z)*1.5);P.hitT=0.6;
+        if(M.me){SND.thunk&&SND.thunk(P.kind);C.money+=2;C.cnt.props++;crime(4,true);if(PV.k==='bike')ME.v*=0.75;else ME.v*=0.97;if(C.cnt.props%10===0)UI.toast(`🚧 已經撞飛 ${C.cnt.props} 個東西了！💰+2`,'good',2200);}break;}}
+      if(P.air){P.vy-=9.8*dt;P.x+=P.vx*dt;P.z+=P.vz*dt;P.y+=P.vy*dt;P.rx+=P.wx*dt;P.rz+=P.wz*dt;const gy=hAt(P.x,P.z);
+        for(const c of collNear(P.x,P.z,0.4)){const p=pushOut(P.x,P.z,0.3,c);if(p){P.x+=p.x;P.z+=p.z;P.vx*=-0.3;P.vz*=-0.3;}}
+        if(P.y<=gy){P.y=gy;if(P.vy<-2.5){P.vy*=-0.32;P.vx*=0.6;P.vz*=0.6;P.wx*=0.5;P.wz*=0.5;}else{P.vy=0;P.vx*=Math.exp(-dt*6);P.vz*=Math.exp(-dt*6);P.wx=P.wz=0;
+          /* 倒下來：側躺 */P.rx=Math.round(P.rx/(Math.PI/2))*(Math.PI/2);P.rz=Math.round(P.rz/(Math.PI/2))*(Math.PI/2);if(Math.hypot(P.vx,P.vz)<0.2)P.air=false;}}
+        P.mesh.position.set(P.x,P.y+(Math.abs(Math.sin(P.rx))+Math.abs(Math.sin(P.rz))>0.5?0.25:0),P.z);P.mesh.rotation.set(P.rx,P.yaw,P.rz);}}}
+
+  /* ---- 看得到嗎（中間沒有房子） ---- */
+  function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az);const n=Math.ceil(d/4);for(let k=1;k<n;k++){const t=k/n;if(osmBldAt(ax+(bx-ax)*t,az+(bz-az)*t))return false;}return true;}
+  const policeSees=(range)=>{if(heliSees())return true;for(const c of C.cops){const d=Math.hypot(c.x-ME.x,c.z-ME.z);if(d<22||(d<(range||85)&&los(c.x,c.z,ME.x,ME.z)))return true;}
+    for(const V of TR.veh){if(!V.cop)continue;const d=Math.hypot(V.x-ME.x,V.z-ME.z);if(d<18||(d<(range||60)&&los(V.x,V.z,ME.x,ME.z)))return true;}return false;};
+  /* 做壞事：need＝要被警察看到才算 */
+  function crime(h,need){if(C.mp.cm==='cnr'||C.mpOutMe)return;if(need&&!policeSees())return;const before=C.stars;C.heat=Math.min(1100,C.heat+h);let s=0;for(let k=1;k<=5;k++)if(C.heat>=STAR_H[k])s=k;
+    if(s>C.stars){C.stars=s;C.unseen=0;if(s>C.best.stars){C.best.stars=s;save();}SND.wanted&&SND.wanted();UI.toast(`🚨 通緝 ${'★'.repeat(s)}　${s>=3?'警察會撞你了！':s>=1&&before===0?'躲到警察看不到的地方就能甩掉':''}`,'bad',3200);if(before===0)patrolToCops();}}
+  /* ---- 警車 ---- */
+  function copFromSpot(sp){const e=sp.e;const s=sp.dir>0?sp.u:e.len-sp.u;const o=edgeAt(e,s,{});const r=rightOf(o.tx,o.tz);const fw=(ME.x-o.x)*o.tx+(ME.z-o.z)*o.tz>=0?1:-1;const lane=Math.min(e.w/2-1.2,2)*(fw>0?1:-1);
+    return {x:o.x+r.x*lane,z:o.z+r.z*lane,yaw:Math.atan2(o.tx*fw,o.tz*fw)};}
+  function copAdd(p,mesh,v){const c={x:p.x,z:p.z,yaw:p.yaw,y:hAt(p.x,p.z),v:v||8,mesh:mesh||copMesh(),R:null,Rs:0,pathT:Math.random()*1.5,stuck:0,revT:0,hp:100,mode:'chase',hw:0.9,hl:2.25,id:Math.random(),xo:null,bumpT:0,blT:0,life:0};
+    lampsOn(c.mesh,true);c.xo={kind:'police',x:c.x,z:c.z,hw:0.9,hl:2.25,v:0,solid:true,hit:false};TR.extra.push(c.xo);C.cops.push(c);return c;}
+  function copFree(c){scene.remove(c.mesh);const i=TR.extra.indexOf(c.xo);if(i>=0)TR.extra.splice(i,1);const k=C.cops.indexOf(c);if(k>=0)C.cops.splice(k,1);}
+  /* 有通緝了：附近的巡邏車直接變成追的車 */
+  function patrolToCops(){for(let i=TR.veh.length-1;i>=0;i--){const V=TR.veh[i];if(!V.cop)continue;TR.veh.splice(i,1);if(Math.hypot(V.x-ME.x,V.z-ME.z)<VIEW_R)copAdd({x:V.x,z:V.z,yaw:V.yaw},V.mesh,V.v);else scene.remove(V.mesh);}}
+  function patrolStep(dt){if(C.stars>0||C.mp.cm==='cnr')return;let n=0;for(const V of TR.veh)if(V.cop)n++;C.patT-=dt;if(n<(LITE?1:2)&&C.patT<=0){C.patT=4;const sp=trafficSpawnSpot('car',90,VIEW_R-20);if(sp){const V=vSpawn('car',sp.e,sp.dir,sp.u);V.cop=true;scene.remove(V.mesh);V.mesh=copMesh();V.vmax*=0.9;V.mesh.position.set(V.x,hAt(V.x,V.z),V.z);}}}
+  const inView=(x,y,z)=>{const v=new V3(x,y,z).project(camera);return v.z<1&&Math.abs(v.x)<1.15&&Math.abs(v.y)<1.2;};
+  function copPath(c,tx,tz){const wf=e=>e.c===12||e.w<3.4?6:e.w<4.5?1.8:1;const R=findRouteN(nearNode(c.x,c.z),nearNode(tx,tz),wf);c.R=R&&R.pts.length>1?R:null;c.Rs=0;}
+  function copStep(c,dt){c.life+=dt;const dme=Math.hypot(ME.x-c.x,ME.z-c.z);const chase=c.mode==='chase';
+    /* 往哪開 */
+    let tx,tz;const lead=chase?Math.min(1.2,dme/20):0;const px=ME.x+Math.sin(ME.yaw)*ME.v*lead,pz=ME.z+Math.cos(ME.yaw)*ME.v*lead;
+    c.pathT-=dt;const direct=chase&&dme<38&&(c.losT==null||c.losT<0.5);
+    if(chase){c.losC=(c.losC||0)-dt;if(c.losC<=0){c.losC=0.3;c.losOk=los(c.x,c.z,ME.x,ME.z);}c.losT=c.losOk?0:(c.losT||0)+dt;}
+    if(direct&&c.losOk){tx=px;tz=pz;}
+    else{if(c.pathT<=0||!c.R){c.pathT=1.6+Math.random()*0.6;if(chase)copPath(c,px,pz);else if(!c.R){const far=NODES[Math.floor(Math.random()*NODES.length)];copPath(c,far.x,far.z);}}
+      if(c.R){const pr=routeProject(c.R,c.x,c.z,c.Rs);c.Rs=pr.s;if(pr.d>18)c.pathT=0;const o=routeAt(c.R,pr.s+7+Math.abs(c.v)*0.55,{});tx=o.x;tz=o.z;if(chase&&c.R.len-pr.s<12){tx=px;tz=pz;}
+        /* 前面要轉彎：先慢下來 */const o2=routeAt(c.R,pr.s+14+Math.abs(c.v)*0.9,{});const o0=routeAt(c.R,pr.s,{});c.turnA=Math.abs(angWrap(Math.atan2(o2.x-o.x,o2.z-o.z)-Math.atan2(o.x-o0.x,o.z-o0.z)));}
+      else{tx=px;tz=pz;}}
+    const want=Math.atan2(tx-c.x,tz-c.z);let err=angWrap(want-c.yaw);
+    let vmax=chase?13.5+C.stars*2.0:9;if(C.foot&&chase)vmax=Math.min(vmax,Math.max(0,dme-5)*0.9);   /* 走路的時候：開到旁邊就停（不會撞人） */
+    if(chase&&C.stars<3&&!C.foot&&dme<9)vmax=Math.min(vmax,Math.max(ME.v+1,(dme-4)*1.5));   /* 1～2 顆星：跟在旁邊，不撞 */
+    let tgt=vmax*clamp(1-Math.abs(err)/1.7,0.25,1);if(c.turnA)tgt=Math.min(tgt,6+12*clamp(1-c.turnA/1.4,0,1));
+    if(c.revT>0){c.revT-=dt;c.v+=clamp(-4.5-c.v,-9*dt,9*dt);err=-err;}
+    else{c.v+=clamp(tgt-c.v,-9*dt,(c.v<0?9:4.6)*dt);}
+    const yr=clamp(err*3,-1,1)*Math.min(2.1,Math.abs(c.v)/4.2+0.25)*Math.sign(c.v||1);c.yaw+=yr*dt;
+    let nx=c.x+Math.sin(c.yaw)*c.v*dt,nz=c.z+Math.cos(c.yaw)*c.v*dt;
+    /* 房子、桿子 */
+    const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);let hitW=false;const near=collNear(nx,nz,3.4);for(const of of [-1.4,0,1.4]){let cx=nx+fx*of,cz=nz+fz*of;for(const q of near){const p=pushOut(cx,cz,0.92,q);if(p){nx+=p.x;nz+=p.z;cx+=p.x;cz+=p.z;if(p.x*fx*Math.sign(c.v)+p.z*fz*Math.sign(c.v)<-0.02)hitW=true;}}}
+    if(hitW)c.v*=0.6;
+    /* 警車跟警車：推開 */
+    for(const o of C.cops){if(o===c)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz);if(d<2.6&&d>0.01){const k=(2.6-d)/d*0.5;nx+=dx*k;nz+=dz*k;}}
+    c.x=nx;c.z=nz;
+    c.stuck=Math.abs(c.v)<1&&tgt>3&&c.revT<=0?c.stuck+dt:0;if(c.stuck>1.4){c.revT=1.1;c.stuck=0;c.pathT=0;c.stuckN=(c.stuckN||0)+1;}
+    /* 撞到路上的車：推開（警車很重） */
+    const CS=[-1.4,0,1.4].map(o=>({x:c.x+fx*o,z:c.z+fz*o}));
+    for(const V of TR.veh){if(V.cop||Math.abs(V.x-c.x)>9||Math.abs(V.z-c.z)>9)continue;const box={x:V.x,z:V.z,hw:V.hw,hd:V.hl,ang:V.yaw};for(const q of CS){const p=pushOut(q.x,q.z,0.9,box);if(p){const pl=Math.hypot(p.x,p.z)||1;c.x+=p.x*0.5;c.z+=p.z*0.5;if(Math.abs(c.v)>3){knock(V,-p.x/pl*Math.abs(c.v)*0.5+fx*c.v*0.3,-p.z/pl*Math.abs(c.v)*0.5+fz*c.v*0.3,(Math.random()-0.5)*2,false);c.v*=0.7;}else{V.x-=p.x*0.5;V.z-=p.z*0.5;}break;}}}
+    /* 高度：橋上照橋 */
+    const rr=roadAtY(c.x,c.z,null,c.y);const gy=rr&&rr.inside&&rr.e.rb?bridgeYxz(rr.e,c.x,c.z):hAt(c.x,c.z);c.y+=(gy-c.y)*Math.min(1,dt*12);
+    c.mesh.position.set(c.x,c.y+0.06,c.z);c.mesh.rotation.y=c.yaw;Object.assign(c.xo,{x:c.x,z:c.z,v:Math.max(0,c.v)});
+    if(c.hp<40&&Math.random()<dt*6)smoke(c.x+fx*1.6,c.y+1.1,c.z+fz*1.6,c.hp<20,0.9);}
+  /* 自己跟警車碰撞 */
+  function copVsMe(c,dt){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);const box={x:c.x,z:c.z,hw:c.hw,hd:c.hl,ang:c.yaw};let hit=null;
+    for(const M of meCircles(ME.x,ME.z,ME.yaw)){const p=pushOut(M.x,M.z,M.r,box);if(p){hit=p;break;}}if(!hit)return;
+    const pl=Math.hypot(hit.x,hit.z)||1;const nX=hit.x/pl,nZ=hit.z/pl;   /* 從警車指向自己 */
+    const mvx=Math.sin(ME.yaw)*ME.v,mvz=Math.cos(ME.yaw)*ME.v,cvx=fx*c.v,cvz=fz*c.v;const rel=(cvx-mvx)*nX+(cvz-mvz)*nZ;   /* 正＝撞在一起 */
+    const mine=C.foot?0.2:VEHS[PV.k].mass||(PV.k==='car'?1:0.5);const share=mine/(mine+1);
+    ME.x+=hit.x*(1-share*0.8);ME.z+=hit.z*(1-share*0.8);c.x-=hit.x*share*0.8;c.z-=hit.z*share*0.8;
+    if(rel>2.5&&c.bumpT<=0){c.bumpT=0.8;SND.crash();C.shake=Math.max(C.shake,Math.min(0.8,rel*0.06));const along=mvx*Math.sin(ME.yaw)+mvz*Math.cos(ME.yaw);
+      if(!C.foot){ME.v=along*0.5+(nX*Math.sin(ME.yaw)+nZ*Math.cos(ME.yaw))*rel*0.6*(1-share);if(MOTOR(PV.k))C.cur.hp-=rel*2.2*(1-share);}c.v*=0.5;c.hp-=rel*1.5*share;
+      /* 是自己撞警車（自己比較快）：罪更重 */if((mvx*-nX+mvz*-nZ)>Math.abs(c.v)*0.6&&!C.foot)crime(90,false);}}
+  function copsStep(dt){const want=C.mp.cm==='cnr'?0:C.stars?Math.max(1,[0,1,2,3,4,5][C.stars]-(LITE?2:IS_TOUCH?1:0)):0;
+    C.copT-=dt;if(C.cops.filter(c=>c.mode==='chase').length<want&&C.copT<=0){C.copT=2.2;let sp=null;for(let k=0;k<5&&!sp;k++){const q=trafficSpawnSpot('car',70,Math.min(160,VIEW_R-15));if(!q)continue;const o=edgeAt(q.e,q.dir>0?q.u:q.e.len-q.u,{});const behind=(o.x-ME.x)*Math.sin(ME.yaw)+(o.z-ME.z)*Math.cos(ME.yaw)<0;if(behind||k===4)sp=q;}
+      if(sp){const p=copFromSpot(sp);copAdd(p,null,10);}}
+    for(const c of [...C.cops]){c.bumpT-=dt;if(c.mode==='block'){blockStep(c,dt);continue;}copStep(c,dt);if(c.mode==='chase')copVsMe(c,dt);
+      const d=Math.hypot(c.x-ME.x,c.z-ME.z);
+      if(c.hp<=0&&!c.dead){c.dead=true;boom(c.x,c.y,c.z);c.mesh.material=BURNT;lampsOn(c.mesh,false);c.mode='dead';}
+      if(c.mode==='dead'){c.v=0;if(Math.random()<dt*6)smoke(c.x,c.y+1.3,c.z,true,1.2);if(d>VIEW_R||c.life>60)copFree(c);continue;}
+      if(c.mode==='leave'&&((d>70&&!inView(c.x,c.y+1,c.z))||d>VIEW_R||c.life>30))copFree(c);
+      else if(c.mode==='chase'&&(d>VIEW_R+20||((c.stuckN||0)>(c.life<8?1:3)&&d>30&&(!inView(c.x,c.y+1,c.z)||(c.stuckN||0)>6))))copFree(c);}   /* 卡住（窄巷、空地裡）：換地方（一直卡在畫面裡也換） */
+    /* 太多：遠的先走 */
+    while(C.cops.filter(c=>c.mode==='chase').length>want+1){const L=C.cops.filter(c=>c.mode==='chase').sort((a,b)=>Math.hypot(b.x-ME.x,b.z-ME.z)-Math.hypot(a.x-ME.x,a.z-ME.z));L[0].mode='leave';lampsOn(L[0].mesh,false);L[0].life=0;L[0].R=null;}
+    /* 紅藍燈閃 */
+    C.flT=(C.flT||0)+dt;const ph=Math.floor(C.flT*5)%2;mR.color.set(ph?'#ff2020':'#401010');mB.color.set(ph?'#102050':'#2a5aff');
+    /* 警笛：最近那台追的車 */
+    let dm=1e9;if(C.stars)for(const c of C.cops)if(c.mode==='chase')dm=Math.min(dm,Math.hypot(c.x-ME.x,c.z-ME.z));for(const q of NET.list())if(q.has&&q.sir)dm=Math.min(dm,Math.hypot(q.x-ME.x,q.z-ME.z));let sk=dm<1e8?clamp(1-dm/170,0,1):0;if(PV.k==='police'&&C.sirenOn)sk=0.7;SND.siren&&SND.siren(sk,dt);   /* 朋友開警車、自己開警車也有警笛 */
+    /* 路上的車靠邊讓警車 */
+    const srcs=C.cops.filter(c=>c.mode==='chase');if(PV.k==='police'&&C.sirenOn)srcs.push({x:ME.x,z:ME.z,yaw:ME.yaw});for(const q of NET.list())if(q.has&&q.sir)srcs.push(q);
+    for(const V of TR.veh){if(V.script||V.cop||V.mode!=='edge')continue;let close=false;for(const c of srcs){const dx=V.x-c.x,dz=V.z-c.z;const d=Math.hypot(dx,dz);if(d<32&&dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw)>0){close=true;break;}}
+      if(close){V.yld=2;V.laneT=Math.max(V.laneT,V.e.w/2-V.hw-0.35);V.v=Math.min(V.v,3.5);}else if(V.yld>0){V.yld-=dt;if(V.yld<=0)V.laneT=laneFor(V,V.e);}}}
+
+  /* ---- 上車、下車 ---- */
+  const CAN_STEAL={car:1,scooter:1,truck:1,bus:1};
+  function nearestCar(){let best=null,bd=3.6;
+    for(const E of C.cars){if(E.hp<=0)continue;const d=distBox(E.x,E.z,E.yaw,VEHS[E.k].hw,VEHS[E.k].hl);if(d<bd){bd=d;best={E};}}
+    for(const V of TR.veh){if(!CAN_STEAL[V.type]||(V.y!=null&&Math.abs(V.y-ME.y)>2.5))continue;const d=distBox(V.x,V.z,V.yaw,V.hw,V.hl);if(d<bd){bd=d;best={V};}}
+    for(const c of C.cops){const d=distBox(c.x,c.z,c.yaw,c.hw,c.hl);if(d<bd){bd=d;best={cop:c};}}
+    return best;}
+  const distBox=(x,z,yaw,hw,hl)=>{const s=Math.sin(yaw),co=Math.cos(yaw);const dx=ME.x-x,dz=ME.z-z;const lr=dx*(-co)+dz*s,lf=dx*s+dz*co;return Math.hypot(Math.max(0,Math.abs(lr)-hw),Math.max(0,Math.abs(lf)-hl));};
+  function setPV(k,R){PV=VEHS[k];ME.rider=R;document.body.classList.toggle('motor',k!=='bike'&&k!=='foot');document.body.classList.toggle('chfoot',k==='foot');const bb=$('bBell');if(bb)bb.textContent=k==='bike'?'🔔':k==='foot'?'👋':'📢';camSnap=true;}
+  function enter(){if(!C.foot||C.banT>0)return;const n=nearestCar();if(!n){UI.toast('🚪 旁邊沒有車（走到車子旁邊再按）','hint',1800);return;}
+    if(n.cop){UI.toast('🚓 這台警車裡有警察，不能開（警察局門口停的才偷得到）','bad',2000);return;}if(n.E){enterE(n.E);return;}enterV(n.V);}
+  /* 上停著的車（自己的、搶來停下的、車庫開出來的、警察局門口的警車） */
+  function enterE(E,quiet){scene.remove(C.walker.root);const k=E.k;C.cars.splice(C.cars.indexOf(E),1);const xi=TR.extra.indexOf(E.xo);if(xi>=0)TR.extra.splice(xi,1);let R;
+    if(E.own){scene.remove(E.mesh);R=makePlayer(k,SET.look);scene.add(R.root);}else{if(E.geo0)E.mesh.geometry=E.geo0;R=wrap(E.mesh);}
+    C.cur={k,own:E.own,hp:E.hp,geo0:E.geo0};riderPlace(E.x,E.z,E.yaw);C.foot=false;setPV(k,R);ME.frozen=false;SND.door();
+    if(k==='police'){C.sirenOn=false;lampsOn(E.mesh,false);if(E.station&&C.mp.cm!=='cnr'){crime(Math.max(0,STAR_H[3]-C.heat)+20,false);UI.toast(`🚨 偷警車！馬上 3 顆星（${IS_TOUCH?'📢':'B'} 開警笛，前面的車會讓你）`,'bad',3400);}else if(!quiet)UI.toast(`🚓 開警車（${IS_TOUCH?'📢':'B'} 開警笛）`,'good',2000);}
+    else if(!quiet)UI.toast(`${VEHS[k].e} 上車了${k==='truck'||k==='bus'?'（大車很重：撞到東西不太會停）':''}`,'good',1600);}
+  /* 搶路上的車：司機下車跑掉 */
+  function enterV(V){scene.remove(C.walker.root);const k=V.type;const i=TR.veh.indexOf(V);if(i>=0)TR.veh.splice(i,1);
+    const pd=pedSpawnNear(V);if(pd){pd.v=3.2;UI.bubble(['我的車！','欸！我的車！','小偷！'][Math.floor(Math.random()*3)],pd);}
+    const R=wrap(V.mesh);C.cur={k,own:false,hp:V.burn>0?20:100,geo0:V.mesh.geometry};riderPlace(V.x,V.z,V.yaw);ME.y=V.y!=null?V.y:ME.y;C.cnt.steal++;C.foot=false;setPV(k,R);ME.frozen=false;crime(100,false);SND.door();
+    UI.toast(`${VEHS[k].e} 搶到了${k==='truck'||k==='bus'?'（大車很重：撞到東西不太會停）':''}`,'good',1600);}
+  function pedSpawnNear(V){if(!V.e)return null;try{const P=pedSpawn(V.e,clamp(V.dir>0?V.u:V.u,0,V.e.len),V.dir);P.ox=0;P.oz=0;return P;}catch(_){return null;}}
+  /* 下車：車子停在原地（別人、自己都可以再開走） */
+  function exit(force){if(C.foot||C.banT>0)return;if(!force&&Math.abs(ME.v)>5){UI.toast('🚪 先慢下來再下車','hint',1500);return;}
+    const k=PV.k,R=ME.rider,cur=C.cur;let mesh;
+    if(cur.own){mesh=new THREE.Mesh(k==='bike'?BIKE_G:k==='scooter'?PROTO.scooterP:ownCarG(normLook(SET.look).car),MAT.solid);scene.remove(R.root);disposeModel(R);scene.add(mesh);}
+    else{mesh=unwrap(R);scene.add(mesh);if(k==='scooter')mesh.geometry=PROTO.scooterP;if(k==='police'){C.sirenOn=false;lampsOn(mesh,false);}}
+    const E={k,own:cur.own,hp:cur.hp,x:ME.x,z:ME.z,yaw:ME.yaw,y:ME.y,mesh,geo0:cur.geo0,kv:Math.abs(ME.v)>0.5?{vx:Math.sin(ME.yaw)*ME.v,vz:Math.cos(ME.yaw)*ME.v,w:0}:null,burn:0};
+    E.xo={kind:'pv',x:E.x,z:E.z,hw:VEHS[k].hw,hl:VEHS[k].hl,v:0,solid:true,hit:false};TR.extra.push(E.xo);C.cars.push(E);
+    if(cur.hp<=0){mesh.material=BURNT;E.burn=25;}
+    /* 人站在車子左邊（找不到空位就站前面） */
+    const lx=Math.cos(ME.yaw),lz=-Math.sin(ME.yaw);const side=VEHS[k].hw+0.6;let px=ME.x+lx*side,pz=ME.z+lz*side;
+    if(collNear(px,pz,0.4).some(c=>pushOut(px,pz,0.3,c))){px=ME.x-lx*side;pz=ME.z-lz*side;}
+    C.foot=true;C.cur=null;scene.add(C.walker.root);setPV('foot',C.walker);const yaw=ME.yaw;riderPlace(px,pz,yaw);ME.frozen=false;SND.door();if(!force)UI.toast('🚶 下車了（F／🚪 再上車，旁邊任何一台車都可以）','hint',1800);}
+  C.door=()=>{if(!C.on||RUN.paused||C.mp.done)return;if(C.foot){if(!nearestCar()&&garNear()){C.openGar();return;}enter();}else exit();};
+
+  /* ---- 走路 ---- */
+  C.footStep=(dt)=>{const R=ME.rider;if(ME.frozen){ME.v=0;}else{
+      const tgt=ME.ped*(ME.boost?PV.vboost:PV.vmax)-(ME.revAmt>0.2&&ME.ped<0.05?PV.rev:0);ME.v+=clamp(tgt-ME.v,-12*dt,9*dt);ME.yaw-=ME.steer*PV.spin*dt;
+      let nx=ME.x+Math.sin(ME.yaw)*ME.v*dt,nz=ME.z+Math.cos(ME.yaw)*ME.v*dt;
+      if(landAt(nx,nz)===7&&landAt(ME.x,ME.z)!==7){const rr=roadAt(nx,nz);if(!(rr&&rr.inside)){nx=ME.x;nz=ME.z;}}
+      nx=clamp(nx,HG.x0+20,HG.x0+(HG.nx-1)*HG.st-20);nz=clamp(nz,HG.z0+20,HG.z0+(HG.nz-1)*HG.st-20);
+      for(let it=0;it<2;it++)for(const c of collNear(nx,nz,0.5)){const p=pushOut(nx,nz,0.3,c);if(p){nx+=p.x;nz+=p.z;}}
+      /* 車子：推出來（停的、路上的、警車） */
+      const boxes=[];for(const E of C.cars)boxes.push({x:E.x,z:E.z,hw:VEHS[E.k].hw,hd:VEHS[E.k].hl,ang:E.yaw});for(const V of TR.veh)if(Math.abs(V.x-nx)<8&&Math.abs(V.z-nz)<8)boxes.push({x:V.x,z:V.z,hw:V.hw,hd:V.hl,ang:V.yaw});for(const c of C.cops)boxes.push({x:c.x,z:c.z,hw:c.hw,hd:c.hl,ang:c.yaw});
+      for(const b of boxes){const p=pushOut(nx,nz,0.3,b);if(p){nx+=p.x;nz+=p.z;}}
+      ME.x=nx;ME.z=nz;}
+    ME.road=roadAtY(ME.x,ME.z,e=>BIKE_OK(e.c)||e.c===4,ME.y);const onRoad=ME.road&&ME.road.inside;const ty=onRoad&&ME.road.e.rb?bridgeY(ME.road.e,ME.road.s,ME.x,ME.z):hAt(ME.x,ME.z);ME.y+=(ty-ME.y)*Math.min(1,dt*14);
+    ME.grade=0;ME.pitch=0;ME.lean=0;ME.still=Math.abs(ME.v)<0.25?ME.still+dt:0;
+    R.root.position.set(ME.x,ME.y,ME.z);R.root.rotation.set(0,ME.yaw,0);R.pose(ME.steer,0,ME.v,dt,-ME.look*0.75);R.root.visible=SET.cam!=='first';};
+
+  /* ---- 撞牆、撞車 ---- */
+  C.wall=(sp,hit)=>{if(C.foot)return;C.shake=Math.max(C.shake,Math.min(0.7,sp*0.04));if(MOTOR(PV.k))C.cur.hp-=Math.max(0,sp-3)*(PV.k==='scooter'?2.4:1.6)/(VEHS[PV.k].mass||1)*(PV.k==='truck'||PV.k==='bus'?2:1);SND.crash();};
+  function meVsTraffic(dt){if(C.foot)return;const CS=meCircles(ME.x,ME.z,ME.yaw);const mass=VEHS[PV.k].mass||(PV.k==='car'?1:PV.k==='scooter'?0.35:0.25);const mvx=Math.sin(ME.yaw)*ME.v,mvz=Math.cos(ME.yaw)*ME.v;
+    const test=(o,hw,hl,yaw,vx,vz,onHit)=>{const box={x:o.x,z:o.z,hw,hd:hl,ang:yaw};for(const M of CS){const p=pushOut(M.x,M.z,M.r,box);if(!p)continue;const pl=Math.hypot(p.x,p.z)||1;const nX=p.x/pl,nZ=p.z/pl;   /* 從那台指向自己 */
+        const rel=(mvx-vx)*-nX+(mvz-vz)*-nZ;const share=1/(1+mass);ME.x+=p.x*share;ME.z+=p.z*share;for(const q of CS){q.x+=p.x*share;q.z+=p.z*share;}
+        if(rel>1.6)onHit(rel,nX,nZ,mass/(1+mass));else{o.x-=p.x*(1-share);o.z-=p.z*(1-share);}return true;}return false;};
+    for(const V of [...TR.veh]){if(Math.abs(V.x-ME.x)>10||Math.abs(V.z-ME.z)>10)continue;if(V.y!=null&&Math.abs(V.y-ME.y)>2.5)continue;if(V.cop)continue;const vv=V.kv?{x:V.kv.vx,z:V.kv.vz}:{x:Math.sin(V.yaw)*V.v,z:Math.cos(V.yaw)*V.v};
+      test(V,V.hw,V.hl,V.yaw,vv.x,vv.z,(rel,nX,nZ,k)=>{if(V.hitT>TR.T)return;V.hitT=TR.T+0.5;const first=!V.rammed;V.rammed=true;const big=V.type==='truck'||V.type==='bus';const kk=big?k*0.35:k;
+        knock(V,-nX*rel*kk*1.2+mvx*kk*0.3,-nZ*rel*kk*1.2+mvz*kk*0.3,(Math.random()-0.5)*rel*0.5*kk,true);
+        ME.v*=PV.k==='bike'?0.15:1-0.55/(mass+0.4);if(MOTOR(PV.k))C.cur.hp-=rel*(big?3:1.6)/(mass+0.3);SND.crash();C.shake=Math.max(C.shake,Math.min(0.8,rel*0.05));
+        if(PV.k!=='bike'&&rel>3&&first){C.money+=8;C.cnt.cars++;}crime(PV.k==='bike'?10:first?55:6,false);});}   /* 同一台一直推：只有第一次算 */
+    for(const E of C.cars){const H=VEHS[E.k];const vv=E.kv?{x:E.kv.vx,z:E.kv.vz}:{x:0,z:0};test(E,H.hw,H.hl,E.yaw,vv.x,vv.z,(rel,nX,nZ,k)=>{E.kv=E.kv||{vx:0,vz:0,w:0};E.kv.vx+=-nX*rel*k*1.1;E.kv.vz+=-nZ*rel*k*1.1;E.kv.w+=(Math.random()-0.5)*rel*0.4;ME.v*=0.6;if(MOTOR(PV.k))C.cur.hp-=rel*1.2/(mass+0.3);SND.crash();});}
+    /* 路人、上學的小朋友、導護老師：推開自己（不會撞到人） */
+    for(const O of TR.extra){if(!O.hit)continue;if(Math.abs(O.x-ME.x)>6||Math.abs(O.z-ME.z)>6)continue;for(const M of CS){const d=Math.hypot(M.x-O.x,M.z-O.z);if(d<M.r+0.5&&d>0.01){const k=(M.r+0.5-d)/d;ME.x+=(M.x-O.x)*k;ME.z+=(M.z-O.z)*k;ME.v*=0.3;if(!O.yT||O.yT<TR.T){O.yT=TR.T+3;UI.bubble('小心！',O);}}}}
+    /* 火車：像撞牆，扣很多血 */
+    for(const tr of TR.trains)for(const m of tr.cars){if(Math.abs(ME.x-m.position.x)>16||Math.abs(ME.z-m.position.z)>16)continue;const box={x:m.position.x,z:m.position.z,hw:1.5,hd:10,ang:m.rotation.y};for(const M of CS){const p=pushOut(M.x,M.z,M.r,box);if(p){ME.x+=p.x*1.2;ME.z+=p.z*1.2;if(now()-(C.trT||0)>1){C.trT=now();SND.crash();C.shake=1;ME.v*=0.2;if(MOTOR(PV.k))C.cur.hp-=55;}break;}}}}
+  /* 路人看到車子衝過來：跳開（一定閃得掉） */
+  function pedDodge(dt){const fast=!C.foot&&Math.abs(ME.v)>1.5;const fx=Math.sin(ME.yaw),fz=Math.cos(ME.yaw);
+    for(const P of TR.peds){P.ox=P.ox||0;P.oz=P.oz||0;if(fast){const dx=P.x-ME.x,dz=P.z-ME.z;const f=dx*fx+dz*fz,l=dx*-fz+dz*fx;if(f>-PV.hl&&f<PV.hl+Math.abs(ME.v)*0.7+2&&Math.abs(l)<PV.hw+1.6&&!(P.hopT>0)){const sd=l>=0?1:-1;P.hopT=0.45;P.hx=-fz*sd*7;P.hz=fx*sd*7;if(!P.yT||P.yT<TR.T){P.yT=TR.T+2.5;UI.bubble(['哇！','小心！','嚇死我了！'][Math.floor(Math.random()*3)],P);}}}
+      if(P.hopT>0){P.hopT-=dt;P.ox+=P.hx*dt;P.oz+=P.hz*dt;}else{const k=Math.min(1,dt*0.6);P.ox-=P.ox*k;P.oz-=P.oz*k;}}}
+
+  /* ---- 闖紅燈（被警察看到才算） ---- */
+  function redLight(){const r=ME.road;const jn=junctionAt(ME.x,ME.z,r);if(!jn){if(r&&r.inside&&ME.v>0.5){const e=r.e;const dirS=Math.sign(Math.sin(ME.yaw)*r.tx+Math.cos(ME.yaw)*r.tz)||1;const n=NODES[dirS>0?e.b:e.a];if(isJunc(n)&&n.sig){const rem=dirS>0?e.len-e.tb-r.s:r.s-e.ta;if(rem<20)C.A={n,e};}}C.inJ=null;return;}
+    if(C.inJ!==jn){C.inJ=jn;if(C.A&&C.A.n===jn&&ME.v>2){const st=sigState(jn.sig,jn.sig.grp[C.A.e.i]||0,TR.T);if(st.c==='r'){C.cnt.red++;if(policeSees()){crime(60,false);UI.toast('🚨 闖紅燈被警察看到了','bad',1800);}}}C.A=null;}}
+  /* ---- 加油站：修車、換顏色 ---- */
+  const FUEL=LMS.filter(L=>L.cat==='fuel').map(L=>{const r=lmRoad(L.x,L.z);const p=r?edgeAt(r.e,r.s,{}):{x:L.x,z:L.z};return {L,x:(p.x*2+L.x)/3,z:(p.z*2+L.z)/3};});
+  function shopStep(dt){C.shopT-=dt;if(C.foot||C.shopT>0||!MOTOR(PV.k)&&PV.k!=='bike')return;for(const F of FUEL){if(Math.hypot(F.x-ME.x,F.z-ME.z)>14)continue;if(Math.abs(ME.v)>2.5){if(!C.fuelHint||C.fuelHint<TR.T){C.fuelHint=TR.T+6;UI.toast('⛽ 加油站：停下來就能修車、換顏色','hint',2200);}return;}
+      const cost=C.cur.hp>=99?40:80;if(C.money<cost){UI.toast(`⛽ 錢不夠（要 💰${cost}）`,'bad',2000);C.shopT=6;return;}
+      C.money-=cost;C.cur.hp=100;C.shopT=20;let msg=`🔧 修好了 💰-${cost}`;
+      if(!C.cur.own&&ME.rider.mesh&&(PV.k==='car')){const L=PROTO.cars.filter(g=>g!==ME.rider.mesh.geometry);ME.rider.mesh.geometry=L[Math.floor(Math.random()*L.length)];C.cur.geo0=ME.rider.mesh.geometry;msg+='・換了顏色';}
+      if(C.stars>0){if(!policeSees(120)&&!C.noEscape()){escaped('⛽ 換好了，警察認不出來');msg='';}else msg+='（警察還看著你，星星沒有消失）';}
+      if(msg)UI.toast(msg,'good',2600);SND.good();save();return;}}
+  function escaped(why){if(C.noEscape())return;const s=C.stars;const bonus=s*80;C.money+=bonus;C.best.esc++;C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;for(const c of C.cops)if(c.mode==='chase'){c.mode='leave';c.life=0;c.R=null;lampsOn(c.mesh,false);}
+    UI.toast(`${why||'🙈 甩掉警察了！'}　${'★'.repeat(s)} 💰+${bonus}`,'good',3600);SND.finish();save();chalEvent('escape');}
+  /* ---- 橫幅：被攔下來 ---- */
+  function banner(t,s,sec,soft){const b=$('chBan');b.querySelector('b').textContent=t;b.querySelector('span').textContent=s;b.hidden=false;if(soft)C.softT=sec;else C.banT=sec;}   /* soft：不停住遊戲 */
+  function busted(){if(C.mp.cm==='surv'){mpOut();return;}chalEvent('busted');const fine=Math.max(50,Math.round(C.money*0.2));C.money=Math.max(0,C.money-fine);banner('🚓 被警察攔下來了',`罰款 💰${fine}・車子被拖走了，從警察局走出來`,2.6);ME.frozen=true;ME.v=0;SND.wanted&&SND.wanted();save();C.after='busted';}
+  function respawnAtPolice(){/* 車子拖走 */if(!C.foot){const R=ME.rider;if(C.cur.own){scene.remove(R.root);disposeModel(R);}else{const m=unwrap(R);m.geometry.userData.shared||m.geometry.dispose();}C.foot=true;C.cur=null;scene.add(C.walker.root);setPV('foot',C.walker);}
+    for(const c of [...C.cops])copFree(c);C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;
+    const PL=LMS.filter(L=>L.cat==='police');let best=null,bd=1e9;for(const L of PL){const d=Math.hypot(L.x-ME.x,L.z-ME.z);if(d<bd){bd=d;best=L;}}
+    let p={x:STORE.x+STORE.toRoad.x*0.6,z:STORE.z+STORE.toRoad.z*0.6,yaw:0};if(best){const r=lmRoad(best.x,best.z);if(r){const o=edgeAt(r.e,r.s,{});const rr=rightOf(o.tx,o.tz);const sd=Math.sign(r.d)||1;const off=r.e.w/2+0.8;p={x:o.x+rr.x*sd*off,z:o.z+rr.z*sd*off,yaw:Math.atan2(-rr.x*sd,-rr.z*sd)};}}
+    riderPlace(p.x,p.z,p.yaw);tilesUpdate(ME.x,ME.z,true);ME.frozen=false;UI.toast('👮 下次小心一點。旁邊的車都可以開（F／🚪）','hint',3000);}
+
+  /* ---- 自己的車壞了：冒煙、著火、爆炸 ---- */
+  function damageStep(dt){if(C.foot||!C.cur||!MOTOR(PV.k))return;const hp=C.cur.hp;const fx=Math.sin(ME.yaw),fz=Math.cos(ME.yaw);const big=PV.k==='truck'||PV.k==='bus';const hx=ME.x+fx*PV.hl*(big?0.72:0.6),hz=ME.z+fz*PV.hl*(big?0.72:0.6),hy=ME.y+(PV.k==='scooter'?0.8:big?3.1:1.15);   /* 從車頭上面冒（大車從車頂，不然被車身擋住看不到） */
+    const sk=PV.k==='scooter'?0.7:big?1.6:1.15;if(hp<60&&Math.random()<dt*(hp<30?18:11))smoke(hx,hy,hz,hp<30,sk);if(hp<30&&Math.random()<dt*24)fire(hx,hy,hz,sk);
+    if(hp<=0){if(C.cur.burnT==null){C.cur.burnT=3;UI.toast('🔥 車子著火了！快下車（F／🚪）','bad',2600);SND.warn();}C.cur.burnT-=dt;
+      if(C.cur.burnT<=0){const x=ME.x,y=ME.y,z=ME.z;exit(true);const E=C.cars[C.cars.length-1];if(E){E.mesh.material=BURNT;E.hp=0;E.burn=25;E.kv={vx:(Math.random()-0.5)*2,vz:(Math.random()-0.5)*2,w:(Math.random()-0.5)*2};}
+        boom(x,y,z);NET.cx&&NET.cx({k:'boom',x:Math.round(x*10)/10,z:Math.round(z*10)/10});/* 人被炸飛到旁邊（沒受傷） */const lx=Math.cos(ME.yaw),lz=-Math.sin(ME.yaw);let px=ME.x+lx*2.5,pz=ME.z+lz*2.5;if(collNear(px,pz,0.4).some(c=>pushOut(px,pz,0.3,c))){px=ME.x;pz=ME.z;}riderPlace(px,pz,ME.yaw);
+        crime(60,false);C.cnt.boom++;UI.toast('💥 車子爆炸了！你跳出來了，沒受傷','bad',3200);}}}
+  function carsStep(dt){for(const E of [...C.cars]){if(E.kv){slide(E,dt,VEHS[E.k].hl,VEHS[E.k].hw);}E.y=hAt(E.x,E.z);E.mesh.position.set(E.x,E.y+0.06,E.z);E.mesh.rotation.y=E.yaw;Object.assign(E.xo,{x:E.x,z:E.z});
+      if(E.burn>0){E.burn-=dt;if(Math.random()<dt*9)smoke(E.x,E.y+1.3,E.z,true,1.3);if(E.burn>15&&Math.random()<dt*14)fire(E.x,E.y+0.9,E.z,1.1);}
+      const d=Math.hypot(E.x-ME.x,E.z-ME.z);if(d>VIEW_R+40){scene.remove(E.mesh);const i=TR.extra.indexOf(E.xo);if(i>=0)TR.extra.splice(i,1);C.cars.splice(C.cars.indexOf(E),1);}}}
+
+  /* ---- 開始、結束 ---- */
+  C.begin=()=>{C.on=true;document.body.classList.add('chaos');C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;C.banT=0;C.after=null;C.shake=0;C.copT=0;C.patT=2;C.propT=0;C.shopT=0;C.inJ=null;C.A=null;C.cnt={props:0,cars:0,steal:0,red:0,boom:0};C.sirenOn=false;C.chal=null;C.softT=0;ME.air=null;ME.ramp=null;
+    SMOKE=PS(LITE?140:260,false);FIRE=PS(LITE?110:200,true);FLASH=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshBasicMaterial({color:'#ffb040',transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending}));FLASH.visible=false;scene.add(FLASH);
+    C.walker=makeWalker(SET.look);scene.remove(C.walker.root);
+    C.cur={k:PV.k,own:true,hp:100};C.foot=false;setPV(PV.k,ME.rider);
+    U_screenPlay();RUN.paused=false;ME.frozen=false;RUN.t0=TR.T;p2Begin();mpBegin();   /* 上一局結算時暫停著 → 新的一局要放開 */
+    UI.toast('🔥 大肚狂飆：不用守規矩、不算分！撞東西、闖紅燈會被警察追（⭐）','hint',5200);
+    setTimeout(()=>{if(C.on)UI.toast(`🚪 ${IS_TOUCH?'按 🚪':'按 F'} 下車，走到路上任何一台車旁邊再按一次就能開走・⛽ 加油站修車換色`,'hint',6000);},2200);};
+  const U_screenPlay=()=>UI.screen('play');
+  C.end=()=>{if(!C.on)return;C.on=false;document.body.classList.remove('chaos','chfoot');SND.siren&&SND.siren(0,1);
+    for(const c of [...C.cops])copFree(c);for(let i=TR.veh.length-1;i>=0;i--){const V=TR.veh[i];if(V.cop||V.script===knockedStep)vFree(V);}
+    for(const E of C.cars){scene.remove(E.mesh);const i=TR.extra.indexOf(E.xo);if(i>=0)TR.extra.splice(i,1);}C.cars=[];
+    for(const P of C.props)scene.remove(P.mesh);C.props=[];
+    /* 自己：換回選的車 */
+    const R=ME.rider;if(R){if(R.kind==='wrap'){const m=unwrap(R);if(!m.geometry.userData.shared)m.geometry.dispose();}else{scene.remove(R.root);if(R!==C.walker)disposeModel(R);}}
+    if(C.walker){scene.remove(C.walker.root);disposeModel(C.walker);C.walker=null;}ME.rider=null;riderBuild();
+    for(const P of TR.peds){P.ox=P.oz=0;}
+    if(SMOKE){SMOKE.free();FIRE.free();scene.remove(FLASH);FLASH.geometry.dispose();FLASH.material.dispose();SMOKE=FIRE=FLASH=null;}
+    p2End();mpEnd();$('chBan').hidden=true;save();};
+  /* ---- 每一格 ---- */
+  C.step=(dt)=>{if(C.softT>0){C.softT-=dt;if(C.softT<=0&&!(C.banT>0))$('chBan').hidden=true;}if(C.banT>0){C.banT-=dt;SMOKE.step(dt);FIRE.step(dt);if(C.banT<=0){$('chBan').hidden=true;if(C.after==='busted')respawnAtPolice();C.after=null;}return;}
+    meVsTraffic(dt);pedDodge(dt);redLight();patrolStep(dt);copsStep(dt);propsStep(dt);carsStep(dt);damageStep(dt);shopStep(dt);stationCars(dt);roadblockStep(dt);heliStep(dt);rampStep(dt);chalStep(dt);garStep(dt);mpStep(dt);
+    /* 甩掉：警察看不到一段時間 */
+    if(C.stars>0){C.seeT=(C.seeT||0)-dt;if(C.seeT<=0){C.seeT=0.25;C.seen=policeSees();}if(C.seen)C.unseen=0;else{C.unseen+=dt;if(C.unseen>=C.escNeed())escaped();}
+      /* 開很快被看到 */if(C.seen&&Math.abs(ME.v)*3.6>75)crime(dt*12,false);
+      /* 被攔下來 */let near=false;for(const c of C.cops){if(c.mode!=='chase'&&c.mode!=='block')continue;if(Math.hypot(c.x-ME.x,c.z-ME.z)<(C.foot?6:7.5)&&Math.abs(c.v)<4){near=true;break;}}
+      const slow=C.foot?Math.abs(ME.v)<3.4:Math.abs(ME.v)<2;if(near&&slow)C.arrest+=dt;else C.arrest=Math.max(0,C.arrest-dt*1.5);if(C.arrest>=(C.stars>=4?2.2:3))busted();}
+    else{C.arrest=0;C.seen=false;}
+    SMOKE.step(dt);FIRE.step(dt);if(FLASH.visible){const t=FLASH.userData.t+=dt;const k=t/0.55;if(k>=1)FLASH.visible=false;else{FLASH.scale.setScalar(1+k*6);FLASH.material.opacity=0.85*(1-k);}}
+    if(Math.random()<dt)save();};
+  /* 鏡頭晃（撞到、爆炸） */
+  C.escNeed=()=>6+3.5*C.stars;   /* 甩掉要多久沒被看到：1 顆星 9.5 秒、5 顆星 23.5 秒 */
+  C.cam=(dt)=>{if(C.shake>0.01){const s=C.shake*0.35;camera.position.x+=(Math.random()-0.5)*s;camera.position.y+=(Math.random()-0.5)*s;camera.position.z+=(Math.random()-0.5)*s;C.shake*=Math.exp(-dt*5);}};
+  /* ---- 儀表 ---- */
+  C.hud=()=>{/* 2026-12-20 手機橫拿：精簡成 2～3 行（不然被提示訊息蓋住） */let h=`<div class="row big chst${C.stars&&!C.seen?' blink':''}">${C.stars?'<span class="on">'+'★'.repeat(C.stars)+'</span>'+'☆'.repeat(5-C.stars):'☆☆☆☆☆'}<small style="font-size:14px;letter-spacing:0;color:#fff;margin-left:8px">💰 ${Math.round(C.money)}</small></div>`;
+    let r2=`${PV.e} ${Math.round(Math.abs(ME.v)*3.6)} km/h${ME.boost?' ⚡':''}`;
+    if(!C.foot&&MOTOR(PV.k)){const hp=Math.max(0,Math.round(C.cur.hp));const n=Math.max(0,Math.min(5,Math.ceil(hp/20)));r2+=`　🔧 <span style="color:${hp<30?'#ff5a4a':hp<60?'#ffb03a':'#6ae07a'}">${'▮'.repeat(n)}${'▯'.repeat(5-n)}</span> ${hp}%`;}
+    const nc=C.foot?nearestCar():null;$('bDoor').classList.toggle('near',!!(nc&&!nc.cop));if(nc)r2+=`　<b style="color:#e8b0ff">🚪 ${IS_TOUCH?'':'F '}${nc.cop?'警車不能開':nc.V?'搶走'+VEHS[nc.V.type].e:'上車'+VEHS[nc.E.k].e}</b>`;
+    h+=`<div class="row sm">${r2}</div>`;
+    if(C.stars>0&&C.noEscape())h+=`<div class="row${C.seen?' warn':''}">${C.seen?'🚨 警察看到你了':'🙈 警察暫時看不到你'}（甩不掉，撐下去！）</div>`;
+    else if(C.stars>0){const need=C.escNeed();h+=C.seen?`<div class="row warn">🚨 警察看到你了！躲到房子後面、巷子裡</div>`:`<div class="row">🙈 警察看不到你 ${Math.max(0,Math.ceil(need-C.unseen))}</div>`;}
+    if(C.arrest>0.2)h+=`<div class="row warn">🚓 快走！要被攔下來了 ${'▮'.repeat(Math.ceil(C.arrest/0.6))}</div>`;
+    h+=hud2();return h;};
+  /* 小地圖、全圖：警車 */
+  C.mini=(g)=>{mini2(g);const on=Math.floor(TR.T*5)%2;for(const c of C.cops){if(c.mode==='dead')continue;g.fillStyle=c.mode==='chase'?(on?'#ff3030':'#3060ff'):'#8090a0';g.beginPath();g.arc(c.x,c.z,5,0,TAU);g.fill();}for(const V of TR.veh)if(V.cop){g.fillStyle='#8aa0ff';g.beginPath();g.arc(V.x,V.z,4,0,TAU);g.fill();}};
+  C.map=(g,P,dpr)=>{map2(g,P,dpr);const on=Math.floor(TR.T*5)%2;for(const c of C.cops){if(c.mode==='dead')continue;const [x,y]=P(c.x,c.z);g.fillStyle=c.mode==='chase'?(on?'#ff3030':'#3060ff'):'#8090a0';g.beginPath();g.arc(x,y,6*dpr,0,TAU);g.fill();}};
+  C.titleInfo=()=>`最高 ${C.best.stars?'★'.repeat(C.best.stars):'—'}・甩掉 ${C.best.esc} 次・💰${Math.round(C.money)}`;
+  /* ================= 第 2 階段（2026-12-20）：路障、空中追蹤、搶警車、跳台、挑戰、車庫 ================= */
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function parkCar(k,mesh,x,z,yaw,own){scene.add(mesh);const y=hAt(x,z);mesh.position.set(x,y+0.06,z);mesh.rotation.set(0,yaw,0);const E={k,own,hp:100,x,z,yaw,y,mesh,kv:null,burn:0};E.xo={kind:'pv',x,z,hw:VEHS[k].hw,hl:VEHS[k].hl,v:0,solid:true,hit:false};TR.extra.push(E.xo);C.cars.push(E);return E;}
+  /* ---- 警察局門口停的警車（可以偷：馬上 3 顆星） ---- */
+  const POLICE_ST=LMS.filter(L=>L.cat==='police').map(L=>{const r=lmRoad(L.x,L.z);if(!r)return null;const o=edgeAt(r.e,r.s,{});const rr=rightOf(o.tx,o.tz);const sd=Math.sign(r.d)||1;const lat=Math.max(0.5,r.e.w/2-1.3);return {x:o.x+rr.x*sd*lat,z:o.z+rr.z*sd*lat,yaw:Math.atan2(o.tx,o.tz),E:null,t:0};}).filter(Boolean);
+  function stationCars(dt){if(C.mp.cm==='cnr')return;for(const S of POLICE_ST){const d=Math.hypot(S.x-ME.x,S.z-ME.z);if(S.E&&!C.cars.includes(S.E)){S.E=null;S.t=d<VIEW_R?90:0;}
+    if(!S.E){S.t-=dt;if(S.t<=0&&d<VIEW_R-30&&d>45){const m=copMesh();lampsOn(m,false);S.E=parkCar('police',m,S.x,S.z,S.yaw,false);S.E.station=true;}}}}
+  /* ---- 自己開警車：B／📢 開關警笛，前面的車會讓 ---- */
+  C.horn=()=>{if(!C.on||PV.k!=='police'||!ME.rider||!ME.rider.mesh)return false;C.sirenOn=!C.sirenOn;lampsOn(ME.rider.mesh,C.sirenOn);UI.toast(C.sirenOn?'🚨 開警笛：前面的車會讓你':'🔕 關警笛','hint',1400);return true;};
+  /* ---- 4 顆星以上：前面的路擺路障（車子中間留縫，可以鑽過去） ---- */
+  function roadAhead(D){const r=ME.road;if(!r||!r.inside)return null;let e=r.e;let dir=(Math.sin(ME.yaw)*r.tx+Math.cos(ME.yaw)*r.tz)>=0?1:-1;let s=r.s;let left=D;
+    for(let it=0;it<14;it++){const rem=dir>0?e.len-s:s;if(rem>=left){s+=dir*left;return {e,s,dir};}left-=rem;const n=NODES[dir>0?e.b:e.a];const hin=edgeOutDir(e,n.i);let best=null,bd=-2;
+      for(const ei of n.e){if(ei===e.i)continue;const q=EDGES[ei];if((q.elev&&!q.rb)||!CAR_OK(q.c))continue;const d=edgeOutDir(q,n.i);const dot=-(d.x*hin.x+d.z*hin.z);if(dot>bd){bd=dot;best=q;}}
+      if(!best||bd<0.6)return null;e=best;dir=e.a===n.i?1:-1;s=dir>0?0:e.len;}return null;}
+  function roadblockStep(dt){if(C.stars<4||C.mp.cm==='cnr'||C.mpOutMe)return;C.rbT-=dt;if(C.rbT>0)return;C.rbT=24;if(C.foot)return;const A=roadAhead(110+Math.abs(ME.v)*3);if(!A||A.e.w<5)return;const o=edgeAt(A.e,A.s,{});if(Math.hypot(o.x-ME.x,o.z-ME.z)<60)return;
+    const rr=rightOf(o.tx,o.tz);const half=A.e.w/2;const n=Math.max(1,Math.floor(A.e.w/5.6));for(let k=0;k<n;k++){const lat=-half+(k+0.5)*(2*half/n);const x=o.x+rr.x*lat,z=o.z+rr.z*lat;const c=copAdd({x,z,yaw:Math.atan2(o.tx,o.tz)+Math.PI/2+(Math.random()-0.5)*0.35},null,0);c.mode='block';c.v=0;c.life=0;}
+    UI.toast('🚧 前面有警察路障！換條路，或從車子中間的縫鑽過去','bad',2800);SND.wanted&&SND.wanted();}
+  function blockStep(c,dt){c.life+=dt;c.v=0;copVsMe(c,dt);c.mesh.position.set(c.x,c.y+0.06,c.z);c.mesh.rotation.y=c.yaw;Object.assign(c.xo,{x:c.x,z:c.z,v:0});
+    if(c.hp<=0&&!c.dead){c.dead=true;boom(c.x,c.y,c.z);c.mesh.material=BURNT;lampsOn(c.mesh,false);c.mode='dead';return;}const d=Math.hypot(c.x-ME.x,c.z-ME.z);if(c.life>70||(c.life>8&&d>110)||C.stars<3)copFree(c);}
+  /* ---- 5 顆星：警察直升機（探照燈照到＝被看到；開快一點甩得掉） ---- */
+  let HELI=null;
+  function heliMake(){const g=new THREE.Group();g.rotation.order='YXZ';const M_=new THREE.MeshLambertMaterial({vertexColors:true});const gb=new GB(false);const b=col('#1f3a7a'),w=col('#eef0f2');
+    gb.box(0,0,0,1.9,4.4,1.8,0,b,w);gb.box(0,0.25,2.0,1.6,0.9,1.1,0,col('#30404e'));gb.box(0,0.95,-3.7,0.36,3.8,0.36,0,b);gb.box(0,1.0,-5.6,0.08,0.7,1.2,0,w);for(const sx of [-1,1])gb.box(sx*0.85,-0.7,0.2,0.1,3.8,0.1,0,dk);gb.box(0,1.8,0,0.3,0.3,0.4,0,dk);
+    g.add(new THREE.Mesh(gb.geo(),M_));const rm=new THREE.MeshLambertMaterial({color:'#1c1c1c'});const rot=new THREE.Group();rot.position.y=2.25;for(const a of [0,Math.PI/2]){const bl=new THREE.Mesh(new THREE.BoxGeometry(11,0.06,0.32),rm);bl.rotation.y=a;rot.add(bl);}g.add(rot);
+    const trot=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.5,0.22),rm);trot.position.set(0.15,1.35,-5.6);g.add(trot);g.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});scene.add(g);
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(1,1,22,1,true),new THREE.MeshBasicMaterial({color:'#fff2b0',transparent:true,opacity:0.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));cone.frustumCulled=false;scene.add(cone);
+    const spot=new THREE.Mesh(new THREE.CircleGeometry(12.5,30),new THREE.MeshBasicMaterial({color:'#fff4c0',transparent:true,opacity:0.3,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));spot.rotation.x=-Math.PI/2;spot.renderOrder=2;scene.add(spot);
+    return {g,rot,trot,cone,spot,vx:0,vz:0,t:0,leave:0};}
+  function heliSees(){return !!(HELI&&!HELI.leave&&Math.hypot(ME.x-HELI.x,ME.z-HELI.z)<12.5);}
+  function heliFree(){if(!HELI)return;const H=HELI;HELI=null;for(const o of [H.g,H.cone,H.spot]){scene.remove(o);o.traverse(q=>{if(q.geometry)q.geometry.dispose();if(q.material)q.material.dispose();});}SND.heli&&SND.heli(0);}
+  function heliStep(dt){const want=C.stars>=5&&C.mp.cm!=='cnr'&&!C.mpOutMe;
+    if(want&&!HELI){const a=Math.random()*TAU;HELI=heliMake();HELI.x=ME.x+Math.cos(a)*110;HELI.z=ME.z+Math.sin(a)*110;HELI.lk={x:ME.x,z:ME.z};HELI.y=hAt(HELI.x,HELI.z)+45;UI.toast('🚁 警察直升機來了！被探照燈照到就會被看到，開快一點甩掉它','bad',3400);}
+    if(!HELI)return;const H=HELI;H.t+=dt;if(!want)H.leave+=dt;
+    let tx,tz;if(H.leave){tx=H.x+(H.x-ME.x);tz=H.z+(H.z-ME.z);}else if(heliSees()){H.lk={x:ME.x,z:ME.z};tx=ME.x+Math.sin(ME.yaw)*ME.v*0.6;tz=ME.z+Math.cos(ME.yaw)*ME.v*0.6;}else{const a=H.t*0.6;tx=H.lk.x+Math.cos(a)*22;tz=H.lk.z+Math.sin(a)*22;}
+    const dx=tx-H.x,dz=tz-H.z,d=Math.hypot(dx,dz)||1;const vm=H.leave?20:13.5;const wx=dx/d*Math.min(vm,d*1.2),wz=dz/d*Math.min(vm,d*1.2);H.vx+=clamp(wx-H.vx,-6*dt,6*dt);H.vz+=clamp(wz-H.vz,-6*dt,6*dt);H.x+=H.vx*dt;H.z+=H.vz*dt;
+    const gy=hAt(H.x,H.z);H.y+=((gy+(H.leave?45+H.leave*10:42))-H.y)*Math.min(1,dt*1.5);
+    H.g.position.set(H.x,H.y,H.z);if(Math.hypot(H.vx,H.vz)>0.5)H.g.rotation.y=Math.atan2(H.vx,H.vz);H.g.rotation.x=clamp(Math.hypot(H.vx,H.vz)*0.015,0,0.25);H.rot.rotation.y+=dt*28;H.trot.rotation.x+=dt*40;
+    const hh=Math.max(1,H.y-gy-1);H.cone.scale.set(12.5,hh,12.5);H.cone.position.set(H.x,gy+hh/2,H.z);H.spot.position.set(H.x,hAt(H.x,H.z)+0.35,H.z);H.cone.visible=H.spot.visible=!H.leave;
+    SND.heli&&SND.heli(clamp(1-Math.hypot(H.x-ME.x,H.z-ME.z)/220,0,1));if(H.leave>6)heliFree();}
+  /* ---- 🦘 特技跳台（大路的慢車道上，從低的那頭衝上去） ---- */
+  const RAMP_L=7,RAMP_W=3.0,RAMP_H=1.6,RAMP_A=Math.atan2(RAMP_H,RAMP_L);
+  const RAMP_M=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});RAMP_M.userData.shared=true;
+  const RAMP_G=(()=>{const P=[],Cc=[];const tri=(a,b,c,cl)=>{P.push(...a,...b,...c);for(let k=0;k<3;k++)Cc.push(cl.r,cl.g,cl.b);};const q=(a,b,c,d,cl)=>{tri(a,b,c,cl);tri(a,c,d,cl);};
+    const y=z=>(z+RAMP_L/2)/RAMP_L*RAMP_H;const W=RAMP_W/2,L=RAMP_L/2;const Y=col('#f2c21a'),K=col('#2a2a2a'),G=col('#8a8a86');const n=7;
+    for(let i=0;i<n;i++){const z0=-L+i*RAMP_L/n,z1=-L+(i+1)*RAMP_L/n;q([-W,y(z0),z0],[W,y(z0),z0],[W,y(z1),z1],[-W,y(z1),z1],i%2?K:Y);}
+    q([-W,0,L],[W,0,L],[W,RAMP_H,L],[-W,RAMP_H,L],G);for(const sx of [-W,W])tri([sx,0,-L],[sx,0,L],[sx,RAMP_H,L],G);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.computeVertexNormals();g.userData.shared=true;return g;})();
+  const RAMPS=(()=>{const out=[];const rnd=rng(2026);const H0=POI.home;const cand=EDGES.filter(e=>e.c<=7&&e.w>=10&&!e.elev&&!e.rb&&!e.ow&&e.len>=150&&Math.hypot(e.pts[0].x-H0.x,e.pts[0].z-H0.z)<1700);   /* 起點 1.7 公里以內（太遠玩不到） */
+    for(let it=0;it<600&&out.length<12&&cand.length;it++){const e=cand[Math.floor(rnd()*cand.length)];const lo=e.ta+25,hi=e.len-e.tb-95;if(hi<=lo)continue;const dir=rnd()<0.5?1:-1;const s=dir>0?lo+rnd()*(hi-lo):e.len-(lo+rnd()*(hi-lo));const sB=s+dir*70;
+      const a=edgeAt(e,s,{}),b=edgeAt(e,sB,{});if(Math.hypot(b.x-a.x,b.z-a.z)<68)continue;const tx=a.tx*dir,tz=a.tz*dir;if(Math.abs(angWrap(Math.atan2(tx,tz)-Math.atan2(b.tx*dir,b.tz*dir)))>0.12)continue;   /* 前面 70 m 要直 */
+      const r=rightOf(tx,tz);const lat=e.w/2-1.8;const x=a.x+r.x*lat,z=a.z+r.z*lat;if(out.some(o=>Math.hypot(o.x-x,o.z-z)<260))continue;if(LXS.some(L=>Math.hypot(L.x-x,L.z-z)<80))continue;out.push({x,z,yaw:Math.atan2(tx,tz),y:hAt(x,z),mesh:null,xo:null});}
+    return out;})();
+  function rampStep(dt){let on=null;if(!ME.air){for(const R of RAMPS){if(Math.abs(R.x-ME.x)>9||Math.abs(R.z-ME.z)>9)continue;const fx=Math.sin(R.yaw),fz=Math.cos(R.yaw);const dx=ME.x-R.x,dz=ME.z-R.z;const lf=dx*fx+dz*fz,lr=dx*-fz+dz*fx;const al=Math.cos(ME.yaw-R.yaw);
+      const inside=Math.abs(lr)<RAMP_W/2+0.15&&lf>-RAMP_L/2-0.2&&lf<RAMP_L/2;
+      const lowEnd=lf<-RAMP_L/2+1.6&&al>0.55;   /* 從低的那頭、方向對：可以上去 */
+      if(inside&&(ME.ramp===R||(lowEnd&&ME.v>0.3))){on=R;ME.y=R.y+clamp((lf+RAMP_L/2)/RAMP_L,0,1)*RAMP_H+0.07;}
+      else if(ME.ramp===R&&lf>=RAMP_L/2-0.05&&Math.abs(lr)<RAMP_W/2+0.6){if(ME.v>3.5){ME.air={vy:ME.v*Math.sin(RAMP_A)*1.15+0.6,x0:ME.x,z0:ME.z,t:0};SND.whoosh&&SND.whoosh();}}
+      else if(!C.foot&&ME.ramp!==R&&!lowEnd&&Math.abs(lr)<RAMP_W/2+1.5&&Math.abs(lf)<RAMP_L/2+1.5){/* 從旁邊、後面撞到：擋住 */for(const Mc of meCircles(ME.x,ME.z,ME.yaw)){const p=pushOut(Mc.x,Mc.z,Mc.r,{x:R.x,z:R.z,hw:RAMP_W/2,hd:RAMP_L/2,ang:R.yaw});if(p){ME.x+=p.x;ME.z+=p.z;if(Math.abs(ME.v)>2){ME.v*=0.4;SND.bump();}}}}}}
+    ME.ramp=on;
+    if(ME.air){const A=ME.air;A.t+=dt;A.vy-=9.8*dt;ME.y+=A.vy*dt;const rr=roadAtY(ME.x,ME.z,null,ME.y);const gy=(rr&&rr.inside&&rr.e.rb?bridgeYxz(rr.e,ME.x,ME.z):hAt(ME.x,ME.z))+0.07;
+      if(ME.y<=gy&&A.vy<0){ME.y=gy;const d=Math.hypot(ME.x-A.x0,ME.z-A.z0);const vy=A.vy;ME.air=null;land(d,vy);}}
+    if(ME.air||ME.ramp){const R=ME.rider;R.root.position.y=ME.y;const p=ME.air?clamp(-ME.air.vy/Math.max(4,Math.abs(ME.v)),-0.45,0.45):-RAMP_A;ME.pitch=p;R.lean.rotation.x=p;}}
+  function land(d,vy){C.shake=Math.max(C.shake,Math.min(0.9,-vy*0.06));SND.crash();if(-vy>9&&MOTOR(PV.k)&&C.cur)C.cur.hp-=(-vy-9)*5;
+    if(d>=6){const pay=Math.round(d*2);C.money+=pay;const rec=d>(C.best.jump||0);if(rec)C.best.jump=Math.round(d*10)/10;UI.toast(`🦘 飛了 ${d.toFixed(1)} 公尺！💰+${pay}${rec?'　最遠紀錄！':''}`,'good',2600);chalEvent('jump',d);save();}}
+  /* ---- 🎯 挑戰（從暫停選單開始） ---- */
+  const CHAL=[{id:'deliver',e:'📦',t:'限時快遞',d:'時間內開到指定的地方（看儀表的箭頭）',pay:200,lim:90},{id:'escape3',e:'🚨',t:'甩掉 3 顆星',d:'馬上 3 顆星，120 秒內甩掉',pay:250,lim:120},
+    {id:'props15',e:'🚧',t:'撞飛 15 個東西',d:'60 秒內撞飛 15 個交通錐、垃圾桶、紙箱',pay:150,lim:60},{id:'jump25',e:'🦘',t:'飛 25 公尺',d:'120 秒內從跳台飛 25 公尺以上（地圖上黃色方塊）',pay:200,lim:120},{id:'surv5',e:'⭐',t:'5 顆星撐 60 秒',d:'馬上 5 顆星，60 秒內不被攔下來',pay:300,lim:60}];
+  C.chal=null;
+  function chalStart(id){const D=CHAL.find(q=>q.id===id);if(!D)return;const st={D,t:0,lim:D.lim,n0:C.cnt.props};
+    if(id==='deliver'){const L=LMS.filter(L=>L.cat!=='fuel'&&L.cat!=='police'&&Math.hypot(L.x-ME.x,L.z-ME.z)>420&&Math.hypot(L.x-ME.x,L.z-ME.z)<900);if(!L.length){UI.toast('附近找不到送貨的地方，換個地方再試','hint');return;}const T=L[Math.floor(Math.random()*L.length)];const r=lmRoad(T.x,T.z);const o=r?edgeAt(r.e,r.s,{}):{x:T.x,z:T.z};st.T={x:o.x,z:o.z,name:T.name,e:LM_CAT[T.cat].e};st.lim=Math.round(clamp(Math.hypot(o.x-ME.x,o.z-ME.z)/8+30,60,130));}
+    C.chal=st;if(id==='escape3')crime(Math.max(0,STAR_H[3]-C.heat)+5,false);if(id==='surv5')crime(Math.max(0,STAR_H[5]-C.heat)+5,false);
+    UI.toast(`🎯 挑戰開始：${D.e} ${D.t}（${st.lim} 秒）${st.T?'　送到「'+esc(st.T.name)+'」':''}`,'hint',4000);SND.card();}
+  function chalEnd(ok,why){const st=C.chal;if(!st)return;C.chal=null;if(ok){C.money+=st.D.pay;C.best.med=C.best.med||{};const first=!C.best.med[st.D.id];C.best.med[st.D.id]=(C.best.med[st.D.id]||0)+1;UI.toast(`🏅 挑戰成功！${st.D.e} ${st.D.t}　💰+${st.D.pay}${first?'　拿到新獎章！':''}`,'good',4000);SND.finish();save();}else{UI.toast(`❌ 挑戰失敗：${why||'時間到了'}`,'bad',3200);SND.warn();}}
+  function chalEvent(k,v){const st=C.chal;if(!st)return;const id=st.D.id;if(k==='escape'&&id==='escape3')chalEnd(true);else if(k==='busted'&&(id==='escape3'||id==='surv5'))chalEnd(false,'被攔下來了');else if(k==='jump'&&id==='jump25'&&v>=25)chalEnd(true);}
+  function chalStep(dt){const st=C.chal;if(!st)return;st.t+=dt;const id=st.D.id;if(id==='deliver'&&Math.hypot(st.T.x-ME.x,st.T.z-ME.z)<12){chalEnd(true);return;}if(id==='props15'&&C.cnt.props-st.n0>=15){chalEnd(true);return;}if(id==='surv5'&&st.t>=st.lim){chalEnd(true);return;}if(st.t>=st.lim)chalEnd(false);}
+  C.openChal=()=>{if(!C.on)return;const med=C.best.med||{};const off=C.chal||C.mp.cm==='cnr'||C.mp.cm==='surv';
+    $('chChList').innerHTML=(C.chal?`<button data-x="1">🏳️ 放棄目前的挑戰（${C.chal.D.e} ${C.chal.D.t}）</button>`:'')+(C.mp.cm==='cnr'||C.mp.cm==='surv'?'<div class="sub">連線比賽中不能玩挑戰</div>':'')+CHAL.map(D=>`<button data-id="${D.id}"${off?' disabled':''}><span class="ce">${D.e}</span>${D.t}　💰${D.pay}${med[D.id]?'　🏅×'+med[D.id]:''}<small>${D.d}</small></button>`).join('');UI.screen('chCh');};
+  $('chChList').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;SND.click();if(b.dataset.x){C.chal=null;UI.toast('🏳️ 放棄挑戰了','hint',1500);C.openChal();return;}RUN.paused=false;UI.screen('play');chalStart(b.dataset.id);};
+  $('chChBack').onclick=()=>{SND.click();UI.screen('pause');};
+  /* ---- 🏠 車庫（便利商店旁邊）：搶來的車開進來停一下就存起來，走路到這裡按 F 開出來 ---- */
+  let GAR=null,GARM=null;const CARN=['白色','黑色','銀色','紅色','藍色','米色','綠色','灰色'];
+  const garNear=()=>!!GAR&&Math.hypot(ME.x-GAR.x,ME.z-GAR.z)<5;
+  function garBuild(){const L=Math.hypot(STORE.road.tx,STORE.road.tz)||1;const tx=STORE.road.tx/L,tz=STORE.road.tz/L;const b={x:STORE.x+STORE.toRoad.x*1.6,z:STORE.z+STORE.toRoad.z*1.6};GAR={x:b.x-tx*13,z:b.z-tz*13,yaw:Math.atan2(tx,tz)};
+    const g=new THREE.Group();const gb=new GB(false);const w=col('#ffffff'),bl=col('#2a6ad8');const W=1.7,Lh=3.4;gb.box(0,0.02,Lh,W*2+0.2,0.18,0.03,0,w);gb.box(0,0.02,-Lh,W*2+0.2,0.18,0.03,0,w);for(const sx of [-1,1])gb.box(sx*W,0.02,0,0.18,Lh*2,0.03,0,w);gb.box(0,0.015,0,W*2,Lh*2,0.02,0,bl);
+    g.add(new THREE.Mesh(gb.geo(),new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:0.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})));
+    const [c,x]=cvs(320,80);x.fillStyle='rgba(20,60,140,.92)';x.beginPath();x.roundRect(4,4,312,72,20);x.fill();x.font=`900 40px ${FONT}`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('🏠 我的車庫',160,42);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));s.scale.set(3.2,0.8,1);s.position.y=3.3;g.add(s);
+    g.position.set(GAR.x,hAt(GAR.x,GAR.z)+0.06,GAR.z);g.rotation.y=GAR.yaw;scene.add(g);GARM=g;}
+  function garFree(){if(!GARM)return;scene.remove(GARM);GARM.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});GARM=null;}
+  const garList=()=>(C.best.gar=Array.isArray(C.best.gar)?C.best.gar.filter(q=>q&&VEHS[q.k]).slice(-6):[]);
+  const garName=q=>q.k==='car'?`${CARN[q.c]||''}${q.c%4===3?'廂型車':'汽車'}`:VEHS[q.k].n;
+  function garStep(dt){if(!GAR)return;if(C.foot||!C.cur||C.cur.own||!garNear()||Math.abs(ME.v)>0.6){if(!garNear())C.garDone=false;C.garT=0;return;}C.garT=(C.garT||0)+dt;if(C.garT<1.2||C.garDone)return;C.garDone=true;
+    const k=PV.k;const c=k==='car'?Math.max(0,PROTO.cars.indexOf(ME.rider.mesh&&ME.rider.mesh.geometry)):k==='scooter'?Math.max(0,PROTO.scooters.indexOf(C.cur.geo0)):0;const L=garList();
+    if(L.some(q=>q.k===k&&(q.c|0)===c)){UI.toast(`🏠 車庫裡已經有這台${VEHS[k].e}了`,'hint',2000);return;}L.push({k,c});if(L.length>6)L.shift();C.best.gar=L;save();UI.toast(`🏠 存進車庫了（${L.length}／6）：下次走路到這裡按 ${IS_TOUCH?'🚪':'F'} 就能開出來`,'good',3200);SND.good();}
+  C.openGar=()=>{if(!C.on)return;RUN.paused=true;const L=garList();
+    $('chGarList').innerHTML=['bike','scooter','car'].map(k=>`<button data-own="${k}">${VEHS[k].e} 我的${VEHS[k].n}<small>自己的</small></button>`).join('')+L.map((q,i)=>`<button data-i="${i}">${VEHS[q.k].e} ${garName(q)}<small>收藏的</small></button>`).join('')+(L.length?'<button data-clr="1" class="gray">🗑️ 清空收藏的車</button>':'<div class="sub">還沒有收藏的車：把搶來的車開進藍色格子停一下</div>');UI.screen('chGar');};
+  $('chGarList').onclick=e=>{const b=e.target.closest('button');if(!b)return;SND.click();if(b.dataset.clr){C.best.gar=[];save();C.openGar();return;}const q=b.dataset.own?{k:b.dataset.own,own:true}:garList()[+b.dataset.i];if(q)garTake(q);};
+  $('chGarBack').onclick=()=>{SND.click();RUN.paused=false;UI.screen('play');};
+  function garTake(q){RUN.paused=false;UI.screen('play');if(!C.foot)return;const k=q.k;let mesh;
+    if(q.own)mesh=new THREE.Mesh(k==='bike'?BIKE_G:k==='scooter'?PROTO.scooterP:ownCarG(normLook(SET.look).car),MAT.solid);else if(k==='police'){mesh=copMesh();lampsOn(mesh,false);}
+    else if(k==='car')mesh=new THREE.Mesh(PROTO.cars[q.c]||PROTO.cars[0],MAT.solid);else if(k==='truck')mesh=new THREE.Mesh(PROTO.truck,MAT.solid);else if(k==='bus')mesh=new THREE.Mesh(PROTO.bus,MAT.solid);else if(k==='scooter')mesh=new THREE.Mesh(PROTO.scooters[q.c]||PROTO.scooters[0],MAT.solid);else return;
+    for(const E of C.cars)if(Math.hypot(E.x-GAR.x,E.z-GAR.z)<4){E.x-=Math.sin(GAR.yaw)*8;E.z-=Math.cos(GAR.yaw)*8;}
+    const E=parkCar(k,mesh,GAR.x,GAR.z,GAR.yaw,!!q.own);if(!q.own&&k==='scooter')E.geo0=mesh.geometry;enterE(E,true);UI.toast(`🏠 從車庫開出 ${VEHS[k].e}${q.own?'我的'+VEHS[k].n:garName(q)}`,'good',2000);}
+  C.reserve=()=>{for(const R of RAMPS){const fx=Math.sin(R.yaw),fz=Math.cos(R.yaw);for(let d=-45;d<=75;d+=12)EV_RESERVE.push({x:R.x+fx*d,z:R.z+fz*d,r:5});}};
+  function p2Begin(){for(const R of RAMPS){R.mesh=new THREE.Mesh(RAMP_G,RAMP_M);R.mesh.position.set(R.x,R.y,R.z);R.mesh.rotation.y=R.yaw;scene.add(R.mesh);R.xo={kind:'ramp',x:R.x,z:R.z,hw:RAMP_W/2,hl:RAMP_L/2,v:0,solid:true,hit:false};TR.extra.push(R.xo);}
+    for(const S of POLICE_ST){S.E=null;S.t=0;}C.rbT=10;garBuild();}
+  function p2End(){for(const R of RAMPS){if(R.mesh)scene.remove(R.mesh);R.mesh=null;const i=TR.extra.indexOf(R.xo);if(i>=0)TR.extra.splice(i,1);R.xo=null;}heliFree();garFree();C.chal=null;C.sirenOn=false;ME.air=null;ME.ramp=null;for(const id of ['chCh','chGar'])$(id).hidden=true;}
+
+  /* ================= 第 3 階段（2026-12-20）：連線（一起亂開、警察抓小偷、誰撐最久） ================= */
+  C.mp={cm:'solo',roles:{},out:{},caught:{},t:0,done:false,hold:0,arr:0};C.mpOutMe=false;
+  C.setMp=(ext)=>{C.mp=Object.assign({cm:'solo'},ext||{});Object.assign(C.mp,{roles:{},out:{},caught:{},t:0,done:false,hold:0,arr:0});C.mpOutMe=false;};
+  const myId=()=>NET.on?NET.myId():'0';
+  const allIds=()=>NET.on?[myId(),...NET.list().map(q=>q.id)]:[myId()];
+  const nameOf=id=>id===myId()?NET.name():((NET.list().find(q=>q.id===id)||{}).name||'朋友');
+  C.noEscape=()=>(C.mp.cm==='surv'&&!C.mpOutMe)||!!(C.chal&&C.chal.D.id==='surv5');
+  const CNR_T=240,SURV_T=300,HOLD=12;
+  function mpBegin(){const M=C.mp;const cm=M.cm;
+    if(cm==='free'){UI.toast('👥 一起亂開：每個人有自己的星星和警察，看得到朋友在哪裡','hint',4500);return;}
+    if(cm==='cnr'){for(const id of allIds())M.roles[id]=id===String(M.cop)?'cop':'thief';if(M.roles[myId()]==='cop'){becomeCop(true);M.hold=HOLD;ME.frozen=true;banner('🚓 你是警察！',`${HOLD} 秒後出發，撞到小偷或在旁邊攔住 2 秒就抓到`,4,true);}
+      else banner('🏃 你是小偷！',`快跑！警察 ${HOLD} 秒後出發。撐 ${CNR_T/60} 分鐘就贏，被抓到換你當警察`,4,true);}
+    if(cm==='surv'){crime(STAR_H[5]+10,false);banner('⭐ 誰撐最久',`大家都是 5 顆星，被攔下來就出局（最多 ${SURV_T/60} 分鐘）`,4,true);}}
+  function mpEnd(){$('chRes').hidden=true;C.mp.done=false;}
+  function becomeCop(silent){if(C.foot){const m=copMesh();const E=parkCar('police',m,ME.x,ME.z,ME.yaw,false);enterE(E,true);}
+    else{const R=ME.rider;if(R.kind==='wrap')unwrap(R);else{scene.remove(R.root);disposeModel(R);}const R2=wrap(copMesh());C.cur={k:'police',own:false,hp:100};setPV('police',R2);R2.root.position.set(ME.x,ME.y,ME.z);R2.root.rotation.set(0,ME.yaw,0);}
+    C.sirenOn=true;lampsOn(ME.rider.mesh,true);if(!silent)UI.toast('🚓 你現在是警察了！去抓剩下的小偷','hint',3000);}
+  function caughtBy(q){const M=C.mp;if(M.roles[myId()]!=='thief'||M.done)return;M.roles[myId()]='cop';M.caught[myId()]=Math.round(M.t);M.arr=0;NET.cx({k:'caught',by:q.id,tm:Math.round(M.t)});
+    banner('🚓 被抓到了！',`${q.name||'警察'} 抓到你了，現在換你當警察，去抓剩下的小偷`,3,true);becomeCop(true);SND.wanted&&SND.wanted();}
+  function mpOut(){const M=C.mp;if(C.mpOutMe)return;C.mpOutMe=true;M.out[myId()]=Math.round(M.t);NET.cx({k:'out',tm:Math.round(M.t)});for(const c of [...C.cops])copFree(c);C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;heliFree();
+    banner('🚓 被攔下來，出局了',`撐了 ${UI.fmt(M.t)}・現在可以隨便開，看朋友撐多久`,3.5,true);SND.wanted&&SND.wanted();}
+  function netKind(){if(C.foot)return 'foot';const k=PV.k;if(C.cur&&C.cur.own)return k;if(k==='car'&&ME.rider&&ME.rider.mesh){const i=PROTO.cars.indexOf(ME.rider.mesh.geometry);return 'car'+(i>=0?i:0);}return k;}
+  C.netState=()=>{const M=C.mp;const rc=M.cm==='cnr'?(M.roles[myId()]==='cop'?2:1):M.cm==='surv'?(C.mpOutMe?3:4):0;return [netKind(),C.stars,rc,PV.k==='police'&&C.sirenOn?1:0];};
+  C.ghost=(ck,look)=>{if(ck==='foot'){const R=makeWalker(look);return R;}if(ck==='bike'||ck==='scooter'||ck==='car')return makePlayer(ck,look);
+    let mesh;if(ck==='police'){mesh=copMesh();lampsOn(mesh,true);}else if(ck==='truck')mesh=new THREE.Mesh(PROTO.truck,MAT.solid);else if(ck==='bus')mesh=new THREE.Mesh(PROTO.bus,MAT.solid);else if(/^car\d+$/.test(ck))mesh=new THREE.Mesh(PROTO.cars[+ck.slice(3)]||PROTO.cars[0],MAT.solid);else return makePlayer('bike',look);
+    const R=wrap(mesh);R.noDispose=true;return R;};
+  C.dims=(ck)=>{const k=/^car\d+$/.test(ck)?'car':ck;const V=VEHS[k]||VEHS.bike;return {hw:V.hw,hl:V.hl};};
+  C.rx=(m,from)=>{const M=C.mp;if(!m||typeof m!=='object')return;switch(m.k){
+    case 'boom':if(C.on&&typeof m.x==='number'&&typeof m.z==='number'&&SMOKE)boom(m.x,hAt(m.x,m.z),m.z,true);break;
+    case 'caught':if(!C.on||M.cm!=='cnr')break;M.roles[from]='cop';M.caught[from]=m.tm|0;UI.toast(`🚓 ${esc(nameOf(from))} 被${m.by===myId()?'你':esc(nameOf(String(m.by)))}抓到了！換他當警察`,'hint',3000);if(m.by===myId()){C.money+=50;SND.good();}break;
+    case 'out':if(!C.on||M.cm!=='surv')break;M.out[from]=m.tm|0;UI.toast(`⭐ ${esc(nameOf(from))} 出局了（撐了 ${UI.fmt(m.tm|0)}）`,'hint',3000);break;
+    case 'end':if(C.on&&m.r&&Array.isArray(m.r.rows))mpShow(m.r);break;}};
+  function mpFinish(win){const M=C.mp;const rows=allIds().map(id=>({id,name:nameOf(id),tm:M.cm==='cnr'?M.caught[id]:M.out[id]}));const r={cm:M.cm,win,t:Math.round(M.t),cop:String(M.cop),rows};if(NET.on)NET.cx({k:'end',r});mpShow(r);}
+  function mpShow(r){const M=C.mp;if(M.done)return;M.done=true;RUN.paused=true;SND.siren&&SND.siren(0,1);SND.heli&&SND.heli(0);SND.finish();const me=myId();
+    const title=r.cm==='cnr'?(r.win==='cop'?'🚓 警察贏了！小偷全部抓到':'🏃 小偷贏了！撐到時間到'):'🏆 誰撐最久';let rows=r.rows.slice(0,4);
+    if(r.cm==='surv')rows.sort((a,b)=>(b.tm==null?1e9:b.tm)-(a.tm==null?1e9:a.tm));
+    $('chResT').textContent=title;$('chResL').innerHTML=rows.map((w,i)=>{const nm=esc(w.name||'朋友')+(w.id===me?'（我）':'');
+      if(r.cm==='cnr')return `<div>${w.id===r.cop?'🚓':w.tm!=null?'🚓':'🏃'} ${nm}　${w.id===r.cop?'一開始的警察':w.tm!=null?'被抓到（'+UI.fmt(w.tm)+'）':'沒被抓到！'}</div>`;
+      return `<div>${['🥇','🥈','🥉','　'][Math.min(3,i)]} ${nm}　${w.tm==null?'撐到最後（'+UI.fmt(r.t)+'）':'撐了 '+UI.fmt(w.tm)}</div>`;}).join('');
+    $('chResAgain').hidden=NET.on&&!NET.host;$('chResWait').hidden=!(NET.on&&!NET.host);UI.screen('chRes');}
+  C.again=()=>{const cm=C.mp.cm;const ext={cm};if(cm==='cnr'){const ids=allIds();ext.cop=ids[Math.floor(Math.random()*ids.length)];}const seed=(Math.random()*1e9)|0;if(NET.on&&NET.host)NET.go('jh','chaos',seed,0,ext);C.setMp(ext);RUN.paused=false;tripStart('jh','chaos',seed);};
+  $('chResAgain').onclick=()=>{SND.click();C.again();};$('chResTitle').onclick=()=>{SND.click();RUN.paused=false;tripEnd();UI.title();};
+  function mpStep(dt){const M=C.mp;if(M.cm==='solo'||M.done)return;M.t+=dt;
+    if(M.hold>0){M.hold-=dt;ME.frozen=M.hold>0;if(M.hold<=0){ME.frozen=false;UI.toast('🚓 出發！去抓小偷','hint',2000);}}
+    const thief=M.cm==='cnr'&&M.roles[myId()]==='thief'&&M.t>HOLD+0.5;   /* 警察還沒出發（一開始停在旁邊）不算抓到 */
+    /* 朋友的車：推開（不會穿過去）；小偷碰到警察＝被抓 */
+    for(const q of NET.list()){if(!q.has||!q.g||!q.g.root.visible)continue;if(typeof q.ty==='number'&&Math.abs(q.ty-ME.y)>2.5)continue;const D=q.dims||C.dims(q.ck||'bike');const box={x:q.x,z:q.z,hw:D.hw,hd:D.hl,ang:q.yaw};const cop=thief&&q.cr===2;
+      for(const Mc of meCircles(ME.x,ME.z,ME.yaw)){const p=pushOut(Mc.x,Mc.z,Mc.r+(cop?0.35:0),box);if(!p)continue;if(cop){caughtBy(q);return;}
+        ME.x+=p.x*0.6;ME.z+=p.z*0.6;const into=(Math.sin(ME.yaw)*p.x+Math.cos(ME.yaw)*p.z)*Math.sign(ME.v||1)<0;   /* 往朋友那邊開才減速（疊在一起時只推開，不會卡住） */
+        if(into){if(Math.abs(ME.v)>3&&now()-(C.ghT||0)>0.8){C.ghT=now();SND.crash();C.shake=Math.max(C.shake,0.3);}ME.v*=0.7;}break;}}
+    if(thief){let near=null;for(const q of NET.list())if(q.has&&q.cr===2&&Math.hypot(q.x-ME.x,q.z-ME.z)<5.5&&Math.abs(q.v)<3)near=q;const slow=C.foot?Math.abs(ME.v)<3.4:Math.abs(ME.v)<2;if(near&&slow)M.arr+=dt;else M.arr=Math.max(0,M.arr-dt*1.5);if(M.arr>=2&&near){caughtBy(near);return;}}
+    /* 開房間的人判斷結束 */
+    if(!NET.on||NET.host){if(M.cm==='cnr'){if(!allIds().some(id=>M.roles[id]==='thief'))mpFinish('cop');else if(M.t>=CNR_T)mpFinish('thief');}
+      else if(M.cm==='surv'){const ids=allIds();const alive=ids.filter(id=>M.out[id]==null);if((ids.length>1&&alive.length<=1)||!alive.length||M.t>=SURV_T)mpFinish('surv');}}}
+  /* ---- 儀表、地圖（第 2、3 階段） ---- */
+  const ARW=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'];function arrowTo(x,z){const a=angWrap(ME.yaw-Math.atan2(x-ME.x,z-ME.z));return ARW[((Math.round(a/(Math.PI/4))%8)+8)%8];}
+  function hud2(){let h='';const M=C.mp;
+    if(C.chal){const st=C.chal;const left=Math.max(0,Math.ceil(st.lim-st.t));let pr=st.D.t;if(st.D.id==='deliver'){const d=Math.hypot(st.T.x-ME.x,st.T.z-ME.z);pr=`${st.T.e} ${esc(st.T.name)} ${d>=100?Math.round(d/10)*10:Math.round(d)} m ${arrowTo(st.T.x,st.T.z)}`;}else if(st.D.id==='props15')pr=`撞飛 ${C.cnt.props-st.n0}／15`;else if(st.D.id==='jump25')pr=`飛 25 m（最遠 ${(C.best.jump||0).toFixed(0)} m）`;h+=`<div class="row">🎯 ${st.D.e} ${pr}　⏱ ${left}</div>`;}
+    if(M.cm==='cnr'){const me=M.roles[myId()];const th=allIds().filter(id=>M.roles[id]==='thief').length;h+=`<div class="row">${me==='cop'?'🚓 你是警察':'🏃 你是小偷'}　小偷剩 ${th}　⏱ ${UI.fmt(Math.max(0,CNR_T-M.t))}${M.hold>0?'　出發倒數 '+Math.ceil(M.hold):''}</div>`;if(M.arr>0.2)h+=`<div class="row warn">🚓 快跑！警察在旁邊 ${'▮'.repeat(Math.ceil(M.arr/0.5))}</div>`;}
+    else if(M.cm==='surv'){const alive=allIds().filter(id=>M.out[id]==null).length;h+=`<div class="row">⭐ 誰撐最久　還在 ${alive} 人　⏱ ${UI.fmt(M.t)}${C.mpOutMe?'　（你出局了）':''}</div>`;}
+    else if(M.cm==='free'&&NET.on){const L=NET.list().filter(q=>q.has);if(L.length)h+=`<div class="row sm">👥 ${L.map(q=>esc(q.name||'朋友')+(q.cs?' '+'★'.repeat(Math.min(5,q.cs|0)):'')).join('　')}</div>`;}
+    if(PV.k==='police')h+=`<div class="row sm">${C.sirenOn?'🚨 警笛開著':'🔕 警笛關著'}（${IS_TOUCH?'📢':'B'}）</div>`;
+    if(C.foot&&garNear()&&!nearestCar())h+=`<div class="row sm"><b style="color:#9ac8ff">🏠 ${IS_TOUCH?'按 🚪':'按 F'} 打開車庫</b></div>`;
+    return h;}
+  function mini2(g){g.fillStyle='#ffd23a';for(const R of RAMPS){if(Math.abs(R.x-ME.x)>220||Math.abs(R.z-ME.z)>220)continue;g.fillRect(R.x-3.5,R.z-3.5,7,7);}
+    if(GAR){g.fillStyle='#5aa0ff';g.fillRect(GAR.x-3.5,GAR.z-3.5,7,7);}if(C.chal&&C.chal.T){g.fillStyle='#ff4a3a';g.beginPath();g.arc(C.chal.T.x,C.chal.T.z,7,0,TAU);g.fill();}
+    if(HELI&&!HELI.leave){g.strokeStyle='rgba(255,240,160,.95)';g.lineWidth=2.5;g.beginPath();g.arc(HELI.x,HELI.z,12.5,0,TAU);g.stroke();}
+    const M=C.mp;if(M.cm==='cnr'){const me=M.roles[myId()];const ping=(M.t%8)<2;for(const q of NET.list()){if(!q.has)continue;if(q.cr===2){g.fillStyle=Math.floor(TR.T*5)%2?'#ff3030':'#3060ff';g.beginPath();g.arc(q.x,q.z,6,0,TAU);g.fill();}else if(me==='cop'&&ping){g.fillStyle='#ffe23a';g.beginPath();g.arc(q.x,q.z,7,0,TAU);g.fill();}}}}
+  function map2(g,P,dpr){g.textAlign='center';g.textBaseline='middle';g.font=`${Math.round(18*dpr)}px ${FONT}`;for(const R of RAMPS){const [x,y]=P(R.x,R.z);g.fillText('🦘',x,y);}if(GAR){const [x,y]=P(GAR.x,GAR.z);g.fillText('🏠',x,y);}
+    if(C.chal&&C.chal.T){const [x,y]=P(C.chal.T.x,C.chal.T.z);g.font=`${Math.round(26*dpr)}px ${FONT}`;g.fillText('🎯',x,y);}if(HELI){const [x,y]=P(HELI.x,HELI.z);g.fillText('🚁',x,y);}
+    const M=C.mp;if(M.cm==='cnr'){const me=M.roles[myId()];const ping=(M.t%8)<2;for(const q of NET.list()){if(!q.has)continue;const [x,y]=P(q.x,q.z);if(q.cr===2){g.fillStyle='#ff3030';g.beginPath();g.arc(x,y,7*dpr,0,TAU);g.fill();}else if(me==='cop'&&ping){g.fillStyle='#ffe23a';g.beginPath();g.arc(x,y,8*dpr,0,TAU);g.fill();}}}}
+  C.hideFriendDots=()=>C.on&&C.mp.cm==='cnr';
+  C._fx=()=>({SMOKE,FIRE,FLASH,HELI,RAMPS,GAR,POLICE_ST});window.__chaos=C;return C;})();
+/* 狂飆模式的聲音：警笛、爆炸、撞飛東西、通緝 */
+(()=>{let ac=null,sir=null;const getAc=()=>{if(!SET.snd)return null;if(!ac){try{SND.unlock();}catch(_){}}return SND._ac?SND._ac():null;};void getAc;
+  SND.siren=(k,dt)=>{const A=SND._ac&&SND._ac();if(!A)return;if(!SET.snd||document.hidden)k=0;if(k<=0.01&&!sir)return;
+    if(!sir){const o=A.createOscillator(),f=A.createBiquadFilter(),g=A.createGain(),lf=A.createOscillator(),lg=A.createGain();o.type='sawtooth';o.frequency.value=900;lf.type='triangle';lf.frequency.value=0.42;lg.gain.value=330;lf.connect(lg);lg.connect(o.frequency);f.type='lowpass';f.frequency.value=2200;g.gain.value=0;o.connect(f);f.connect(g);g.connect(SND._out());o.start();lf.start();sir={g};}
+    sir.g.gain.setTargetAtTime(0.09*k*k,A.currentTime,0.2);};
+  SND.boom=(v)=>{const A=SND._ac&&SND._ac();if(!A)return;SND._noise(A.currentTime,1.4,0.9*v,120,0.6);SND._noise(A.currentTime,0.5,0.6*v,700,0.7);SND._tone(70,A.currentTime,0.9,'sine',0.35*v,32);};
+  SND.thunk=(kind)=>{const A=SND._ac&&SND._ac();if(!A)return;const t=A.currentTime;if(kind==='bin'){SND._tone(140,t,0.18,'square',0.06,90);SND._noise(t,0.15,0.3,400,1.5);}else if(kind==='cone'){SND._tone(320,t,0.1,'triangle',0.08,200);}else SND._noise(t,0.12,0.35,600,1);};
+  let hel=null;SND.heli=(k)=>{const A=SND._ac&&SND._ac();if(!A)return;if(!SET.snd||document.hidden)k=0;if(k<=0.01&&!hel)return;   /* 直升機：低低的噪音一秒拍 11 下 */
+    if(!hel){const b=A.createBuffer(1,A.sampleRate,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=A.createBufferSource();n.buffer=b;n.loop=true;const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const am=A.createGain();am.gain.value=0.5;const lf=A.createOscillator();lf.type='square';lf.frequency.value=11;const lg=A.createGain();lg.gain.value=0.5;lf.connect(lg);lg.connect(am.gain);const g=A.createGain();g.gain.value=0;n.connect(f);f.connect(am);am.connect(g);g.connect(SND._out());n.start();lf.start();hel={g};}
+    hel.g.gain.setTargetAtTime(0.4*k*k,A.currentTime,0.3);};
+  SND.whoosh=()=>{const A=SND._ac&&SND._ac();if(!A)return;SND._noise(A.currentTime,0.5,0.35,900,0.8);};
+  SND.wanted=()=>{const A=SND._ac&&SND._ac();if(!A)return;const t=A.currentTime;[392,330,392,330].forEach((f,k)=>SND._tone(f,t+k*0.14,0.13,'square',0.05));};})();
 
 /* ======== main.js ======== */
 /* ======== main.js：開始、每一格的更新 ======== */
@@ -2565,7 +3126,7 @@ function tick(dt,draw){
     const ang=Math.atan2(STORE.toRoad.x,STORE.toRoad.z)+Math.sin(titleA*0.8)*1.25;   /* 鏡頭只在路那一邊擺（不會跑進店裡） */const px=cx+Math.sin(ang)*d,pz=cz+Math.cos(ang)*d;camera.position.set(px,cy+d*0.28,pz);const wide=innerWidth>innerHeight;const fx=(cx-px)/d,fz=(cz-pz)/d;const rx=-fz,rz=fx;   /* 往左看一點＝人跑到右邊 */
     camera.lookAt(cx+(wide?-rx*d*0.32:0),cy-(wide?0:d*0.3),cz+(wide?-rz*d*0.32:0));}
   else if(!RUN.on){/* 標題畫面：鏡頭慢慢繞著便利商店轉（很慢，不會暈） */titleA+=dt*0.05;const r=26;camera.position.set(STORE.x+Math.sin(titleA)*r,hAt(STORE.x,STORE.z)+11,STORE.z+Math.cos(titleA)*r);camera.lookAt(STORE.x,hAt(STORE.x,STORE.z)+2,STORE.z);}
-  else camStep(dt);
+  else{camStep(dt);if(CH.on)CH.cam(dt);}
   UI.hud(dt);UI.bubTick(dt);if(draw)renderer.render(scene,camera);}
 UI.title();$('load').remove();
 /* 從我家漫遊來的：直接到標題 */
