@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我家漫遊</title>
-<meta name="app-version" content="2026-12-18.4"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
+<meta name="app-version" content="2026-12-20.1"><!-- 每次改這個檔案都要把版本號加一：網頁會自動檢查新版 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22648,7 +22648,7 @@ var KT=(()=>{const K={on:false,ph:'off'};
      KSND.st：觸發次數和目前音量（我們聽不到，測試量數字用）；KSND.V：各種聲音的大小（量過的） */
   const KSND=(()=>{
     const V={eng:1,skid:1.3,chirp:1,jet:0.7,mini:0.75,nitro:0.75};   /* 量過（離線算 RMS）：引擎跑著約 -45 dB、甩尾約 -21、小噴約 -21（尖峰 -1）、加速器約 -19（尖峰 -1）、噴射火焰約 -19；舊的引擎 -29、甩尾 -37 → 引擎比甩尾大聲，所以聽不到重點 */
-    const st={mini:0,nitro:0,chirp:0,rig:0,now:{eng:0,skid:0,jet:0},max:{eng:0,skid:0,jet:0}};
+    const st={mini:0,nitro:0,chirp:0,rig:0,sf:0,sfErr:0,smp:{mini:0,nitro:0,dstart:0},now:{eng:0,skid:0,jet:0},max:{eng:0,skid:0,jet:0}};
     const NB=new WeakMap();
     const nb=c=>{let b=NB.get(c);if(!b){const n=c.sampleRate|0;b=c.createBuffer(1,n,c.sampleRate);const d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB.set(c,b);}return b;};
     const AC=()=>{try{const A=AUDIO.A;return A&&A.ctx&&A.sfx?A:null;}catch(_){return null;}};
@@ -22667,6 +22667,17 @@ var KT=(()=>{const K={on:false,ph:'off'};
       nz(c,o,t,1.3/p,320*p,2300*p,0.9,1.0*v,0.06);nz(c,o,t+0.04,0.55,2600,6200,1.6,0.5*v,0.02);}
     // 開始甩尾那一下「吱」
     function chirpAt(c,o,t,lv){const v=lv*V.chirp;nz(c,o,t,0.3,2700,1900,6,2.2*v,0.012);tn(c,o,t,0.26,1550,1250,0.1*v,'triangle',0.012);}
+    /* 2026-12-20 改用使用者用 AI 生成的音效檔（sfx/kt/，原檔在 ForTest/音效素材/卡丁車）：小噴 a／b 隨機輪流、加速器＋噴射火焰、甩尾 a（柔和）、甩尾開始、引擎（很小聲、音高跟速度）
+       （使用者聽了三批合成的都說難聽 →「我用 AI 生成」→「就用這套吧」）；一直響的三個（引擎、噴射、甩尾）載好時把頭尾交叉淡化 0.2 秒（原檔接頭會喀）；沒載好或載失敗就用下面合成的頂著 */
+    const SFN=['KT-MINI-a','KT-MINI-b','KT-NITRO','KT-JET','KT-DRIFT-a','KT-DSTART','KT-ENGINE'],LOOPN={'KT-JET':1,'KT-DRIFT-a':1,'KT-ENGINE':1},SF={};let sfP=null;
+    const V2={mini:0.9,nitro:0.85,jet:0.7,drift:0.75,dstart:0.6,eng:0.05};   /* 原檔 RMS：小噴 -15、加速器 -14、噴射 -15、甩尾 -18.5、甩尾開始 -17、引擎 -19.5 dB → 引擎壓到約 -45 dB（超小聲），甩尾中等，小噴、加速器最明顯 */
+    function prep(c,buf,loop){const ch=buf.numberOfChannels,sr=buf.sampleRate,n=buf.length,d0=buf.getChannelData(0);let pk=0;for(let i=0;i<n;i++){const v=Math.abs(d0[i]);if(v>pk)pk=v;}
+      const th=pk*0.02,lim=Math.floor(sr*0.15);let a=0;while(a<lim&&Math.abs(d0[a])<th)a++;let b=n;if(loop)while(n-b<lim&&Math.abs(d0[b-1])<th)b--;   /* 去掉頭（MP3 開頭會墊一點靜音）、循環的也去尾 */
+      const L=b-a,X=loop?Math.min(Math.floor(sr*0.2),Math.floor(L/4)):0,out=c.createBuffer(ch,L-X,sr);
+      for(let k=0;k<ch;k++){const s=buf.getChannelData(k),o=out.getChannelData(k);for(let i=0;i<L-X;i++)o[i]=s[a+i];for(let i=0;i<X;i++){const q=i/X*Math.PI/2;o[i]=s[a+i]*Math.sin(q)+s[a+L-X+i]*Math.cos(q);}}return out;}   /* 循環：尾巴 0.2 秒疊進開頭，接起來不會喀 */
+    function loadSF(c){if(sfP)return sfP;let bad=0;const dec=ab=>new Promise((ok,no)=>{try{const r=c.decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no);}catch(e){no(e);}});
+      sfP=Promise.all(SFN.map(n=>SF[n]?null:fetch('sfx/kt/'+n+'.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(dec).then(b=>{SF[n]=prep(c,b,!!LOOPN[n]);st.sf++;}).catch(()=>{bad++;st.sfErr++;}))).then(()=>{if(bad)sfP=null;});return sfP;}   /* 有載失敗的，下次進遊戲再試 */
+    function playSF(n,vol,rate){const A=AC(),b=SF[n];if(!A||!b)return false;try{const c=A.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(A.sfx);s.start(c.currentTime+0.005);s.onended=()=>{try{g.disconnect();}catch(_){}};return true;}catch(_){return false;}}
     function shot(f,...a){const A=AC();if(!A)return false;try{f(A.ctx,A.sfx,A.ctx.currentTime+0.005,...a);return true;}catch(_){return false;}}
     // 一直響的那組：引擎、甩尾、噴射火焰（一進遊戲就建，音量 0；離開停掉、放掉）
     function rigAt(c,o){const N=[],src=x=>{N.push(x);return x;},G=v=>{const g=c.createGain();g.gain.value=v;return g;};
@@ -22683,21 +22694,26 @@ var KT=(()=>{const K={on:false,ph:'off'};
       const jg=G(0),jf=G(1),jn=src(c.createBufferSource());jn.buffer=nb(c);jn.loop=true;const jl=c.createBiquadFilter();jl.type='lowpass';jl.frequency.value=900;const jb=c.createBiquadFilter();jb.type='bandpass';jb.frequency.value=1800;jb.Q.value=1.2;const jbg=G(0.5);
       jn.connect(jl);jl.connect(jf);jn.connect(jb);jb.connect(jbg);jbg.connect(jf);const jfl=src(c.createOscillator());jfl.frequency.value=17;const jflg=G(0.25);jfl.connect(jflg);jflg.connect(jf.gain);jf.connect(jg);jg.connect(o);
       const t0=c.currentTime;for(const x of N)x.start(t0,x.buffer?Math.random()*0.5:undefined);st.rig++;
-      return {c,o,eo1,eo2,ef,eg,sg,b1,b2,sq,jg,jl,pd:0,
-        stop(){const n=c.currentTime;for(const g of [eg,sg,jg])try{g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,0.04);}catch(_){}for(const x of N)try{x.stop(n+0.25);}catch(_){}setTimeout(()=>{for(const g of [eg,sg,jg])try{g.disconnect();}catch(_){}},500);}};}
+      const sm={};   /* 音效檔那一層（載好才接上）：eng／jet／drift → {s,g} */
+      function attach(){for(const [k,n] of [['eng','KT-ENGINE'],['jet','KT-JET'],['drift','KT-DRIFT-a']]){if(sm[k]||!SF[n])continue;try{const s=c.createBufferSource(),g=G(0);s.buffer=SF[n];s.loop=true;s.connect(g);g.connect(o);s.start(c.currentTime,Math.random()*SF[n].duration*0.8);N.push(s);sm[k]={s,g};}catch(_){}}}
+      return {c,o,eo1,eo2,ef,eg,sg,b1,b2,sq,jg,jl,pd:0,sm,attach,
+        stop(){const n=c.currentTime;for(const g of [eg,sg,jg,...Object.values(sm).map(x=>x.g)])try{g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,0.04);}catch(_){}for(const x of N)try{x.stop(n+0.25);}catch(_){}setTimeout(()=>{for(const g of [eg,sg,jg,...Object.values(sm).map(x=>x.g)])try{g.disconnect();}catch(_){}},500);}};}
     // 每格：k＝自己那台車、run＝在跑（不是選單／暫停）；gS 設音量、順便排「0.35 秒後沒再叫就自己淡掉」（遊戲停住、大世界暫停時不會一直吱吱叫）
     const gS=(g,v,t,tau)=>{const a=g.gain;a.cancelScheduledValues(t);a.setTargetAtTime(v,t,tau);if(v>0)a.setTargetAtTime(0,t+0.35,0.08);};
     function step(H,k,run){if(!H)return;const c=H.c,t=c.currentTime,v=Math.min(1.3,Math.abs(k.sp)/(PH.top*(k.cm||1))),b=k.boostT>0?1:k.miniT>0?0.5:0;
       const fq=55+v*95+b*25+(k.drift?8:0);H.eo1.frequency.setTargetAtTime(fq,t,0.08);H.eo2.frequency.setTargetAtTime(fq*0.5,t,0.08);H.ef.frequency.setTargetAtTime(260+v*420+b*200,t,0.1);
-      const eV=run?(0.007+v*0.006+b*0.003)*V.eng:0;gS(H.eg,eV,t,0.12);
-      const sk=run&&(k.drift||k.slipT>0)&&k.sp>8&&!k.air,sV=sk?(k.drift?0.75:0.55)*(0.6+0.4*Math.min(1,v))*V.skid:0;gS(H.sg,sV,t,sV>0?0.025:0.07);
+      H.attach();const M=H.sm;
+      let eV=run?(0.007+v*0.006+b*0.003)*V.eng:0;if(M.eng){gS(H.eg,0,t,0.05);eV=run?V2.eng*(0.5+0.5*Math.min(1,v)+0.3*b):0;gS(M.eng.g,eV,t,0.12);M.eng.s.playbackRate.setTargetAtTime(0.8+0.45*Math.min(1.2,v)+0.1*b,t,0.1);}else gS(H.eg,eV,t,0.12);
+      const sk=run&&(k.drift||k.slipT>0)&&k.sp>8&&!k.air,sk0=sk?(k.drift?1:0.75)*(0.6+0.4*Math.min(1,v)):0;let sV=sk0*0.75*V.skid;if(M.drift){gS(H.sg,0,t,0.05);sV=sk0*V2.drift;gS(M.drift.g,sV,t,sV>0?0.04:0.08);M.drift.s.playbackRate.setTargetAtTime(0.95+0.1*Math.min(1,v),t,0.1);}else gS(H.sg,sV,t,sV>0?0.025:0.07);
       H.b1.frequency.setTargetAtTime(1700+v*450,t,0.05);H.b2.frequency.setTargetAtTime(3000+v*600,t,0.05);H.sq.frequency.setTargetAtTime(1150+v*350,t,0.05);
-      if(run&&k.drift&&!H.pd&&k.sp>8&&!k.air){chirpAt(c,H.o,t+0.005,1);st.chirp++;}H.pd=k.drift;
-      const jV=run?(k.boostT>0?1:k.miniT>0?0.45:0)*V.jet:0;gS(H.jg,jV,t,jV>0?0.03:0.15);H.jl.frequency.setTargetAtTime(700+v*500,t,0.1);
+      if(run&&k.drift&&!H.pd&&k.sp>8&&!k.air){if(playSF('KT-DSTART',V2.dstart,0.95+0.1*Math.random()))st.smp.dstart++;else chirpAt(c,H.o,t+0.005,1);st.chirp++;}H.pd=k.drift;
+      const j0=run?(k.boostT>0?1:k.miniT>0?0.4:0):0;let jV=j0*V.jet;if(M.jet){gS(H.jg,0,t,0.05);jV=j0*V2.jet;gS(M.jet.g,jV,t,jV>0?0.03:0.15);}else gS(H.jg,jV,t,jV>0?0.03:0.15);H.jl.frequency.setTargetAtTime(700+v*500,t,0.1);
       const n=st.now;n.eng=eV;n.skid=sV;n.jet=jV;const m=st.max;if(eV>m.eng)m.eng=eV;if(sV>m.skid)m.skid=sV;if(jV>m.jet)m.jet=jV;}
     return {V,st,nb,miniAt,nitroAt,chirpAt,rigAt,
-      rig(){const A=AC();if(!A)return null;try{return rigAt(A.ctx,A.sfx);}catch(_){return null;}},step,
-      mini(lv,pf,ch){if(shot(miniAt,lv,pf,ch))st.mini++;},nitro(lv,p){if(shot(nitroAt,lv,p))st.nitro++;}};})();
+      rig(){const A=AC();if(!A)return null;try{loadSF(A.ctx);}catch(_){}try{return rigAt(A.ctx,A.sfx);}catch(_){return null;}},step,SF,V2,
+      mini(lv,pf,ch){const m=1+0.07*Math.min(6,Math.max(0,(ch||1)-1));   /* 連噴越連越高：調音高 */
+        if(playSF(Math.random()<0.5?'KT-MINI-a':'KT-MINI-b',V2.mini*lv*(pf?1.1:1),m*(pf?1.05:1))){st.mini++;st.smp.mini++;return;}if(shot(miniAt,lv,pf,ch))st.mini++;},
+      nitro(lv,p){if(playSF('KT-NITRO',V2.nitro*lv,p?Math.min(1.15,p*0.92):1)){st.nitro++;st.smp.nitro++;return;}if(shot(nitroAt,lv,p))st.nitro++;}};})();
   // ================= 大世界的機台：懷舊遊戲角第二排（第一排四台後面，中間），螢幕朝北（巷子），上面有亮招牌 =================
   const P={x:31,z:17.35};K.P=P;
   {const g=new THREE.Group(),L=(c,e,i)=>new THREE.MeshLambertMaterial({color:c,emissive:e||'#000',emissiveIntensity:i||0});
