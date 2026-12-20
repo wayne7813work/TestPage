@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="app-version" content="2026-12-20.17">
+<meta name="app-version" content="2026-12-20.23">
 <meta name="theme-color" content="#1a3a5a">
 <title>騎腳踏車上學（大肚區）</title>
 <style>
@@ -103,7 +103,7 @@
   #lbCode{font-size:26px;font-weight:900;color:#ffd23a;text-align:center;margin:6px 0}#lbStat{font-size:14px;opacity:.9;margin:6px 0}#lbPeople{font-size:15px;line-height:1.7}
   .jr{display:flex;gap:8px;align-items:center;margin-top:8px}.jr input{flex:1}.jr .bb{width:auto;margin:0;padding:10px 16px}
   @media (max-height:430px){#tVeh{margin-bottom:5px}#tVeh button{padding:4px 3px;font-size:14px}#tVeh small{display:none}#blk{bottom:calc(140px + var(--sab))}#blk button{width:46px;height:38px}.lkr{margin:3px 0}.lkr button.sw{width:26px;height:26px}.box{padding:10px 14px}.box h1{font-size:20px}#tDest button{padding:6px 4px;font-size:14px}.bb{padding:8px;margin-top:6px}#rsStars{font-size:32px}#rsScore{font-size:22px}#tRmap{max-height:90px}#tRoute button{padding:4px 3px;font-size:13px}
-    #joy{width:116px;height:116px}#joyK{left:33px;top:33px}#bBrake{width:74px;height:74px}#bBell,#bLookL,#bLookR{width:50px;height:50px}#bBoost{width:60px;height:60px}#toasts{top:calc(96px + var(--sat));max-width:min(300px,44vw)}#toasts .t:nth-child(n+3){display:none}#toasts .t{font-size:13px;padding:5px 9px}#hud{max-width:min(300px,44vw)}}
+    #joy{width:116px;height:116px}#joyK{left:33px;top:33px}#bBrake{width:74px;height:74px}#bBell,#bLookL,#bLookR{width:50px;height:50px}#bBoost{width:60px;height:60px}#toasts{top:calc(96px + var(--sat));max-width:min(300px,44vw)}#toasts .t:nth-child(n+3){display:none}body.hudtall #toasts .t:nth-child(n+2){display:none}#toasts .t{font-size:13px;padding:5px 9px}#hud{max-width:min(300px,44vw)}}
   /* 2026-12-19 手機橫拿（矮）：標題分兩欄，左邊選車、地點、路線，右邊出發和其他按鈕，不用往下捲才看到「出發」 */
   .tcolL,.tcolR{display:contents}
   /* 有畫面蓋著（標題、出發前檢查、暫停、結算…）的時候，騎車時的提示訊息先藏起來，不要從後面露出來、蓋到按鈕 */
@@ -2283,6 +2283,8 @@ function lmIcons(g,P,k,scale,names){g.textAlign='center';g.textBaseline='middle'
 
 /* ======== ui.js ======== */
 /* ======== ui.js：音效（自己合成，不用音檔）、畫面（標題、出發前檢查、儀表、小地圖、結算、學習卡、選單） ======== */
+/* 2026-12-20 詳細測試：手機橫拿儀表行數多時，提示訊息往下放（不蓋住儀表），太高就只留 1 則 */
+let fitN=0;function fitToasts(){if(++fitN%8)return;const T=document.getElementById('toasts'),H=document.getElementById('hud');if(!T||!H)return;const hb=H.getBoundingClientRect();if(!hb.height){T.style.top='';return;}const b=hb.bottom+6;T.style.top='';const d=T.getBoundingClientRect().top;if(b>d)T.style.top=b+'px';document.body.classList.toggle('hudtall',b>innerHeight*0.42);}
 const SND=(()=>{let ac=null,master=null;const S={lastBell:-9};
   const ok=()=>{if(!SET.snd)return false;if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0.5;master.connect(ac.destination);}catch(_){return false;}}if(ac.state==='suspended')ac.resume();return true;};
   S.unlock=()=>ok();
@@ -2365,7 +2367,7 @@ const UI=(()=>{const U={};const el=$;
     el('chkGo').onclick=()=>{SND.unlock();if(done.size<3)UI.toast('還有沒檢查的喔（點一下就好）','hint');U.screen('play');tripGo();};};
   /* ---- 儀表、小地圖 ---- */
   const mini=el('mini'),mg=mini.getContext('2d');let miniT=0;
-  U.hud=(dt)=>{if(!RUN.on)return;if(CH.on){el('hud').innerHTML=CH.hud();miniT-=dt;if(miniT<=0){miniT=0.1;drawMini();}return;}const R=RUN.R;let h='';
+  U.hud=(dt)=>{if(!RUN.on)return;if(CH.on){el('hud').innerHTML=CH.hud();fitToasts();miniT-=dt;if(miniT<=0){miniT=0.1;drawMini();}return;}const R=RUN.R;let h='';
     if(R){const left=Math.max(0,R.len-RUN.s);h+=`<div class="row"><b>${RUN.dest==='st'?'🚉':'🏫'} ${POI[RUN.dest].name}</b> 還有 ${left>=100?Math.round(left/10)*10:Math.round(left)} m</div>`;
       /* 下一個轉彎 */const nx=R.nodes.find(q=>q.s>RUN.s+2&&q.turn);if(nx&&nx.s-RUN.s<160){const d=Math.round(nx.s-RUN.s);const ex=nx.eout>=0?EDGES[nx.eout].name:'';h+=`<div class="row big">${nx.turn==='R'?'↱':'↰'} ${d} m ${nx.turn==='R'?'右轉':'左轉'}${ex?'　'+ex:''}</div>`;}
       else if(left<120)h+=`<div class="row big">🏁 前面就是${RUN.dest==='st'?'車站':'學校'}了</div>`;
@@ -2374,7 +2376,7 @@ const UI=(()=>{const U={};const el=$;
     {const g=ME.grade||0;if(Math.abs(g)>0.03&&Math.abs(ME.v)>0.5)h+=`<div class="row sm">${g>0?'⛰️ 上坡':'⬇️ 下坡'} ${Math.round(Math.abs(g)*100)}%${g<-0.03&&PV.k==='bike'&&ME.v*3.6>30?'　<b style="color:#ff6b6b">太快了！輕輕按煞車</b>':''}</div>`;}
     if(ME.rev&&ME.v<-0.05)h+=`<div class="row warn">↩️ 倒退中（放開就停）</div>`;
     const L=RUN.lastSig;if(L&&L.rem!=null&&RUN.A&&RUN.A.n===L.n&&L.rem<45){const st=sigState(L.n.sig,L.n.sig.grp[RUN.A.e.i]||0,TR.T);h+=`<div class="row sig ${st.c}">${st.c==='r'?'🔴 紅燈':st.c==='y'?'🟡 黃燈':'🟢 綠燈'} ${Math.ceil(st.left)}</div>`;}
-    el('hud').innerHTML=h;
+    el('hud').innerHTML=h;fitToasts();
     miniT-=dt;if(miniT<=0){miniT=0.1;drawMini();}};
   function drawMini(){const W=mini.width,H=mini.height;const sc=W/220;mg.setTransform(1,0,0,1,0,0);mg.fillStyle='rgba(30,40,30,0.78)';mg.fillRect(0,0,W,H);
     mg.save();mg.translate(W/2,H*0.6);mg.scale(sc,sc);mg.rotate(ME.yaw+Math.PI);mg.translate(-ME.x,-ME.z);   /* 車頭朝上 */
@@ -2677,7 +2679,7 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
   const policeSees=(range)=>{if(heliSees())return true;for(const c of C.cops){const d=Math.hypot(c.x-ME.x,c.z-ME.z);if(d<22||(d<(range||85)&&los(c.x,c.z,ME.x,ME.z)))return true;}
     for(const V of TR.veh){if(!V.cop)continue;const d=Math.hypot(V.x-ME.x,V.z-ME.z);if(d<18||(d<(range||60)&&los(V.x,V.z,ME.x,ME.z)))return true;}return false;};
   /* 做壞事：need＝要被警察看到才算 */
-  function crime(h,need){if(C.mp.cm==='cnr'||C.mpOutMe)return;if(need&&!policeSees())return;const before=C.stars;C.heat=Math.min(1100,C.heat+h);let s=0;for(let k=1;k<=5;k++)if(C.heat>=STAR_H[k])s=k;
+  function crime(h,need){if(C.mp.cm==='cnr'||C.mpOutMe)return;if(need&&!policeSees())return;const before=C.stars;C.ls={x:ME.x,z:ME.z};   /* 警察知道你最後在哪裡 */C.heat=Math.min(1100,C.heat+h);let s=0;for(let k=1;k<=5;k++)if(C.heat>=STAR_H[k])s=k;
     if(s>C.stars){C.stars=s;C.unseen=0;if(s>C.best.stars){C.best.stars=s;save();}SND.wanted&&SND.wanted();UI.toast(`🚨 通緝 ${'★'.repeat(s)}　${s>=3?'警察會撞你了！':s>=1&&before===0?'躲到警察看不到的地方就能甩掉':''}`,'bad',3200);if(before===0)patrolToCops();}}
   /* ---- 警車 ---- */
   function copFromSpot(sp){const e=sp.e;const s=sp.dir>0?sp.u:e.len-sp.u;const o=edgeAt(e,s,{});const r=rightOf(o.tx,o.tz);const fw=(ME.x-o.x)*o.tx+(ME.z-o.z)*o.tz>=0?1:-1;const lane=Math.min(e.w/2-1.2,2)*(fw>0?1:-1);
@@ -2703,6 +2705,7 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
     const want=Math.atan2(tx-c.x,tz-c.z);let err=angWrap(want-c.yaw);
     let vmax=chase?13.5+C.stars*2.0:9;if(C.foot&&chase)vmax=Math.min(vmax,Math.max(0,dme-5)*0.9);   /* 走路的時候：開到旁邊就停（不會撞人） */
     if(chase&&C.stars<3&&!C.foot&&dme<9)vmax=Math.min(vmax,Math.max(ME.v+1,(dme-4)*1.5));   /* 1～2 顆星：跟在旁邊，不撞 */
+    if(chase&&!C.foot&&dme<9&&Math.abs(ME.v)<2.5)vmax=Math.min(vmax,Math.max(0,(dme-5)*1.2));   /* 2026-12-20 詳細測試：自己停住了 → 警車開到旁邊停下來攔（以前一直頂著，速度降不下來，永遠攔不到） */
     let tgt=vmax*clamp(1-Math.abs(err)/1.7,0.25,1);if(c.turnA)tgt=Math.min(tgt,6+12*clamp(1-c.turnA/1.4,0,1));
     if(c.revT>0){c.revT-=dt;c.v+=clamp(-4.5-c.v,-9*dt,9*dt);err=-err;}
     else{c.v+=clamp(tgt-c.v,-9*dt,(c.v<0?9:4.6)*dt);}
@@ -2778,6 +2781,9 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
   /* 下車：車子停在原地（別人、自己都可以再開走） */
   function exit(force){if(C.foot||C.banT>0)return;if(!force&&Math.abs(ME.v)>5){UI.toast('🚪 先慢下來再下車','hint',1500);return;}
     const k=PV.k,R=ME.rider,cur=C.cur;let mesh;
+    /* 2026-12-20 詳細測試：在車庫格子裡下車 → 車子收進車庫（以前停在格子上，按 F 會先上那台車、打不開車庫） */
+    if(!force&&garNear()&&cur.hp>0){if(!cur.own&&!C.garDone)garSave();if(cur.own){scene.remove(R.root);disposeModel(R);}else unwrap(R);C.sirenOn=false;C.garDone=false;
+      C.foot=true;C.cur=null;scene.add(C.walker.root);setPV('foot',C.walker);riderPlace(GAR.x-Math.sin(GAR.yaw)*4.2,GAR.z-Math.cos(GAR.yaw)*4.2,GAR.yaw);ME.frozen=false;SND.door();UI.toast(`🏠 車子停進車庫了（${IS_TOUCH?'按 🚪':'按 F'} 打開車庫）`,'good',2400);return;}
     if(cur.own){mesh=new THREE.Mesh(k==='bike'?BIKE_G:k==='scooter'?PROTO.scooterP:ownCarG(normLook(SET.look).car),MAT.solid);scene.remove(R.root);disposeModel(R);scene.add(mesh);}
     else{mesh=unwrap(R);scene.add(mesh);if(k==='scooter')mesh.geometry=PROTO.scooterP;if(k==='police'){C.sirenOn=false;lampsOn(mesh,false);}}
     const E={k,own:cur.own,hp:cur.hp,x:ME.x,z:ME.z,yaw:ME.yaw,y:ME.y,mesh,geo0:cur.geo0,kv:Math.abs(ME.v)>0.5?{vx:Math.sin(ME.yaw)*ME.v,vz:Math.cos(ME.yaw)*ME.v,w:0}:null,burn:0};
@@ -2836,13 +2842,13 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
       if(!C.cur.own&&ME.rider.mesh&&(PV.k==='car')){const L=PROTO.cars.filter(g=>g!==ME.rider.mesh.geometry);ME.rider.mesh.geometry=L[Math.floor(Math.random()*L.length)];C.cur.geo0=ME.rider.mesh.geometry;msg+='・換了顏色';}
       if(C.stars>0){if(!policeSees(120)&&!C.noEscape()){escaped('⛽ 換好了，警察認不出來');msg='';}else msg+='（警察還看著你，星星沒有消失）';}
       if(msg)UI.toast(msg,'good',2600);SND.good();save();return;}}
-  function escaped(why){if(C.noEscape())return;const s=C.stars;const bonus=s*80;C.money+=bonus;C.best.esc++;C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;for(const c of C.cops)if(c.mode==='chase'){c.mode='leave';c.life=0;c.R=null;lampsOn(c.mesh,false);}
+  function escaped(why){if(C.noEscape())return;const s=C.stars;const bonus=s*80;C.money+=bonus;C.best.esc++;C.stars=0;C.heat=0;C.ls=null;C.unseen=0;C.arrest=0;for(const c of C.cops)if(c.mode==='chase'){c.mode='leave';c.life=0;c.R=null;lampsOn(c.mesh,false);}
     UI.toast(`${why||'🙈 甩掉警察了！'}　${'★'.repeat(s)} 💰+${bonus}`,'good',3600);SND.finish();save();chalEvent('escape');}
   /* ---- 橫幅：被攔下來 ---- */
   function banner(t,s,sec,soft){const b=$('chBan');b.querySelector('b').textContent=t;b.querySelector('span').textContent=s;b.hidden=false;if(soft)C.softT=sec;else C.banT=sec;}   /* soft：不停住遊戲 */
   function busted(){if(C.mp.cm==='surv'){mpOut();return;}chalEvent('busted');const fine=Math.max(50,Math.round(C.money*0.2));C.money=Math.max(0,C.money-fine);banner('🚓 被警察攔下來了',`罰款 💰${fine}・車子被拖走了，從警察局走出來`,2.6);ME.frozen=true;ME.v=0;SND.wanted&&SND.wanted();save();C.after='busted';}
   function respawnAtPolice(){/* 車子拖走 */if(!C.foot){const R=ME.rider;if(C.cur.own){scene.remove(R.root);disposeModel(R);}else{const m=unwrap(R);m.geometry.userData.shared||m.geometry.dispose();}C.foot=true;C.cur=null;scene.add(C.walker.root);setPV('foot',C.walker);}
-    for(const c of [...C.cops])copFree(c);C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;
+    for(const c of [...C.cops])copFree(c);C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;C.ls=null;
     const PL=LMS.filter(L=>L.cat==='police');let best=null,bd=1e9;for(const L of PL){const d=Math.hypot(L.x-ME.x,L.z-ME.z);if(d<bd){bd=d;best=L;}}
     let p={x:STORE.x+STORE.toRoad.x*0.6,z:STORE.z+STORE.toRoad.z*0.6,yaw:0};if(best){const r=lmRoad(best.x,best.z);if(r){const o=edgeAt(r.e,r.s,{});const rr=rightOf(o.tx,o.tz);const sd=Math.sign(r.d)||1;const off=r.e.w/2+0.8;p={x:o.x+rr.x*sd*off,z:o.z+rr.z*sd*off,yaw:Math.atan2(-rr.x*sd,-rr.z*sd)};}}
     riderPlace(p.x,p.z,p.yaw);tilesUpdate(ME.x,ME.z,true);ME.frozen=false;UI.toast('👮 下次小心一點。旁邊的車都可以開（F／🚪）','hint',3000);}
@@ -2859,7 +2865,7 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
       const d=Math.hypot(E.x-ME.x,E.z-ME.z);if(d>VIEW_R+40){scene.remove(E.mesh);const i=TR.extra.indexOf(E.xo);if(i>=0)TR.extra.splice(i,1);C.cars.splice(C.cars.indexOf(E),1);}}}
 
   /* ---- 開始、結束 ---- */
-  C.begin=()=>{C.on=true;document.body.classList.add('chaos');C.stars=0;C.heat=0;C.unseen=0;C.arrest=0;C.banT=0;C.after=null;C.shake=0;C.copT=0;C.patT=2;C.propT=0;C.shopT=0;C.inJ=null;C.A=null;C.cnt={props:0,cars:0,steal:0,red:0,boom:0};C.sirenOn=false;C.chal=null;C.softT=0;ME.air=null;ME.ramp=null;
+  C.begin=()=>{C.on=true;document.body.classList.add('chaos');C.stars=0;C.heat=0;C.ls=null;C.unseen=0;C.arrest=0;C.banT=0;C.after=null;C.shake=0;C.copT=0;C.patT=2;C.propT=0;C.shopT=0;C.inJ=null;C.A=null;C.cnt={props:0,cars:0,steal:0,red:0,boom:0};C.sirenOn=false;C.chal=null;C.softT=0;ME.air=null;ME.ramp=null;
     SMOKE=PS(LITE?140:260,false);FIRE=PS(LITE?110:200,true);FLASH=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshBasicMaterial({color:'#ffb040',transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending}));FLASH.visible=false;scene.add(FLASH);
     C.walker=makeWalker(SET.look);scene.remove(C.walker.root);
     C.cur={k:PV.k,own:true,hp:100};C.foot=false;setPV(PV.k,ME.rider);
@@ -2881,7 +2887,7 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
   C.step=(dt)=>{if(C.softT>0){C.softT-=dt;if(C.softT<=0&&!(C.banT>0))$('chBan').hidden=true;}if(C.banT>0){C.banT-=dt;SMOKE.step(dt);FIRE.step(dt);if(C.banT<=0){$('chBan').hidden=true;if(C.after==='busted')respawnAtPolice();C.after=null;}return;}
     meVsTraffic(dt);pedDodge(dt);redLight();patrolStep(dt);copsStep(dt);propsStep(dt);carsStep(dt);damageStep(dt);shopStep(dt);stationCars(dt);roadblockStep(dt);heliStep(dt);rampStep(dt);chalStep(dt);garStep(dt);mpStep(dt);
     /* 甩掉：警察看不到一段時間 */
-    if(C.stars>0){C.seeT=(C.seeT||0)-dt;if(C.seeT<=0){C.seeT=0.25;C.seen=policeSees();}if(C.seen)C.unseen=0;else{C.unseen+=dt;if(C.unseen>=C.escNeed())escaped();}
+    if(C.stars>0){C.seeT=(C.seeT||0)-dt;if(C.seeT<=0){C.seeT=0.25;C.seen=policeSees();}if(C.seen){C.unseen=0;C.ls={x:ME.x,z:ME.z};}else{C.unseen+=dt*(C.lsFar()?1:0.35);if(C.unseen>=C.escNeed())escaped();}   /* 2026-12-20 詳細測試：原地不動也甩得掉 → 留在最後被看到的地方附近，算得很慢 */
       /* 開很快被看到 */if(C.seen&&Math.abs(ME.v)*3.6>75)crime(dt*12,false);
       /* 被攔下來 */let near=false;for(const c of C.cops){if(c.mode!=='chase'&&c.mode!=='block')continue;if(Math.hypot(c.x-ME.x,c.z-ME.z)<(C.foot?6:7.5)&&Math.abs(c.v)<4){near=true;break;}}
       const slow=C.foot?Math.abs(ME.v)<3.4:Math.abs(ME.v)<2;if(near&&slow)C.arrest+=dt;else C.arrest=Math.max(0,C.arrest-dt*1.5);if(C.arrest>=(C.stars>=4?2.2:3))busted();}
@@ -2889,7 +2895,7 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
     SMOKE.step(dt);FIRE.step(dt);if(FLASH.visible){const t=FLASH.userData.t+=dt;const k=t/0.55;if(k>=1)FLASH.visible=false;else{FLASH.scale.setScalar(1+k*6);FLASH.material.opacity=0.85*(1-k);}}
     if(Math.random()<dt)save();};
   /* 鏡頭晃（撞到、爆炸） */
-  C.escNeed=()=>6+3.5*C.stars;   /* 甩掉要多久沒被看到：1 顆星 9.5 秒、5 顆星 23.5 秒 */
+  C.escNeed=()=>6+3.5*C.stars;C.lsFar=()=>!C.ls||Math.hypot(ME.x-C.ls.x,ME.z-C.ls.z)>45;   /* 甩掉要多久沒被看到：1 顆星 9.5 秒、5 顆星 23.5 秒 */
   C.cam=(dt)=>{if(C.shake>0.01){const s=C.shake*0.35;camera.position.x+=(Math.random()-0.5)*s;camera.position.y+=(Math.random()-0.5)*s;camera.position.z+=(Math.random()-0.5)*s;C.shake*=Math.exp(-dt*5);}};
   /* ---- 儀表 ---- */
   C.hud=()=>{/* 2026-12-20 手機橫拿：精簡成 2～3 行（不然被提示訊息蓋住） */let h=`<div class="row big chst${C.stars&&!C.seen?' blink':''}">${C.stars?'<span class="on">'+'★'.repeat(C.stars)+'</span>'+'☆'.repeat(5-C.stars):'☆☆☆☆☆'}<small style="font-size:14px;letter-spacing:0;color:#fff;margin-left:8px">💰 ${Math.round(C.money)}</small></div>`;
@@ -2897,9 +2903,9 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
     if(!C.foot&&MOTOR(PV.k)){const hp=Math.max(0,Math.round(C.cur.hp));const n=Math.max(0,Math.min(5,Math.ceil(hp/20)));r2+=`　🔧 <span style="color:${hp<30?'#ff5a4a':hp<60?'#ffb03a':'#6ae07a'}">${'▮'.repeat(n)}${'▯'.repeat(5-n)}</span> ${hp}%`;}
     const nc=C.foot?nearestCar():null;$('bDoor').classList.toggle('near',!!(nc&&!nc.cop));if(nc)r2+=`　<b style="color:#e8b0ff">🚪 ${IS_TOUCH?'':'F '}${nc.cop?'警車不能開':nc.V?'搶走'+VEHS[nc.V.type].e:'上車'+VEHS[nc.E.k].e}</b>`;
     h+=`<div class="row sm">${r2}</div>`;
-    if(C.stars>0&&C.noEscape())h+=`<div class="row${C.seen?' warn':''}">${C.seen?'🚨 警察看到你了':'🙈 警察暫時看不到你'}（甩不掉，撐下去！）</div>`;
-    else if(C.stars>0){const need=C.escNeed();h+=C.seen?`<div class="row warn">🚨 警察看到你了！躲到房子後面、巷子裡</div>`:`<div class="row">🙈 警察看不到你 ${Math.max(0,Math.ceil(need-C.unseen))}</div>`;}
-    if(C.arrest>0.2)h+=`<div class="row warn">🚓 快走！要被攔下來了 ${'▮'.repeat(Math.ceil(C.arrest/0.6))}</div>`;
+    if(C.arrest>0.2)h+=`<div class="row warn">🚓 快走！要被攔下來了 ${'▮'.repeat(Math.ceil(C.arrest/0.6))}</div>`;   /* 跟「看得到／看不到」同一行（手機橫拿行數少一點） */
+    else if(C.stars>0&&C.noEscape())h+=`<div class="row${C.seen?' warn':''}">${C.seen?'🚨 警察看到你了':'🙈 警察暫時看不到你'}（甩不掉，撐下去！）</div>`;
+    else if(C.stars>0){const need=C.escNeed();h+=C.seen?`<div class="row warn">🚨 警察看到你了！躲到房子後面、巷子裡</div>`:`<div class="row">🙈 警察看不到你 ${Math.max(0,Math.ceil(need-C.unseen))}${C.lsFar()?'':'（快離開這裡！）'}</div>`;}
     h+=hud2();return h;};
   /* 小地圖、全圖：警車 */
   C.mini=(g)=>{mini2(g);const on=Math.floor(TR.T*5)%2;for(const c of C.cops){if(c.mode==='dead')continue;g.fillStyle=c.mode==='chase'?(on?'#ff3030':'#3060ff'):'#8090a0';g.beginPath();g.arc(c.x,c.z,5,0,TAU);g.fill();}for(const V of TR.veh)if(V.cop){g.fillStyle='#8aa0ff';g.beginPath();g.arc(V.x,V.z,4,0,TAU);g.fill();}};
@@ -2976,7 +2982,7 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
   function chalStart(id){const D=CHAL.find(q=>q.id===id);if(!D)return;const st={D,t:0,lim:D.lim,n0:C.cnt.props};
     if(id==='deliver'){const L=LMS.filter(L=>L.cat!=='fuel'&&L.cat!=='police'&&Math.hypot(L.x-ME.x,L.z-ME.z)>420&&Math.hypot(L.x-ME.x,L.z-ME.z)<900);if(!L.length){UI.toast('附近找不到送貨的地方，換個地方再試','hint');return;}const T=L[Math.floor(Math.random()*L.length)];const r=lmRoad(T.x,T.z);const o=r?edgeAt(r.e,r.s,{}):{x:T.x,z:T.z};st.T={x:o.x,z:o.z,name:T.name,e:LM_CAT[T.cat].e};st.lim=Math.round(clamp(Math.hypot(o.x-ME.x,o.z-ME.z)/8+30,60,130));}
     C.chal=st;if(id==='escape3')crime(Math.max(0,STAR_H[3]-C.heat)+5,false);if(id==='surv5')crime(Math.max(0,STAR_H[5]-C.heat)+5,false);
-    UI.toast(`🎯 挑戰開始：${D.e} ${D.t}（${st.lim} 秒）${st.T?'　送到「'+esc(st.T.name)+'」':''}`,'hint',4000);SND.card();}
+    UI.toast(`🎯 挑戰開始：${D.e} ${D.t}（${st.lim} 秒）${st.T?'　送到「'+esc(st.T.name)+'」':''}${C.foot&&(id==='deliver'||id==='jump25')?'　先找一台車！':''}`,'hint',4000);SND.card();}
   function chalEnd(ok,why){const st=C.chal;if(!st)return;C.chal=null;if(ok){C.money+=st.D.pay;C.best.med=C.best.med||{};const first=!C.best.med[st.D.id];C.best.med[st.D.id]=(C.best.med[st.D.id]||0)+1;UI.toast(`🏅 挑戰成功！${st.D.e} ${st.D.t}　💰+${st.D.pay}${first?'　拿到新獎章！':''}`,'good',4000);SND.finish();save();}else{UI.toast(`❌ 挑戰失敗：${why||'時間到了'}`,'bad',3200);SND.warn();}}
   function chalEvent(k,v){const st=C.chal;if(!st)return;const id=st.D.id;if(k==='escape'&&id==='escape3')chalEnd(true);else if(k==='busted'&&(id==='escape3'||id==='surv5'))chalEnd(false,'被攔下來了');else if(k==='jump'&&id==='jump25'&&v>=25)chalEnd(true);}
   function chalStep(dt){const st=C.chal;if(!st)return;st.t+=dt;const id=st.D.id;if(id==='deliver'&&Math.hypot(st.T.x-ME.x,st.T.z-ME.z)<12){chalEnd(true);return;}if(id==='props15'&&C.cnt.props-st.n0>=15){chalEnd(true);return;}if(id==='surv5'&&st.t>=st.lim){chalEnd(true);return;}if(st.t>=st.lim)chalEnd(false);}
@@ -2996,9 +3002,10 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
   function garFree(){if(!GARM)return;scene.remove(GARM);GARM.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});GARM=null;}
   const garList=()=>(C.best.gar=Array.isArray(C.best.gar)?C.best.gar.filter(q=>q&&VEHS[q.k]).slice(-6):[]);
   const garName=q=>q.k==='car'?`${CARN[q.c]||''}${q.c%4===3?'廂型車':'汽車'}`:VEHS[q.k].n;
+  function garSave(){const k=PV.k;const c=k==='car'?Math.max(0,PROTO.cars.indexOf(ME.rider.mesh&&ME.rider.mesh.geometry)):k==='scooter'?Math.max(0,PROTO.scooters.indexOf(C.cur.geo0)):0;const L=garList();
+    if(L.some(q=>q.k===k&&(q.c|0)===c))return 0;L.push({k,c});if(L.length>6)L.shift();C.best.gar=L;save();return L.length;}
   function garStep(dt){if(!GAR)return;if(C.foot||!C.cur||C.cur.own||!garNear()||Math.abs(ME.v)>0.6){if(!garNear())C.garDone=false;C.garT=0;return;}C.garT=(C.garT||0)+dt;if(C.garT<1.2||C.garDone)return;C.garDone=true;
-    const k=PV.k;const c=k==='car'?Math.max(0,PROTO.cars.indexOf(ME.rider.mesh&&ME.rider.mesh.geometry)):k==='scooter'?Math.max(0,PROTO.scooters.indexOf(C.cur.geo0)):0;const L=garList();
-    if(L.some(q=>q.k===k&&(q.c|0)===c)){UI.toast(`🏠 車庫裡已經有這台${VEHS[k].e}了`,'hint',2000);return;}L.push({k,c});if(L.length>6)L.shift();C.best.gar=L;save();UI.toast(`🏠 存進車庫了（${L.length}／6）：下次走路到這裡按 ${IS_TOUCH?'🚪':'F'} 就能開出來`,'good',3200);SND.good();}
+    const n=garSave();if(!n){UI.toast(`🏠 車庫裡已經有這台${VEHS[PV.k].e}了`,'hint',2000);return;}UI.toast(`🏠 存進車庫了（${n}／6）：下次走路到這裡按 ${IS_TOUCH?'🚪':'F'} 就能開出來`,'good',3200);SND.good();}
   C.openGar=()=>{if(!C.on)return;RUN.paused=true;const L=garList();
     $('chGarList').innerHTML=['bike','scooter','car'].map(k=>`<button data-own="${k}">${VEHS[k].e} 我的${VEHS[k].n}<small>自己的</small></button>`).join('')+L.map((q,i)=>`<button data-i="${i}">${VEHS[q.k].e} ${garName(q)}<small>收藏的</small></button>`).join('')+(L.length?'<button data-clr="1" class="gray">🗑️ 清空收藏的車</button>':'<div class="sub">還沒有收藏的車：把搶來的車開進藍色格子停一下</div>');UI.screen('chGar');};
   $('chGarList').onclick=e=>{const b=e.target.closest('button');if(!b)return;SND.click();if(b.dataset.clr){C.best.gar=[];save();C.openGar();return;}const q=b.dataset.own?{k:b.dataset.own,own:true}:garList()[+b.dataset.i];if(q)garTake(q);};
@@ -3007,7 +3014,7 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
     if(q.own)mesh=new THREE.Mesh(k==='bike'?BIKE_G:k==='scooter'?PROTO.scooterP:ownCarG(normLook(SET.look).car),MAT.solid);else if(k==='police'){mesh=copMesh();lampsOn(mesh,false);}
     else if(k==='car')mesh=new THREE.Mesh(PROTO.cars[q.c]||PROTO.cars[0],MAT.solid);else if(k==='truck')mesh=new THREE.Mesh(PROTO.truck,MAT.solid);else if(k==='bus')mesh=new THREE.Mesh(PROTO.bus,MAT.solid);else if(k==='scooter')mesh=new THREE.Mesh(PROTO.scooters[q.c]||PROTO.scooters[0],MAT.solid);else return;
     for(const E of C.cars)if(Math.hypot(E.x-GAR.x,E.z-GAR.z)<4){E.x-=Math.sin(GAR.yaw)*8;E.z-=Math.cos(GAR.yaw)*8;}
-    const E=parkCar(k,mesh,GAR.x,GAR.z,GAR.yaw,!!q.own);if(!q.own&&k==='scooter')E.geo0=mesh.geometry;enterE(E,true);UI.toast(`🏠 從車庫開出 ${VEHS[k].e}${q.own?'我的'+VEHS[k].n:garName(q)}`,'good',2000);}
+    const E=parkCar(k,mesh,GAR.x,GAR.z,GAR.yaw,!!q.own);if(!q.own&&k==='scooter')E.geo0=mesh.geometry;enterE(E,true);C.garDone=true;   /* 剛開出來：不要說「車庫裡已經有了」 */UI.toast(`🏠 從車庫開出 ${VEHS[k].e}${q.own?'我的'+VEHS[k].n:garName(q)}`,'good',2000);}
   C.reserve=()=>{for(const R of RAMPS){const fx=Math.sin(R.yaw),fz=Math.cos(R.yaw);for(let d=-45;d<=75;d+=12)EV_RESERVE.push({x:R.x+fx*d,z:R.z+fz*d,r:5});}};
   function p2Begin(){for(const R of RAMPS){R.mesh=new THREE.Mesh(RAMP_G,RAMP_M);R.mesh.position.set(R.x,R.y,R.z);R.mesh.rotation.y=R.yaw;scene.add(R.mesh);R.xo={kind:'ramp',x:R.x,z:R.z,hw:RAMP_W/2,hl:RAMP_L/2,v:0,solid:true,hit:false};TR.extra.push(R.xo);}
     for(const S of POLICE_ST){S.E=null;S.t=0;}C.rbT=10;garBuild();}
@@ -3018,14 +3025,16 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
   C.setMp=(ext)=>{C.mp=Object.assign({cm:'solo'},ext||{});Object.assign(C.mp,{roles:{},out:{},caught:{},t:0,done:false,hold:0,arr:0});C.mpOutMe=false;};
   const myId=()=>NET.on?NET.myId():'0';
   const allIds=()=>NET.on?[myId(),...NET.list().map(q=>q.id)]:[myId()];
+  const liveIds=()=>NET.on?[myId(),...NET.list().filter(q=>q.has&&now()-q.seen<10).map(q=>q.id)]:[myId()];   /* 2026-12-20 詳細測試：朋友回標題、斷線 10 秒 → 不算了（以前一直等他，抓不完） */
   const nameOf=id=>id===myId()?NET.name():((NET.list().find(q=>q.id===id)||{}).name||'朋友');
   C.noEscape=()=>(C.mp.cm==='surv'&&!C.mpOutMe)||!!(C.chal&&C.chal.D.id==='surv5');
+  const curIds=()=>C.mp.t>8?liveIds():allIds();
   const CNR_T=240,SURV_T=300,HOLD=12;
   function mpBegin(){const M=C.mp;const cm=M.cm;
     if(cm==='free'){UI.toast('👥 一起亂開：每個人有自己的星星和警察，看得到朋友在哪裡','hint',4500);return;}
     if(cm==='cnr'){for(const id of allIds())M.roles[id]=id===String(M.cop)?'cop':'thief';if(M.roles[myId()]==='cop'){becomeCop(true);M.hold=HOLD;ME.frozen=true;banner('🚓 你是警察！',`${HOLD} 秒後出發，撞到小偷或在旁邊攔住 2 秒就抓到`,4,true);}
       else banner('🏃 你是小偷！',`快跑！警察 ${HOLD} 秒後出發。撐 ${CNR_T/60} 分鐘就贏，被抓到換你當警察`,4,true);}
-    if(cm==='surv'){crime(STAR_H[5]+10,false);banner('⭐ 誰撐最久',`大家都是 5 顆星，被攔下來就出局（最多 ${SURV_T/60} 分鐘）`,4,true);}}
+    if(cm==='surv'){M.svT=10;banner('⭐ 誰撐最久',`10 秒後大家都變 5 顆星，快去搶一台車！被攔下來就出局（最多 ${SURV_T/60} 分鐘）`,4,true);}}   /* 2026-12-20 詳細測試：一開始就 5 顆星，騎腳踏車 9 秒就出局 → 先給 10 秒找車 */
   function mpEnd(){$('chRes').hidden=true;C.mp.done=false;}
   function becomeCop(silent){if(C.foot){const m=copMesh();const E=parkCar('police',m,ME.x,ME.z,ME.yaw,false);enterE(E,true);}
     else{const R=ME.rider;if(R.kind==='wrap')unwrap(R);else{scene.remove(R.root);disposeModel(R);}const R2=wrap(copMesh());C.cur={k:'police',own:false,hp:100};setPV('police',R2);R2.root.position.set(ME.x,ME.y,ME.z);R2.root.rotation.set(0,ME.yaw,0);}
@@ -3045,17 +3054,19 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
     case 'caught':if(!C.on||M.cm!=='cnr')break;M.roles[from]='cop';M.caught[from]=m.tm|0;UI.toast(`🚓 ${esc(nameOf(from))} 被${m.by===myId()?'你':esc(nameOf(String(m.by)))}抓到了！換他當警察`,'hint',3000);if(m.by===myId()){C.money+=50;SND.good();}break;
     case 'out':if(!C.on||M.cm!=='surv')break;M.out[from]=m.tm|0;UI.toast(`⭐ ${esc(nameOf(from))} 出局了（撐了 ${UI.fmt(m.tm|0)}）`,'hint',3000);break;
     case 'end':if(C.on&&m.r&&Array.isArray(m.r.rows))mpShow(m.r);break;}};
-  function mpFinish(win){const M=C.mp;const rows=allIds().map(id=>({id,name:nameOf(id),tm:M.cm==='cnr'?M.caught[id]:M.out[id]}));const r={cm:M.cm,win,t:Math.round(M.t),cop:String(M.cop),rows};if(NET.on)NET.cx({k:'end',r});mpShow(r);}
+  function mpFinish(win){const M=C.mp;const lv=liveIds();const rows=allIds().map(id=>({id,name:nameOf(id),tm:M.cm==='cnr'?M.caught[id]:M.out[id],left:lv.includes(id)?0:1}));const r={cm:M.cm,win,t:Math.round(M.t),cop:String(M.cop),rows};if(NET.on)NET.cx({k:'end',r});mpShow(r);}
   function mpShow(r){const M=C.mp;if(M.done)return;M.done=true;RUN.paused=true;SND.siren&&SND.siren(0,1);SND.heli&&SND.heli(0);SND.finish();const me=myId();
-    const title=r.cm==='cnr'?(r.win==='cop'?'🚓 警察贏了！小偷全部抓到':'🏃 小偷贏了！撐到時間到'):'🏆 誰撐最久';let rows=r.rows.slice(0,4);
+    const gone=r.rows.some(w=>w.left&&w.tm==null);const title=r.cm==='cnr'?(r.win==='cop'?(gone?'🚓 警察贏了！':'🚓 警察贏了！小偷全部抓到'):(r.t<CNR_T-1?'🏃 小偷贏了！警察離開了':'🏃 小偷贏了！撐到時間到')):'🏆 誰撐最久';let rows=r.rows.slice(0,4);
     if(r.cm==='surv')rows.sort((a,b)=>(b.tm==null?1e9:b.tm)-(a.tm==null?1e9:a.tm));
     $('chResT').textContent=title;$('chResL').innerHTML=rows.map((w,i)=>{const nm=esc(w.name||'朋友')+(w.id===me?'（我）':'');
+      if(w.left&&w.tm==null)return `<div>🚪 ${nm}　離開了</div>`;
       if(r.cm==='cnr')return `<div>${w.id===r.cop?'🚓':w.tm!=null?'🚓':'🏃'} ${nm}　${w.id===r.cop?'一開始的警察':w.tm!=null?'被抓到（'+UI.fmt(w.tm)+'）':'沒被抓到！'}</div>`;
       return `<div>${['🥇','🥈','🥉','　'][Math.min(3,i)]} ${nm}　${w.tm==null?'撐到最後（'+UI.fmt(r.t)+'）':'撐了 '+UI.fmt(w.tm)}</div>`;}).join('');
     $('chResAgain').hidden=NET.on&&!NET.host;$('chResWait').hidden=!(NET.on&&!NET.host);UI.screen('chRes');}
   C.again=()=>{const cm=C.mp.cm;const ext={cm};if(cm==='cnr'){const ids=allIds();ext.cop=ids[Math.floor(Math.random()*ids.length)];}const seed=(Math.random()*1e9)|0;if(NET.on&&NET.host)NET.go('jh','chaos',seed,0,ext);C.setMp(ext);RUN.paused=false;tripStart('jh','chaos',seed);};
   $('chResAgain').onclick=()=>{SND.click();C.again();};$('chResTitle').onclick=()=>{SND.click();RUN.paused=false;tripEnd();UI.title();};
   function mpStep(dt){const M=C.mp;if(M.cm==='solo'||M.done)return;M.t+=dt;
+    if(M.svT>0){M.svT-=dt;if(M.svT<=0&&!C.mpOutMe){crime(STAR_H[5]+10,false);UI.toast('⭐ 開始了！大家都是 5 顆星，撐下去！','bad',2600);}}
     if(M.hold>0){M.hold-=dt;ME.frozen=M.hold>0;if(M.hold<=0){ME.frozen=false;UI.toast('🚓 出發！去抓小偷','hint',2000);}}
     const thief=M.cm==='cnr'&&M.roles[myId()]==='thief'&&M.t>HOLD+0.5;   /* 警察還沒出發（一開始停在旁邊）不算抓到 */
     /* 朋友的車：推開（不會穿過去）；小偷碰到警察＝被抓 */
@@ -3065,14 +3076,15 @@ const CH=(()=>{const C={on:false,stars:0,heat:0,money:500,cops:[],cars:[],props:
         if(into){if(Math.abs(ME.v)>3&&now()-(C.ghT||0)>0.8){C.ghT=now();SND.crash();C.shake=Math.max(C.shake,0.3);}ME.v*=0.7;}break;}}
     if(thief){let near=null;for(const q of NET.list())if(q.has&&q.cr===2&&Math.hypot(q.x-ME.x,q.z-ME.z)<5.5&&Math.abs(q.v)<3)near=q;const slow=C.foot?Math.abs(ME.v)<3.4:Math.abs(ME.v)<2;if(near&&slow)M.arr+=dt;else M.arr=Math.max(0,M.arr-dt*1.5);if(M.arr>=2&&near){caughtBy(near);return;}}
     /* 開房間的人判斷結束 */
-    if(!NET.on||NET.host){if(M.cm==='cnr'){if(!allIds().some(id=>M.roles[id]==='thief'))mpFinish('cop');else if(M.t>=CNR_T)mpFinish('thief');}
-      else if(M.cm==='surv'){const ids=allIds();const alive=ids.filter(id=>M.out[id]==null);if((ids.length>1&&alive.length<=1)||!alive.length||M.t>=SURV_T)mpFinish('surv');}}}
+    if(!NET.on||NET.host){const ids=M.t>8?liveIds():allIds();   /* 一開始 8 秒：朋友可能還在載入 */
+      if(M.cm==='cnr'){if(!ids.some(id=>M.roles[id]==='thief'))mpFinish('cop');else if(!ids.some(id=>M.roles[id]==='cop'))mpFinish('thief');else if(M.t>=CNR_T)mpFinish('thief');}
+      else if(M.cm==='surv'){const alive=ids.filter(id=>M.out[id]==null);if((allIds().length>1&&alive.length<=1)||!alive.length||M.t>=SURV_T)mpFinish('surv');}}}
   /* ---- 儀表、地圖（第 2、3 階段） ---- */
   const ARW=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'];function arrowTo(x,z){const a=angWrap(ME.yaw-Math.atan2(x-ME.x,z-ME.z));return ARW[((Math.round(a/(Math.PI/4))%8)+8)%8];}
   function hud2(){let h='';const M=C.mp;
     if(C.chal){const st=C.chal;const left=Math.max(0,Math.ceil(st.lim-st.t));let pr=st.D.t;if(st.D.id==='deliver'){const d=Math.hypot(st.T.x-ME.x,st.T.z-ME.z);pr=`${st.T.e} ${esc(st.T.name)} ${d>=100?Math.round(d/10)*10:Math.round(d)} m ${arrowTo(st.T.x,st.T.z)}`;}else if(st.D.id==='props15')pr=`撞飛 ${C.cnt.props-st.n0}／15`;else if(st.D.id==='jump25')pr=`飛 25 m（最遠 ${(C.best.jump||0).toFixed(0)} m）`;h+=`<div class="row">🎯 ${st.D.e} ${pr}　⏱ ${left}</div>`;}
-    if(M.cm==='cnr'){const me=M.roles[myId()];const th=allIds().filter(id=>M.roles[id]==='thief').length;h+=`<div class="row">${me==='cop'?'🚓 你是警察':'🏃 你是小偷'}　小偷剩 ${th}　⏱ ${UI.fmt(Math.max(0,CNR_T-M.t))}${M.hold>0?'　出發倒數 '+Math.ceil(M.hold):''}</div>`;if(M.arr>0.2)h+=`<div class="row warn">🚓 快跑！警察在旁邊 ${'▮'.repeat(Math.ceil(M.arr/0.5))}</div>`;}
-    else if(M.cm==='surv'){const alive=allIds().filter(id=>M.out[id]==null).length;h+=`<div class="row">⭐ 誰撐最久　還在 ${alive} 人　⏱ ${UI.fmt(M.t)}${C.mpOutMe?'　（你出局了）':''}</div>`;}
+    if(M.cm==='cnr'){const me=M.roles[myId()];const th=curIds().filter(id=>M.roles[id]==='thief').length;h+=`<div class="row">${me==='cop'?'🚓 你是警察':'🏃 你是小偷'}　小偷剩 ${th}　⏱ ${UI.fmt(Math.max(0,CNR_T-M.t))}${M.hold>0?'　出發倒數 '+Math.ceil(M.hold):''}</div>`;if(M.arr>0.2)h+=`<div class="row warn">🚓 快跑！警察在旁邊 ${'▮'.repeat(Math.ceil(M.arr/0.5))}</div>`;}
+    else if(M.cm==='surv'){const alive=curIds().filter(id=>M.out[id]==null).length;h+=`<div class="row">⭐ 誰撐最久　還在 ${alive} 人　⏱ ${UI.fmt(M.t)}${C.mpOutMe?'　（你出局了）':''}${M.svT>0?'　警察出動倒數 '+Math.ceil(M.svT):''}</div>`;}
     else if(M.cm==='free'&&NET.on){const L=NET.list().filter(q=>q.has);if(L.length)h+=`<div class="row sm">👥 ${L.map(q=>esc(q.name||'朋友')+(q.cs?' '+'★'.repeat(Math.min(5,q.cs|0)):'')).join('　')}</div>`;}
     if(PV.k==='police')h+=`<div class="row sm">${C.sirenOn?'🚨 警笛開著':'🔕 警笛關著'}（${IS_TOUCH?'📢':'B'}）</div>`;
     if(C.foot&&garNear()&&!nearestCar())h+=`<div class="row sm"><b style="color:#9ac8ff">🏠 ${IS_TOUCH?'按 🚪':'按 F'} 打開車庫</b></div>`;
