@@ -5,11 +5,12 @@
    - 其他自己網站的檔案（模型、圖示）：先用手機裡的，同時在背景上網更新。
    - 不管的：樂器音色 gm/（遊戲自己存在 home-gm-v1）、檢查新版本（網址有 ?_=，一定上網）、連線用的 PeerJS（離線本來就不能連線）。
    - 2026-12-06 加 RPG《星火領主傳》（rpg/index.html）：跟遊戲首頁一樣先上網抓（4 秒），抓不到才用手機裡的。它的樂器也共用 home-gm-v1。
-   - 2026-12-17 加《騎腳踏車上學》（bike/index.html）：跟 RPG 一樣。地圖資料在網頁裡面；12-17.2 起真實房子另外一個檔 bike/dadu_bld.bin（1.3 MB）也存。空照圖（國土測繪中心）規定不能大量存，所以不存，離線時地面用畫的。
+   - 2026-12-17 加《騎腳踏車上學》（bike/index.html）：跟 RPG 一樣。地圖資料在網頁裡面；12-17.2 起真實房子另外一個檔 bike/dadu_bld.bin（1.3 MB）也存。12-18.5 起地面照國土利用調查圖（國土測繪中心）自己畫，那張圖也不大量存，離線時改用開放街圖的土地使用畫。
    改了這個檔案（例如要多存新的檔案），瀏覽器會自己重裝；要整個重存就把 C 的 v1 改成 v2（舊的會刪掉）。 */
+/* 2026-12-20 甩尾卡丁車音效 sfx/kt/（7 個 MP3、約 250 KB，使用者用 AI 生成的）也先存，沒開過卡丁車也能離線玩 */
 const C='home-app-v1';
 const T3='https://cdn.jsdelivr.net/npm/three@0.170.0/';
-const CORE=['./','./rpg/index.html','./bike/index.html','./bike/dadu_bld.bin','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./models/dk.glb',
+const CORE=['./','./rpg/index.html','./bike/index.html','./bike/dadu_bld.bin','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./models/dk.glb',...['KT-MINI-a','KT-MINI-b','KT-NITRO','KT-JET','KT-DRIFT-a','KT-DSTART','KT-ENGINE'].map(n=>'./sfx/kt/'+n+'.mp3'),
   T3+'build/three.module.js',T3+'examples/jsm/objects/Sky.js',T3+'examples/jsm/controls/OrbitControls.js',T3+'examples/jsm/objects/Reflector.js',
   T3+'examples/jsm/utils/BufferGeometryUtils.js',T3+'examples/jsm/loaders/GLTFLoader.js',T3+'examples/jsm/loaders/DRACOLoader.js',
   T3+'examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js',T3+'examples/jsm/libs/draco/gltf/draco_decoder.wasm'];
